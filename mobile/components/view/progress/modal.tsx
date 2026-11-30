@@ -25,9 +25,9 @@ const ProgressViewModal: React.FC<Props> = ({ visible, onRequestClose }) => {
     });
   };
 
+  // No wrapping View: a Modal draws in its own window, and a wrapper would take room in the screen's layout.
   return (
-    <View style={styles.container}>
-      <Modal
+    <Modal
         animationType="slide"
         transparent={true}
         visible={visible}
@@ -53,17 +53,11 @@ const ProgressViewModal: React.FC<Props> = ({ visible, onRequestClose }) => {
             </View>
           </View>
         </View>
-      </Modal>
-    </View>
+    </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   modalOverlay: {
     flex: 1,
     justifyContent: "flex-end",

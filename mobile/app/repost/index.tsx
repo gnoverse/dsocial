@@ -2,6 +2,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { repostTxAndRedirectToSign, selectAccount, selectPostToReply, useAppSelector } from "@gno/redux";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { SheetHeader } from "@gno/components/ui/sheet-header";
@@ -10,13 +11,13 @@ import { QuotedPost } from "@gno/components/feed/post-card";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
-import { useWindowOffsetY } from "@gno/hooks/use-window-offset";
 
 export default function Page() {
   const post = useAppSelector(selectPostToReply);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const sheet = useWindowOffsetY();
+  const keyboardHeight = useKeyboardHeight();
+  const keyboardVisible = keyboardHeight > 0;
   const network = useActiveNetwork();
 
   const [replyContent, setReplyContent] = useState("");
@@ -40,7 +41,7 @@ export default function Page() {
   };
 
   return (
-    <View style={styles.screen} ref={sheet.ref} onLayout={sheet.onLayout}>
+    <View style={styles.screen}>
       <SheetHeader
         title="Repost"
         onCancel={() => router.back()}
@@ -49,10 +50,11 @@ export default function Page() {
         actionLoading={repostTx.pending || indexing}
         actionDisabled={!post}
       />
+      {/* On iOS the sheet sits at the bottom of the screen, so the keyboard covers exactly its own height. */}
       <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? sheet.offsetY : 0}
+        style={[styles.screen, Platform.OS === "ios" && { paddingBottom: keyboardHeight }]}
+        behavior="height"
+        enabled={Platform.OS === "android"}
       >
         <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <RichTextInput
@@ -68,7 +70,7 @@ export default function Page() {
           />
           {post ? <QuotedPost post={post} /> : null}
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={[styles.footer, { paddingBottom: keyboardVisible ? 12 : insets.bottom + 12 }]}>
           <SigningNote networkLabel={network.label} />
         </View>
       </KeyboardAvoidingView>

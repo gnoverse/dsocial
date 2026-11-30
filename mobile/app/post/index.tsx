@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useNavigation, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { postTxAndRedirectToSign, selectAccount, useAppSelector } from "@gno/redux";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { SessionCountDown } from "@gno/components/counter/session-countdown";
@@ -11,7 +12,6 @@ import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
-import { useWindowOffsetY } from "@gno/hooks/use-window-offset";
 
 export default function Search() {
   const [postContent, setPostContent] = useState("");
@@ -23,7 +23,8 @@ export default function Search() {
   const account = useAppSelector(selectAccount);
   const network = useActiveNetwork();
   const insets = useSafeAreaInsets();
-  const sheet = useWindowOffsetY();
+  const keyboardHeight = useKeyboardHeight();
+  const keyboardVisible = keyboardHeight > 0;
   // const sessionInMinutes = useAppSelector(selectSessionValidUntil);
 
   const postTx = useWalletTx(() => {
@@ -49,7 +50,7 @@ export default function Search() {
   const canPost = postContent.trim() !== "";
 
   return (
-    <View style={styles.screen} ref={sheet.ref} onLayout={sheet.onLayout}>
+    <View style={styles.screen}>
       <SheetHeader
         title="New post"
         onCancel={() => router.back()}
@@ -58,10 +59,11 @@ export default function Search() {
         actionLoading={postTx.pending || indexing}
         actionDisabled={!canPost}
       />
+      {/* On iOS the sheet sits at the bottom of the screen, so the keyboard covers exactly its own height. */}
       <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? sheet.offsetY : 0}
+        style={[styles.screen, Platform.OS === "ios" && { paddingBottom: keyboardHeight }]}
+        behavior="height"
+        enabled={Platform.OS === "android"}
       >
         <ScrollView style={styles.screen} contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled">
           <UserAvatar name={account?.name} uri={account?.avatar} size={40} />
@@ -83,7 +85,7 @@ export default function Search() {
             />
           </View>
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={[styles.footer, { paddingBottom: keyboardVisible ? 12 : insets.bottom + 12 }]}>
           <SessionCountDown time={undefined} />
           <SigningNote networkLabel={network.label} />
           <Text style={styles.notice}>Posts are stored on-chain and public.</Text>

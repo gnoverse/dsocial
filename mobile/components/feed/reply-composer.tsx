@@ -1,6 +1,7 @@
 import React, { RefObject } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardVisible } from "@gno/hooks/use-keyboard-visible";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { User } from "@gno/types";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
@@ -20,10 +21,11 @@ type Props = {
 // The reply field pinned at the bottom of a thread.
 export function ReplyComposer({ replyToName, value, onChangeText, onSend, sending, author, inputRef }: Props) {
   const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
   const canSend = value.trim() !== "" && !sending;
 
   return (
-    <View style={[styles.container, { paddingBottom: insets.bottom + 8 }]}>
+    <View style={[styles.container, { paddingBottom: keyboardVisible ? 8 : insets.bottom + 8 }]}>
       <UserAvatar name={author?.name} uri={author?.avatar} size={34} />
       <RichTextInput
         ref={inputRef}
