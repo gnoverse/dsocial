@@ -1,9 +1,8 @@
-import { ActivityIndicator, FlatList, Platform, StyleSheet, View, Alert as RNAlert, SafeAreaView } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text as RNText, View, Alert as RNAlert } from "react-native";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigation, useRouter } from "expo-router";
 import { useFeed } from "@gno/hooks/use-feed";
 import Layout from "@gno/components/layout";
-import useScrollToTop from "@gno/components/utils/useScrollToTopWithOffset";
 import Button from "@gno/components/button";
 import { Post } from "@gno/types";
 import { gnodTxAndRedirectToSign, selectAccount, setPostToReply, useAppDispatch, useAppSelector } from "@gno/redux";
@@ -12,6 +11,11 @@ import Text from "@gno/components/text";
 import { FeedView } from "@gno/components/view";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { useActiveNetwork } from "@gno/utils/network-store";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { ScreenHeader } from "@gno/components/ui/screen-header";
+import { UserAvatar } from "@gno/components/ui/user-avatar";
+import { Fab } from "@gno/components/ui/fab";
+import { theme } from "@gno/styles/theme";
 
 export default function Page() {
   const [totalPosts, setTotalPosts] = useState(0);
@@ -21,13 +25,11 @@ export default function Page() {
   const router = useRouter();
   const navigation = useNavigation();
   const feed = useFeed();
-  const ref = useRef<FlatList>(null);
+  const listRef = useRef<FlatList<Post>>(null);
   const dispatch = useAppDispatch();
 
   const account = useAppSelector(selectAccount);
   const network = useActiveNetwork();
-
-  useScrollToTop(ref, Platform.select({ ios: -150, default: 0 }));
 
   const fetchData = async () => {
     if (!account) return;
@@ -96,46 +98,105 @@ export default function Page() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, paddingTop: Platform.select({ ios: 0, default: 20 }) }}>
-      <View style={styles.container}>
-        {network.indexer ? (
-          <FeedView totalPosts={totalPosts} onPress={onPress} onGnod={onGnod} bech32={account.bech32} type="userFeed" />
-        ) : (
-          <View style={styles.noIndexer}>
-            <Text.Body>The feed needs an indexer, and none is set for the network "{network.label}".</Text.Body>
-            <Button.TouchableOpacity title="Network settings" onPress={() => router.navigate("/network")} variant="primary" />
-          </View>
-        )}
-        <Button.TouchableOpacity title="Post" onPress={onPressPost} style={styles.post} variant="primary" />
-      </View>
-    </SafeAreaView>
+    <View style={styles.screen}>
+      <ScreenHeader
+        left={
+          <Pressable
+            onPress={() => router.navigate("/home/profile")}
+            accessibilityRole="button"
+            accessibilityLabel="My profile"
+            style={styles.headerButton}
+          >
+            <UserAvatar name={account.name} uri={account.avatar} size={34} />
+          </Pressable>
+        }
+        center={
+          <Pressable
+            onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+            accessibilityRole="button"
+            accessibilityLabel="dSocial, scroll to top"
+            style={styles.logo}
+          >
+            <View style={styles.logoTile}>
+              <RNText style={styles.logoLetter}>d</RNText>
+            </View>
+            <RNText style={styles.logoText}>dSocial</RNText>
+          </Pressable>
+        }
+        right={
+          <Pressable
+            onPress={() => router.navigate("/home/search")}
+            accessibilityRole="button"
+            accessibilityLabel="Search"
+            style={styles.headerButton}
+          >
+            <View style={styles.searchCircle}>
+              <Ionicons name="search" size={18} color={theme.colors.text} />
+            </View>
+          </Pressable>
+        }
+      />
+      {network.indexer ? (
+        <FeedView totalPosts={totalPosts} onPress={onPress} onGnod={onGnod} bech32={account.bech32} type="userFeed" listRef={listRef} />
+      ) : (
+        <View style={styles.noIndexer}>
+          <Text.Body>The feed needs an indexer, and none is set for the network "{network.label}".</Text.Body>
+          <Button.TouchableOpacity title="Network settings" onPress={() => router.navigate("/network")} variant="primary" />
+        </View>
+      )}
+      <Fab onPress={onPressPost} accessibilityLabel="New post" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    justifyContent: "flex-end",
-    alignItems: "stretch",
+    backgroundColor: theme.colors.white,
   },
-  flatListContent: {
-    paddingBottom: 60, // Adjust the value to ensure it's above the app menu
+  headerButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: theme.colors.fill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 44,
+  },
+  logoTile: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: theme.colors.action,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoLetter: {
+    fontFamily: theme.fonts.extrabold,
+    fontSize: 15,
+    color: theme.colors.white,
+  },
+  logoText: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 18,
+    letterSpacing: -0.3,
+    color: theme.colors.text,
   },
   noIndexer: {
     flex: 1,
     justifyContent: "center",
     padding: 24,
     gap: 16,
-  },
-  footer: {
-    paddingVertical: 20,
-    alignItems: "center",
-  },
-  post: {
-    position: "absolute",
-    width: 60,
-    height: 60,
-    bottom: 40,
-    right: 20,
   },
 });

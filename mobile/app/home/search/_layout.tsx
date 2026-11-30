@@ -1,11 +1,5 @@
 import { Stack } from "expo-router";
 
-export default function DynamicLayout() {
-  return (
-    <Stack
-      screenOptions={{
-        headerLargeTitle: true,
-      }}
-    />
-  );
+export default function SearchLayout() {
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

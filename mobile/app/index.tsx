@@ -11,7 +11,6 @@ import {
   selectBech32AddressSelected,
   selectLoginLoading,
   setLinkingData,
-  setProfileAccountName,
   useAppDispatch,
   useAppSelector,
 } from "@gno/redux";
@@ -49,10 +48,7 @@ export default function Root() {
     if (loading) return
     if (account) {
       dispatch(clearLinking());
-      // TEMP for testing: open the signed-in user's account page instead of the home feed.
-      // route.replace("/home");
-      dispatch(setProfileAccountName(account.name));
-      route.replace("/account");
+      route.replace("/home");
     }
   }, [account]);
 

@@ -1,10 +1,9 @@
-import React, { useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Platform, StyleSheet, View, RefreshControl } from "react-native";
+import React, { RefObject, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, StyleSheet, View, RefreshControl } from "react-native";
 import { useFeed } from "@gno/hooks/use-feed";
 import Alert from "@gno/components/alert";
-import Layout from "@gno/components/layout";
 import { Post } from "@gno/types";
-import useScrollToTop from "@gno/components/utils/useScrollToTopWithOffset";
+import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import EmptyFeedList from "@gno/components/feed/empty-feed-list";
 import { PostRow } from "@gno/components/feed/post-row";
 
@@ -17,11 +16,13 @@ type Props = {
   // The hashtag (without the '#'), for type "hashtagPosts".
   hashtag?: string;
   type: "userPosts" | "userFeed" | "hashtagPosts";
+  // To scroll the list from outside (e.g. tapping the feed's logo scrolls to the top).
+  listRef?: RefObject<FlatList<Post> | null>;
 };
 
 const subtractOrZero = (a: number, b: number) => Math.max(0, a - b);
 
-export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", hashtag = "", type }: Props) {
+export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", hashtag = "", type, listRef }: Props) {
   const pageSize = 9;
   const [startIndex, setStartIndex] = useState(subtractOrZero(totalPosts, pageSize));
   const [endIndex, setEndIndex] = useState(totalPosts);
@@ -32,9 +33,8 @@ export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", has
   const [isEndReached, setIsEndReached] = useState(false);
 
   const feed = useFeed();
-  const ref = useRef<FlatList>(null);
-
-  useScrollToTop(ref, Platform.select({ ios: -150, default: 0 }));
+  const ownRef = useRef<FlatList<Post>>(null);
+  const ref = listRef ?? ownRef;
 
   const [refreshing, setRefreshing] = React.useState(false);
 
@@ -91,12 +91,12 @@ export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", has
 
   if (error) {
     return (
-      <Layout.Container>
-        <Layout.Header title="Post" iconType="back" />
-        <Layout.Body>
+      <View style={styles.fill}>
+        <ScreenHeader title="Post" left={<HeaderBackButton />} />
+        <View style={styles.errorBox}>
           <Alert severity="error" message="Error while fetching posts, please, check the logs." />
-        </Layout.Body>
-      </Layout.Container>
+        </View>
+      </View>
     );
   }
 
@@ -129,6 +129,8 @@ const styles = StyleSheet.create({
   flatListContent: {
     paddingBottom: 60,
   },
+  fill: { flex: 1 },
+  errorBox: { padding: 16 },
   center: {
     flex: 1,
     justifyContent: "center",

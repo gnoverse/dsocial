@@ -1,37 +1,59 @@
-import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
-import Text from "@gno/components/text";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { UserAvatar } from "@gno/components/ui/user-avatar";
+import { theme } from "@gno/styles/theme";
 
 type Props = {
   name: string;
-  onPress: (item: string) => void;
+  // The typed prefix, shown in color when the name starts with it.
+  highlight?: string;
+  onPress: (name: string) => void;
 };
 
-function SearchItem({ name, onPress }: Props) {
+function SearchItem({ name, highlight, onPress }: Props) {
+  const prefixLength = highlight && name.toLowerCase().startsWith(highlight.toLowerCase()) ? highlight.length : 0;
+
   return (
-    <TouchableOpacity onPress={() => onPress(name)} style={styles.container}>
-      <Image source={{ uri: "https://www.gravatar.com/avatar/tmp" }} style={{ width: 48, height: 48, borderRadius: 24 }} />
-      <View style={{ paddingLeft: 8, gap: 4, flex: 1, alignItems: "flex-start" }}>
-        <Text.Body style={styles.name}>@{name}</Text.Body>
-        <Text.Caption1 style={styles.caption}>{name}</Text.Caption1>
+    <Pressable
+      onPress={() => onPress(name)}
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <UserAvatar name={name} size={44} />
+      <View style={styles.texts}>
+        <Text style={styles.name} numberOfLines={1}>
+          <Text style={styles.match}>{name.slice(0, prefixLength)}</Text>
+          {name.slice(prefixLength)}
+        </Text>
       </View>
-    </TouchableOpacity>
+      <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  row: {
+    minHeight: 64,
     flexDirection: "row",
-    backgroundColor: "white",
-    margin: 4,
-    borderRadius: 16,
-    padding: 8,
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 12,
+  },
+  pressed: {
+    backgroundColor: theme.colors.fill,
+  },
+  texts: {
+    flex: 1,
   },
   name: {
-    fontWeight: "bold",
+    fontFamily: theme.fonts.bold,
+    fontSize: 15,
+    color: theme.colors.text,
   },
-  caption: {
-    paddingTop: 4,
-    textAlign: "left",
+  match: {
+    color: theme.colors.action,
   },
 });
 

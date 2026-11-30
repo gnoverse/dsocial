@@ -1,12 +1,24 @@
-import Text from "@gno/components/text";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { theme } from "@gno/styles/theme";
 
-function SearchEmptyList() {
+function SearchEmptyList({ message }: { message: string }) {
   return (
-    <View>
-      <Text.Body>No results found</Text.Body>
+    <View style={styles.box}>
+      <Text style={styles.text}>{message}</Text>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  box: {
+    padding: 24,
+    alignItems: "center",
+  },
+  text: {
+    ...theme.type.body,
+    color: theme.colors.textMuted,
+    textAlign: "center",
+  },
+});
 
 export default SearchEmptyList;
