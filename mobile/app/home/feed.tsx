@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigation, useRouter } from "expo-router";
 import { useFeed } from "@gno/hooks/use-feed";
 import Layout from "@gno/components/layout";
-import Button from "@gno/components/button";
 import { Post } from "@gno/types";
 import { gnodTxAndRedirectToSign, selectAccount, setPostToReply, useAppDispatch, useAppSelector } from "@gno/redux";
 import Alert from "@gno/components/alert";
@@ -15,6 +14,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScreenHeader } from "@gno/components/ui/screen-header";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { Fab } from "@gno/components/ui/fab";
+import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
 
 export default function Page() {
@@ -73,7 +73,7 @@ export default function Page() {
     return (
       <Layout.Container>
         <Layout.Body>
-          <ActivityIndicator size="large" color="#0000ff" />
+          <ActivityIndicator size="large" color={theme.colors.action} />
         </Layout.Body>
       </Layout.Container>
     );
@@ -141,7 +141,7 @@ export default function Page() {
       ) : (
         <View style={styles.noIndexer}>
           <Text.Body>The feed needs an indexer, and none is set for the network "{network.label}".</Text.Body>
-          <Button.TouchableOpacity title="Network settings" onPress={() => router.navigate("/network")} variant="primary" />
+          <PillButton title="Network settings" onPress={() => router.navigate("/network")} variant="primary" />
         </View>
       )}
       <Fab onPress={onPressPost} accessibilityLabel="New post" />
