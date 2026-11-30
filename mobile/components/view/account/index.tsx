@@ -4,7 +4,7 @@ import * as Clipboard from "expo-clipboard";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Following, Post, User } from "@gno/types";
 import { reportFeedback, useAppDispatch } from "@gno/redux";
-import { shortAddress } from "@gno/utils/format";
+import { plural, shortAddress } from "@gno/utils/format";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
@@ -66,11 +66,11 @@ function AccountView(props: Props) {
 
         <View style={styles.counts}>
           <Text style={styles.count}>
-            <Text style={styles.countNumber}>{totalPosts}</Text> posts
+            <Text style={styles.countNumber}>{totalPosts}</Text> {plural(totalPosts, "post", "posts")}
           </Text>
           <Pressable onPress={onPressFollowers} accessibilityRole="button" hitSlop={8}>
             <Text style={styles.count}>
-              <Text style={styles.countNumber}>{followers.length}</Text> followers
+              <Text style={styles.countNumber}>{followers.length}</Text> {plural(followers.length, "follower", "followers")}
             </Text>
           </Pressable>
           <Pressable onPress={onPressFollowing} accessibilityRole="button" hitSlop={8}>

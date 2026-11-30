@@ -7,13 +7,15 @@ type Props = {
   onMentionPress?: (accountName: string) => void;
   // Called with the hashtag without the '#'.
   onHashtagPress?: (hashtag: string) => void;
+  // "large" for the opened post at the top of a thread.
+  size?: "normal" | "large";
   children: string;
 };
 
-const PostContentLabel: React.FC<Props> = ({ children, onMentionPress, onHashtagPress }) => {
+const PostContentLabel: React.FC<Props> = ({ children, onMentionPress, onHashtagPress, size = "normal" }) => {
   return (
     <Autolink
-      style={{ ...theme.type.body, color: theme.colors.text }}
+      style={{ ...(size === "large" ? theme.type.bodyLarge : theme.type.body), color: theme.colors.text }}
       linkStyle={{ color: theme.colors.action }}
       text={children}
       email={true}

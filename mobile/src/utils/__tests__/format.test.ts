@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shortAddress, shortTimeAgo } from "../format.ts";
+import { formatCoin, plural, shortAddress, shortTimeAgo } from "../format.ts";
 
 test("shortAddress", () => {
   assert.equal(shortAddress("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"), "g1jg8m…fvsqf5");
@@ -17,4 +17,19 @@ test("shortTimeAgo", () => {
   assert.equal(shortTimeAgo(new Date("2026-11-03T12:00:00Z"), now), "Nov 3");
   assert.equal(shortTimeAgo(new Date("2025-11-03T12:00:00Z"), now), "Nov 3, 2025");
   assert.equal(ago(-60_000), "now"); // clock skew: a date in the future
+});
+
+test("formatCoin shows ugnot as GNOT", () => {
+  assert.equal(formatCoin("9979525908292", "ugnot"), "9,979,525.908292 GNOT");
+  assert.equal(formatCoin(12500000n, "ugnot"), "12.5 GNOT");
+  assert.equal(formatCoin("1000000", "ugnot"), "1 GNOT");
+  assert.equal(formatCoin("0", "ugnot"), "0 GNOT");
+  assert.equal(formatCoin("1", "ugnot"), "0.000001 GNOT");
+  assert.equal(formatCoin("42", "foo"), "42 foo");
+});
+
+test("plural", () => {
+  assert.equal(plural(1, "reply", "replies"), "reply");
+  assert.equal(plural(0, "reply", "replies"), "replies");
+  assert.equal(plural(2, "gnod", "gnods"), "gnods");
 });

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useGnoNativeContext } from "@gnolang/gnonative";
 import { User } from "@gno/types";
 import { theme } from "@gno/styles/theme";
+import { formatCoin } from "@gno/utils/format";
 
 interface Props {
   activeAccount: User | undefined;
@@ -21,7 +22,7 @@ export function BalanceCard({ activeAccount }: Props) {
     gnonative
       .queryAccount(activeAccount.address)
       .then((balance) => {
-        setBalance(balance.accountInfo?.coins.reduce((acc, coin) => acc + coin.amount.toString() + coin.denom + " ", "").trim());
+        setBalance((balance.accountInfo?.coins ?? []).map((coin) => formatCoin(coin.amount, coin.denom)).join(" · "));
       })
       .catch((error) => {
         console.log("Error on fetching balance", JSON.stringify(error));
@@ -35,7 +36,7 @@ export function BalanceCard({ activeAccount }: Props) {
     <View style={styles.card}>
       <View style={styles.ring} />
       <Text style={styles.label}>Balance</Text>
-      <Text style={styles.amount}>{balance === undefined ? "…" : balance || "0"}</Text>
+      <Text style={styles.amount}>{balance === undefined ? "…" : balance || formatCoin(0, "ugnot")}</Text>
     </View>
   );
 }

@@ -18,3 +18,17 @@ export function shortTimeAgo(date: Date, now: Date): string {
   const day = `${MONTHS[date.getMonth()]} ${date.getDate()}`;
   return date.getFullYear() === now.getFullYear() ? day : `${day}, ${date.getFullYear()}`;
 }
+
+// "9,979,525.908292 GNOT" for an amount in ugnot (1 GNOT = 1,000,000 ugnot); other denoms are shown as is.
+export function formatCoin(amount: bigint | string | number, denom: string): string {
+  const value = BigInt(amount);
+  if (denom !== "ugnot") return `${value} ${denom}`;
+  const whole = (value / 1_000_000n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const fraction = (value % 1_000_000n).toString().padStart(6, "0").replace(/0+$/, "");
+  return `${whole}${fraction ? "." + fraction : ""} GNOT`;
+}
+
+// The singular for exactly one, else the plural.
+export function plural(count: number, singular: string, pluralForm: string): string {
+  return count === 1 ? singular : pluralForm;
+}

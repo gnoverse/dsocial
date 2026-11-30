@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { format } from "date-fns";
 import { Post } from "@gno/types";
 import { isReply } from "@gno/utils/post-utils";
-import { shortAddress } from "@gno/utils/format";
+import { plural, shortAddress } from "@gno/utils/format";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { theme } from "@gno/styles/theme";
 import PostContentLabel from "./post-content-label";
@@ -37,7 +37,7 @@ export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props)
         </View>
       </Pressable>
 
-      <PostContentLabel onMentionPress={openAccount} onHashtagPress={openHashtag}>
+      <PostContentLabel size="large" onMentionPress={openAccount} onHashtagPress={openHashtag}>
         {post.post}
       </PostContentLabel>
       {post.repost_parent ? <QuotedPost post={post.repost_parent} /> : null}
@@ -46,10 +46,10 @@ export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props)
 
       <View style={styles.counts}>
         <Text style={styles.countText}>
-          <Text style={styles.countNumber}>{post.n_replies}</Text> replies
+          <Text style={styles.countNumber}>{post.n_replies}</Text> {plural(post.n_replies, "reply", "replies")}
         </Text>
         <Text style={styles.countText}>
-          <Text style={styles.countNumber}>{gnods}</Text> gnods
+          <Text style={styles.countNumber}>{gnods}</Text> {plural(gnods, "gnod", "gnods")}
         </Text>
       </View>
 

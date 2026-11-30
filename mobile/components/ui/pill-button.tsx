@@ -50,7 +50,9 @@ export function PillButton({ title, onPress, variant, size = "md", loading = fal
       ) : (
         <>
           {icon}
-          <Text style={[styles.title, { color: v.text, fontSize: size === "lg" ? 16 : 15 }]}>{title}</Text>
+          <Text style={[styles.title, { color: v.text, fontSize: size === "lg" ? 16 : 15 }]} numberOfLines={1}>
+            {title}
+          </Text>
         </>
       )}
     </Pressable>
@@ -67,6 +69,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...theme.type.button,
+    flexShrink: 1,
   },
   disabled: {
     opacity: 0.4,

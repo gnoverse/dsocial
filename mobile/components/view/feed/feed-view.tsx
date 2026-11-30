@@ -3,7 +3,6 @@ import { ActivityIndicator, FlatList, StyleSheet, View, RefreshControl } from "r
 import { useFeed } from "@gno/hooks/use-feed";
 import Alert from "@gno/components/alert";
 import { Post } from "@gno/types";
-import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { theme } from "@gno/styles/theme";
 import EmptyFeedList from "@gno/components/feed/empty-feed-list";
 import { PostCard } from "@gno/components/feed/post-card";
@@ -93,7 +92,6 @@ export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", has
   if (error) {
     return (
       <View style={styles.fill}>
-        <ScreenHeader title="Post" left={<HeaderBackButton />} />
         <View style={styles.errorBox}>
           <Alert severity="error" message="Error while fetching posts, please, check the logs." />
         </View>
