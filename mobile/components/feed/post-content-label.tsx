@@ -1,13 +1,7 @@
 import { colors } from "@gno/styles/colors";
 import React from "react";
 import Autolink, { CustomMatcher } from "react-native-autolink";
-
-const PATTERN = /@([a-z]+[_a-z0-9]{5,})/g;
-
-// A hashtag, with the same rules as forEachHashtag in the realm: a '#' followed by letters (with
-// combining marks), digits or '_', with at least one letter. The '#' must not follow one of these
-// or '&', '/' or '#' (to skip "a#b", "&#39;", "/#anchor" and "##a"). Group 1 is the hashtag without the '#'.
-const HASHTAG_PATTERN = /(?<![\p{L}\p{M}\p{Nd}_&\/#])#([\p{L}\p{M}\p{Nd}_]*\p{L}[\p{L}\p{M}\p{Nd}_]*)/gu;
+import { HASHTAG_PATTERN, MENTION_PATTERN } from "@gno/utils/rich-text";
 
 type Props = {
   onMentionPress?: (accountName: string) => void;
@@ -24,7 +18,7 @@ const PostContentLabel: React.FC<Props> = ({ children, onMentionPress, onHashtag
       url={true}
       matchers={[
         {
-          pattern: PATTERN,
+          pattern: MENTION_PATTERN,
           style: { color: colors.blue, fontWeight: "bold" },
           getLinkText: (replacerArgs) => `@${replacerArgs[1]}`,
           onPress: (match) => {
