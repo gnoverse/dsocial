@@ -69,7 +69,10 @@ export default function AppLayout() {
                         headerLargeTitle: true,
                         headerBackVisible: false,
                       }}
-                    />
+                    >
+                      <Stack.Screen name="post/index" options={{ presentation: "modal" }} />
+                      <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
+                    </Stack>
                     <FeedbackSnackbar />
                   </Guard>
                 </ThemeProvider>
