@@ -1,6 +1,7 @@
 import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { theme } from "@gno/styles/theme";
 import NetworkForm from "@gno/components/settings/network/network-form";
@@ -15,6 +16,7 @@ export default function Page() {
 
   return (
     <View style={styles.screen}>
+      <StatusBar style="dark" />
       <ScreenHeader title="Network" left={<HeaderBackButton onPress={onClose} />} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView keyboardShouldPersistTaps="handled">

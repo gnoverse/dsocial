@@ -11,6 +11,7 @@ import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
+import { useWindowOffsetY } from "@gno/hooks/use-window-offset";
 
 export default function Search() {
   const [postContent, setPostContent] = useState("");
@@ -22,6 +23,7 @@ export default function Search() {
   const account = useAppSelector(selectAccount);
   const network = useActiveNetwork();
   const insets = useSafeAreaInsets();
+  const sheet = useWindowOffsetY();
   // const sessionInMinutes = useAppSelector(selectSessionValidUntil);
 
   const postTx = useWalletTx(() => {
@@ -47,7 +49,7 @@ export default function Search() {
   const canPost = postContent.trim() !== "";
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} ref={sheet.ref} onLayout={sheet.onLayout}>
       <SheetHeader
         title="New post"
         onCancel={() => router.back()}
@@ -56,7 +58,11 @@ export default function Search() {
         actionLoading={postTx.pending || indexing}
         actionDisabled={!canPost}
       />
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? sheet.offsetY : 0}
+      >
         <ScrollView style={styles.screen} contentContainerStyle={styles.editor} keyboardShouldPersistTaps="handled">
           <UserAvatar name={account?.name} uri={account?.avatar} size={40} />
           <View style={styles.editorColumn}>

@@ -10,11 +10,13 @@ import { QuotedPost } from "@gno/components/feed/post-card";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
+import { useWindowOffsetY } from "@gno/hooks/use-window-offset";
 
 export default function Page() {
   const post = useAppSelector(selectPostToReply);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const sheet = useWindowOffsetY();
   const network = useActiveNetwork();
 
   const [replyContent, setReplyContent] = useState("");
@@ -38,7 +40,7 @@ export default function Page() {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} ref={sheet.ref} onLayout={sheet.onLayout}>
       <SheetHeader
         title="Repost"
         onCancel={() => router.back()}
@@ -47,7 +49,11 @@ export default function Page() {
         actionLoading={repostTx.pending || indexing}
         actionDisabled={!post}
       />
-      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? sheet.offsetY : 0}
+      >
         <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <RichTextInput
             value={replyContent}

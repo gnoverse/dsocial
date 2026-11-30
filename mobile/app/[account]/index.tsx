@@ -66,8 +66,7 @@ export default function Page() {
       const { following } = await search.GetJsonFollowing(response.bech32);
       setFollowing(following);
 
-      const isUserFeed = response.address === currentUser?.address;
-      setTotalPosts(await postsCount.fetchPostsCount(response.bech32, isUserFeed));
+      setTotalPosts(await postsCount.fetchPostsCount(response.bech32));
 
       const enrichFollows = async (follows: Following[]) => {
         for await (const item of follows) {

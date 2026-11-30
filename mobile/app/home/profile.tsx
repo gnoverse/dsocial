@@ -92,7 +92,7 @@ export default function Page() {
     }
 
     try {
-      setPostsTotal(await postsCount.fetchPostsCount(account.bech32, true));
+      setPostsTotal(await postsCount.fetchPostsCount(account.bech32));
     } catch (error: unknown | Error) {
       console.log(error);
     }

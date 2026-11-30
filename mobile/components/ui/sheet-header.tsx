@@ -1,5 +1,6 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { theme } from "@gno/styles/theme";
 import { PillButton } from "./pill-button";
 
@@ -23,8 +24,11 @@ export function SheetHeader({
   actionLoading = false,
   actionDisabled = false,
 }: Props) {
+  const insets = useSafeAreaInsets();
+  // On iOS a modal sheet starts below the status bar; on Android it is full screen (edge to edge).
+  const top = Platform.OS === "android" ? insets.top + 8 : 8;
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: top }]}>
       <View style={styles.grabber} />
       <View style={styles.row}>
         <View style={[styles.side, styles.left]}>
@@ -55,7 +59,6 @@ export function SheetHeader({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: theme.colors.white,
-    paddingTop: 8,
   },
   grabber: {
     alignSelf: "center",
