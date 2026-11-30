@@ -1,61 +1,72 @@
 import React, { useEffect, useState } from "react";
-import Text from "@gno/components/text";
+import { StyleSheet, Text, View } from "react-native";
 import { useGnoNativeContext } from "@gnolang/gnonative";
-import { useSearch } from "@gno/hooks/use-search";
-import * as Application from "expo-application";
 import { User } from "@gno/types";
+import { theme } from "@gno/styles/theme";
 
 interface Props {
   activeAccount: User | undefined;
 }
 
-export function AccountBalance({ activeAccount }: Props) {
-  const [address, setAddress] = useState<string | undefined>(undefined);
+// The account's balance on a navy card.
+export function BalanceCard({ activeAccount }: Props) {
   const [balance, setBalance] = useState<string | undefined>(undefined);
 
   const { gnonative } = useGnoNativeContext();
-  const account = useSearch();
 
   useEffect(() => {
-    (async () => {
-      if (!activeAccount) {
-        return;
-      }
-
-      gnonative.addressToBech32(activeAccount.address).then((address) => {
-        setAddress(address);
+    if (!activeAccount) {
+      return;
+    }
+    gnonative
+      .queryAccount(activeAccount.address)
+      .then((balance) => {
+        setBalance(balance.accountInfo?.coins.reduce((acc, coin) => acc + coin.amount.toString() + coin.denom + " ", "").trim());
+      })
+      .catch((error) => {
+        console.log("Error on fetching balance", JSON.stringify(error));
+        setBalance("Error on fetching balance. Please check the logs.");
       });
-      gnonative
-        .queryAccount(activeAccount.address)
-        .then((balance) => {
-          setBalance(balance.accountInfo?.coins.reduce((acc, coin) => acc + coin.amount.toString() + coin.denom + " ", ""));
-        })
-        .catch((error) => {
-          console.log("Error on fetching balance", JSON.stringify(error));
-          setBalance("Error on fetching balance. Please check the logs.");
-        });
-    })();
   }, [activeAccount]);
 
-  if (!activeAccount) {
-    return (
-      <>
-        <Text.HeaderSubtitle>Active Account:</Text.HeaderSubtitle>
-        <Text.Body style={{ fontSize: 14 }}>No active account.</Text.Body>
-      </>
-    );
-  }
+  if (!activeAccount) return null;
 
   return (
-    <>
-      <Text.Subheadline>Version:</Text.Subheadline>
-      <Text.Body>{Application.nativeApplicationVersion}</Text.Body>
-      <Text.Subheadline>Active Account:</Text.Subheadline>
-      <Text.Body>{activeAccount.name}</Text.Body>
-      <Text.Subheadline>Address:</Text.Subheadline>
-      <Text.Body>{address}</Text.Body>
-      <Text.Subheadline>Balance:</Text.Subheadline>
-      <Text.Body>{balance}</Text.Body>
-    </>
+    <View style={styles.card}>
+      <View style={styles.ring} />
+      <Text style={styles.label}>Balance</Text>
+      <Text style={styles.amount}>{balance === undefined ? "…" : balance || "0"}</Text>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: theme.colors.brand,
+    borderRadius: theme.radius.card,
+    padding: 16,
+    gap: 4,
+    overflow: "hidden",
+  },
+  ring: {
+    position: "absolute",
+    right: -30,
+    top: -40,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    borderWidth: 1,
+    borderColor: "rgba(0,110,255,0.55)",
+  },
+  label: {
+    ...theme.type.sectionLabel,
+    fontSize: 12,
+    color: theme.colors.onBrandMuted,
+  },
+  amount: {
+    fontFamily: theme.fonts.extrabold,
+    fontSize: 24,
+    letterSpacing: -0.5,
+    color: theme.colors.white,
+  },
+});

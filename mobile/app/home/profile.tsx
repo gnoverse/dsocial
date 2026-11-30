@@ -1,13 +1,10 @@
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
 import { useGnoNativeContext } from "@gnolang/gnonative";
-import { avatarTxAndRedirectToSign, clearLinking, logedOut, reloadAvatar, reportFeedback, selectAccount, useAppDispatch, useAppSelector } from "@gno/redux";
-import Button from "@gno/components/button";
-import Layout from "@gno/components/layout";
+import { avatarTxAndRedirectToSign, clearLinking, logedOut, reloadAvatar, reportFeedback, selectAccount, setProfileAccountName, useAppDispatch, useAppSelector } from "@gno/redux";
 import { LoadingModal } from "@gno/components/loading";
-import { AccountBalance } from "@gno/components/settings";
-import Text from "@gno/components/text";
+import { BalanceCard } from "@gno/components/settings";
 import { useSearch } from "@gno/hooks/use-search";
 import { useNotificationContext } from "@gno/provider/notification-provider";
 import AvatarPicker from "@gno/components/avatar/avatar-picker";
@@ -15,13 +12,24 @@ import { ProgressViewModal } from "@gno/components/view/progress";
 import { makeAvatarDataUri } from '@gno/utils/file-utils';
 import { useUserCache } from "@gno/hooks/use-user-cache";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
+import { usePostsCount } from "@gno/hooks/use-posts-count";
+import { useActiveNetwork } from "@gno/utils/network-store";
+import { shortAddress } from "@gno/utils/format";
+import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
+import { SettingsGroup, SettingsRow } from "@gno/components/ui/settings";
+import { PillButton } from "@gno/components/ui/pill-button";
+import { theme } from "@gno/styles/theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import * as Clipboard from "expo-clipboard";
+import * as Application from "expo-application";
 
 export default function Page() {
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [chainID, setChainID] = useState("");
-  const [remote, setRemote] = useState("");
   const [followersCount, setFollowersCount] = useState({ n_followers: 0, n_following: 0 });
+  const [postsTotal, setPostsTotal] = useState<number | undefined>(undefined);
 
   const account = useAppSelector(selectAccount);
   const { gnonative } = useGnoNativeContext();
@@ -31,6 +39,9 @@ export default function Page() {
   const push = useNotificationContext();
 
   const userCache = useUserCache();
+  const postsCount = usePostsCount();
+  const network = useActiveNetwork();
+  const insets = useSafeAreaInsets();
 
   const avatarTx = useWalletTx(() => {
     userCache.invalidateCache();
@@ -67,9 +78,7 @@ export default function Page() {
 
   const fetchAccountData = async () => {
     const chainId = await gnonative.getChainID();
-    const remote = await gnonative.getRemote();
     setChainID(chainId);
-    setRemote(remote);
 
     if (!account) {
       throw new Error("No active account");
@@ -77,13 +86,28 @@ export default function Page() {
 
     try {
       const followersCount = await search.GetJsonFollowersCount(account.bech32);
-      console.log("followersCount", followersCount);
       setFollowersCount(followersCount);
-
-      console.log("remote: %s chainId %s " + remote, chainId);
     } catch (error: unknown | Error) {
       console.log(error);
     }
+
+    try {
+      setPostsTotal(await postsCount.fetchPostsCount(account.bech32, true));
+    } catch (error: unknown | Error) {
+      console.log(error);
+    }
+  };
+
+  const openMyAccount = async () => {
+    if (!account) return;
+    await dispatch(setProfileAccountName(account.name));
+    router.navigate({ pathname: "account" });
+  };
+
+  const copyAddress = async () => {
+    if (!account) return;
+    await Clipboard.setStringAsync(account.bech32);
+    dispatch(reportFeedback("success", "Address copied"));
   };
 
   const onRemoveAccount = async () => {
@@ -110,65 +134,142 @@ export default function Page() {
 
   return (
     <>
-      <Layout.Container>
-        <Layout.Body>
-          <ScrollView >
-            <View style={{ paddingBottom: 20 }}>
+      <View style={styles.screen}>
+        <ScreenHeader title="Profile" left={<HeaderBackButton />} />
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
+          <View style={styles.card}>
+            <View style={styles.identity}>
               <AvatarPicker onChanged={onAvatarChanged} />
+              <View style={styles.identityTexts}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {account?.name}
+                </Text>
+                {account ? (
+                  <Pressable onPress={copyAddress} accessibilityRole="button" accessibilityLabel="Copy my address" style={styles.address} hitSlop={8}>
+                    <Text style={styles.addressText}>{shortAddress(account.bech32)}</Text>
+                    <Ionicons name="copy-outline" size={14} color={theme.colors.textMuted} />
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
-            <>
-              <AccountBalance activeAccount={account} />
-              <Text.Subheadline>Chain ID:</Text.Subheadline>
-              <Text.Body>{chainID}</Text.Body>
-              <Text.Subheadline>Remote:</Text.Subheadline>
-              <Text.Body>{remote}</Text.Body>
-              <Text.Subheadline>Followers:</Text.Subheadline>
-              <Text.Body>{followersCount.n_followers}</Text.Body>
-              <Text.Subheadline>Following:</Text.Subheadline>
-              <Text.Body>{followersCount.n_following}</Text.Body>
-              <View></View>
-            </>
-            <Layout.Footer>
-              <ProgressViewModal visible={modalVisible} onRequestClose={() => setModalVisible(false)} />
-              <Button.TouchableOpacity title="Change network" onPress={() => router.navigate("/network")} variant="primary" />
-              <Button.TouchableOpacity title="Logs" onPress={() => setModalVisible(true)} variant="primary" />
-              <Button.TouchableOpacity
-                title="Register to the notification service"
-                onPress={onPressNotification}
-                variant="primary"
-              />
-              <Button.TouchableOpacity title="Logout" onPress={onPressLogout} style={styles.logout} variant="primary-red" />
-              <Button.TouchableOpacity
-                title="Remove Account"
-                onPress={onRemoveAccount}
-                style={styles.logout}
-                variant="primary-red"
-              />
-            </Layout.Footer>
-          </ScrollView>
-        </Layout.Body>
-      </Layout.Container>
-      <LoadingModal visible={loading || avatarTx.pending} />
+            <View style={styles.tiles}>
+              <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                <Text style={styles.tileNumber}>{postsTotal ?? "–"}</Text>
+                <Text style={styles.tileLabel}>Posts</Text>
+              </Pressable>
+              <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                <Text style={styles.tileNumber}>{followersCount.n_followers}</Text>
+                <Text style={styles.tileLabel}>Followers</Text>
+              </Pressable>
+              <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                <Text style={styles.tileNumber}>{followersCount.n_following}</Text>
+                <Text style={styles.tileLabel}>Following</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <BalanceCard activeAccount={account} />
+
+          <SettingsGroup title="Settings">
+            <SettingsRow
+              icon={<Ionicons name="globe-outline" size={18} color={theme.colors.action} />}
+              tint={{ background: theme.colors.actionTint, foreground: theme.colors.action }}
+              title="Network"
+              subtitle={`${network.label} · chain ${chainID}`}
+              onPress={() => router.navigate("/network")}
+            />
+            <SettingsRow
+              icon={<Ionicons name="notifications-outline" size={18} color={theme.colors.gnodText} />}
+              tint={{ background: theme.colors.gnodTint, foreground: theme.colors.gnodText }}
+              title="Push notifications"
+              trailing={<PillButton title="Register" variant="neutral" size="sm" onPress={onPressNotification} loading={loading} />}
+            />
+            <SettingsRow
+              icon={<Ionicons name="list-outline" size={18} color={theme.colors.textSecondary} />}
+              title="Logs"
+              onPress={() => setModalVisible(true)}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup>
+            <SettingsRow title="Log out" onPress={onPressLogout} />
+            <SettingsRow title="Remove account" onPress={onRemoveAccount} destructive />
+          </SettingsGroup>
+
+          <Text style={styles.version}>dSocial v{Application.nativeApplicationVersion}</Text>
+        </ScrollView>
+      </View>
+      <ProgressViewModal visible={modalVisible} onRequestClose={() => setModalVisible(false)} />
+      <LoadingModal visible={avatarTx.pending} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
+    backgroundColor: theme.colors.screenAlt,
+  },
+  content: {
+    padding: 16,
+    gap: 16,
+  },
+  card: {
+    backgroundColor: theme.colors.white,
+    borderRadius: theme.radius.card,
+    padding: 16,
+    gap: 14,
+  },
+  identity: {
+    flexDirection: "row",
     alignItems: "center",
-    padding: 24,
+    gap: 14,
   },
-  main: {
+  identityTexts: {
     flex: 1,
-    justifyContent: "center",
-    maxWidth: 960,
-    marginHorizontal: "auto",
+    minWidth: 0,
+    gap: 3,
   },
-  logout: {
-    color: "#007AFF",
-    marginTop: 10,
-    fontWeight: "bold",
+  name: {
+    fontFamily: theme.fonts.extrabold,
+    fontSize: 20,
+    color: theme.colors.text,
+  },
+  address: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+  },
+  addressText: {
+    ...theme.type.meta,
+    color: theme.colors.textMuted,
+  },
+  tiles: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  tile: {
+    flex: 1,
+    backgroundColor: theme.colors.screenAlt,
+    borderRadius: 12,
+    padding: 10,
+    gap: 2,
+  },
+  tileNumber: {
+    fontFamily: theme.fonts.bold,
+    fontSize: 18,
+    color: theme.colors.text,
+  },
+  tileLabel: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 12,
+    color: theme.colors.textMuted,
+  },
+  version: {
+    ...theme.type.meta,
+    fontSize: 12,
+    color: theme.colors.textMuted,
     textAlign: "center",
   },
 });

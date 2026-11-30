@@ -9,6 +9,7 @@ const themeColors = {
   actionTint: "#E6F0FF",
   gnod: colors.secondary,
   gnodText: "#D4004D",
+  gnodTint: "#FFE5EE",
   brand: colors.tertiary,
   text: "#0B1526",
   textSecondary: colors.text.secondary,
