@@ -1,30 +1,31 @@
-import { useEffect, useState } from "react";
-import { useNavigation, useRouter } from "expo-router";
-import Text from "@gno/components/text";
+import { useEffect, useRef, useState } from "react";
+import { useNavigation } from "expo-router";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
 import { gnodTxAndRedirectToSign, replyTxAndRedirectToSign, selectAccount, selectPostToReply, useAppSelector } from "@gno/redux";
-import Layout from "@gno/components/layout";
-import TextInput from "@gno/components/textinput";
-import Button from "@gno/components/button";
-import Spacer from "@gno/components/spacer";
 import Alert from "@gno/components/alert";
-import { PostRow } from "@gno/components/feed/post-row";
-import { FlatList, KeyboardAvoidingView, View } from "react-native";
+import { PostCard, usePostNavigation } from "@gno/components/feed/post-card";
+import { OpenedPost } from "@gno/components/feed/opened-post";
+import { ReplyComposer } from "@gno/components/feed/reply-composer";
+import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { Post } from "@gno/types";
 import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
+import { theme } from "@gno/styles/theme";
+import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
 
 function Page() {
   const [replyContent, setReplyContent] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
-  const [loading, setLoading] = useState<string | undefined>(undefined);
+  const [loading, setLoading] = useState(false);
   const [thread, setThread] = useState<Post[]>([]);
 
   const post = useAppSelector(selectPostToReply);
   const account = useAppSelector(selectAccount);
   const navigation = useNavigation();
+  const replyInputRef = useRef<RichTextInputRef>(null);
 
   const feed = useFeed();
-  const router = useRouter();
+  const { openRepost } = usePostNavigation();
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("focus", async () => {
@@ -41,7 +42,7 @@ function Page() {
     if (!post) return;
 
     console.log("fetching post: ", post.user_posts_addr, post.thread_id, post.id);
-    setLoading("Loading post...");
+    setLoading(true);
     try {
       const thread = await feed.fetchThread(post);
       setThread(thread.data);
@@ -49,7 +50,7 @@ function Page() {
       console.error("failed on [post_id].tsx screen", error);
       setError("" + error);
     } finally {
-      setLoading(undefined);
+      setLoading(false);
     }
   };
 
@@ -83,58 +84,61 @@ function Page() {
 
   if (!post || !post.user) {
     return (
-      <Layout.Container>
-        <Layout.Header title="Post" iconType="back" />
-        <Layout.Body>
+      <View style={styles.screen}>
+        <ScreenHeader title="Post" left={<HeaderBackButton />} />
+        <View style={styles.errorBox}>
           <Alert severity="error" message="Error while fetching posts, please, check the logs." />
-        </Layout.Body>
-      </Layout.Container>
+        </View>
+      </View>
     );
   }
 
   return (
-    <Layout.Container>
-      <Layout.Header title="Post" iconType="back" />
-      <Layout.Body>
-        <PostRow post={post} showFooter={false} />
-
-        <View style={{ flex: 1 }}>
-          {loading ? (
-            <Text.Body style={{ flex: 1, textAlign: "center", paddingTop: 42 }}>{loading}</Text.Body>
-          ) : (
-            <FlatList
-              scrollToOverflowEnabled
-              data={thread}
-              keyExtractor={(item) => `${item.id}`}
-              contentContainerStyle={{ width: "100%", paddingBottom: 20 }}
-              renderItem={({ item }) => <PostRow post={item} onPress={onPressPost} onGnod={onGnod} />}
-              onEndReachedThreshold={0.1}
-            />
-          )}
-        </View>
-
-        <Text.Body>Replying to {post?.user.name}</Text.Body>
-        <Spacer />
-        <KeyboardAvoidingView behavior="padding">
-          <TextInput
-            placeholder="Post your reply here..."
-            onChangeText={setReplyContent}
-            value={replyContent}
-            autoCapitalize={"none"}
-            textAlign="left"
-            multiline
-            numberOfLines={3}
-            style={{ height: 80 }}
-          />
-          <Button.TouchableOpacity loading={replyTx.pending} disabled={replyTx.pending} title="Reply" variant="primary" onPress={onPressReply} />
-          <Spacer space={16} />
-          <Button.TouchableOpacity title="Back" onPress={() => router.back()} variant="secondary" />
-          <Alert severity="error" message={error} />
-          <Spacer space={16} />
-        </KeyboardAvoidingView>
-      </Layout.Body>
-    </Layout.Container>
+    <View style={styles.screen}>
+      <ScreenHeader title="Post" left={<HeaderBackButton />} />
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <FlatList
+          style={styles.screen}
+          data={loading ? [] : thread}
+          keyExtractor={(item) => `${item.id}`}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <OpenedPost post={post} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
+          }
+          ListFooterComponent={loading ? <ActivityIndicator style={styles.loading} color={theme.colors.action} /> : undefined}
+          renderItem={({ item }) => <PostCard post={item} variant="reply" onPress={onPressPost} onGnod={onGnod} />}
+        />
+        {error ? (
+          <View style={styles.errorBox}>
+            <Alert severity="error" message={error} />
+          </View>
+        ) : null}
+        <ReplyComposer
+          replyToName={post.user.name}
+          value={replyContent}
+          onChangeText={setReplyContent}
+          onSend={onPressReply}
+          sending={replyTx.pending}
+          author={account}
+          inputRef={replyInputRef}
+        />
+      </KeyboardAvoidingView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.white,
+  },
+  loading: {
+    paddingTop: 32,
+  },
+  errorBox: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+});
 
 export default Page;
