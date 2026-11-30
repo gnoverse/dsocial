@@ -17,6 +17,7 @@
     "@bufbuild/protobuf": "^2.6.2",
     "@connectrpc/connect": "^2.0.3",
     "@connectrpc/connect-web": "^2.0.3",
+    "@expo-google-fonts/inter": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
     "@gnolang/gnonative": "^5.4.2",
     "@reduxjs/toolkit": "^2.1.0",

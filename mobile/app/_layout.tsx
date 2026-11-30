@@ -9,6 +9,19 @@ import { LinkingProvider } from "@gno/provider/linking-provider";
 import { NetworkProvider } from "@gno/provider/network-provider";
 import { getActiveNetwork } from "@gno/utils/network-store";
 import FeedbackSnackbar from "@gno/components/feedback/feedback-snackbar";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect } from "react";
+import {
+  useFonts,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+} from "@expo-google-fonts/inter";
+
+// Keep the splash screen until the fonts are loaded, to avoid a flash of the system font.
+SplashScreen.preventAutoHideAsync();
 
 // The network is also set in gnonative by switchNetwork.
 const activeNetwork = getActiveNetwork();
@@ -26,6 +39,21 @@ const notificationDefaultConfig = {
 };
 
 export default function AppLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+  });
+  const fontsReady = fontsLoaded || fontError != null;
+
+  useEffect(() => {
+    if (fontsReady) SplashScreen.hideAsync();
+  }, [fontsReady]);
+
+  if (!fontsReady) return null;
+
   return (
     <GnoNativeProvider config={gnoDefaultConfig}>
       <NotificationProvider config={notificationDefaultConfig}>
