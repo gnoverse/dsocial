@@ -10,6 +10,7 @@ import { NetworkProvider } from "@gno/provider/network-provider";
 import { getActiveNetwork } from "@gno/utils/network-store";
 import FeedbackSnackbar from "@gno/components/feedback/feedback-snackbar";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import {
   useFonts,
@@ -74,6 +75,8 @@ export default function AppLayout() {
                       <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
                     </Stack>
                     <FeedbackSnackbar />
+                    {/* Dark icons on the app's light screens; the welcome screen sets light ones while it is shown. */}
+                    <StatusBar style="dark" />
                   </Guard>
                 </ThemeProvider>
               </LinkingProvider>
