@@ -1,10 +1,10 @@
-import Layout from "@gno/components/layout";
-import ModalHeader from "@gno/components/layout/modal-header";
-import Text from "@gno/components/text";
+import { StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { Following, User } from "@gno/types";
 import { selectAccount, useAppSelector } from "@gno/redux";
-import Button from "@gno/components/button";
-import Spacer from "@gno/components/spacer";
+import { SheetHeader } from "@gno/components/ui/sheet-header";
+import { PillButton } from "@gno/components/ui/pill-button";
+import { theme } from "@gno/styles/theme";
 
 interface Props {
   data: Following[];
@@ -13,23 +13,46 @@ interface Props {
 
 function RemoveAccountContent({ data, onConfirm }: Props) {
   const account = useAppSelector(selectAccount);
+  const router = useRouter();
 
   if (!account) {
     return null;
   }
 
   return (
-    <Layout.Container>
-      <ModalHeader>
-        <Text.Title>Remove Account</Text.Title>
-      </ModalHeader>
-      <Layout.Body>
-        <Text.Body>Do you want to remove the account {account.name} from your list?</Text.Body>
-        <Spacer space={32} />
-        <Button.TouchableOpacity title={`Remove ${account.name}`} onPress={() => onConfirm(account)} variant="primary-red" />
-      </Layout.Body>
-    </Layout.Container>
+    <View style={styles.screen}>
+      <SheetHeader title="Remove account" onCancel={() => router.back()} />
+      <View style={styles.body}>
+        <Text style={styles.text}>Do you want to remove the account {account.name} from your list?</Text>
+        <PillButton
+          title={`Remove ${account.name}`}
+          variant="primary"
+          size="lg"
+          onPress={() => onConfirm(account)}
+          style={styles.danger}
+        />
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.white,
+  },
+  body: {
+    padding: 24,
+    gap: 32,
+  },
+  text: {
+    ...theme.type.body,
+    fontSize: 16,
+    color: theme.colors.text,
+  },
+  danger: {
+    backgroundColor: theme.colors.destructive,
+  },
+});
 
 export default RemoveAccountContent;

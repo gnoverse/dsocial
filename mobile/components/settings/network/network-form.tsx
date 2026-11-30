@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
-import Button from "@gno/components/button";
+import { PillButton } from "@gno/components/ui/pill-button";
 import Icons from "@gno/components/icons";
 import Spacer from "@gno/components/spacer";
 import Text from "@gno/components/text";
@@ -96,9 +96,9 @@ export default function NetworkForm({ onSwitched }: Props) {
           autoCorrect={false}
         />
         <IndexerInput networkId={CUSTOM_NETWORK_ID} />
-        <Button.TouchableOpacity
+        <PillButton
           title={isCustomActive ? "Custom network in use" : "Use custom network"}
-          variant={isCustomReady && !isCustomActive ? "primary" : "secondary"}
+          variant={isCustomReady && !isCustomActive ? "primary" : "neutral"}
           loading={pendingId === CUSTOM_NETWORK_ID}
           disabled={!isCustomReady || isCustomActive || pendingId !== undefined}
           onPress={() => select(CUSTOM_NETWORK_ID, switchNetwork(custom))}

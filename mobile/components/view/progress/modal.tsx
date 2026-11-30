@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Modal, StyleSheet, FlatList, TouchableOpacity, Share } from "react-native";
 import { colors } from "@gno/styles/colors";
-import Layout from "@gno/components/layout";
+import { SheetHeader } from "@gno/components/ui/sheet-header";
 import Text from "@gno/components/text";
 import { EvilIcons } from "@expo/vector-icons";
 
@@ -36,7 +36,7 @@ const ProgressViewModal: React.FC<Props> = ({ visible, onRequestClose }) => {
         <View style={styles.modalOverlay}>
           <View style={styles.transparentTop}></View>
           <View style={styles.modalContent}>
-            <Layout.Header title="Progress" onCloseHandler={onRequestClose} style={{ marginTop: 22 }} />
+            <SheetHeader title="Logs" cancelLabel="Close" onCancel={onRequestClose} />
             <FlatList
               data={progress}
               style={styles.flatList}
