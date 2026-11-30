@@ -1,11 +1,14 @@
 import { useMemo } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
-import Text from "@gno/components/text";
-import { colors } from "@gno/styles/colors";
-import Button from "@gno/components/button";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Following, Post, User } from "@gno/types";
+import { reportFeedback, useAppDispatch } from "@gno/redux";
+import { shortAddress } from "@gno/utils/format";
+import { UserAvatar } from "@gno/components/ui/user-avatar";
+import { PillButton } from "@gno/components/ui/pill-button";
+import { theme } from "@gno/styles/theme";
 import FeedView from "../feed/feed-view";
-import Avatar from "@gno/components/avatar/avatar";
 
 interface Props {
   onPressFollowing: () => void;
@@ -35,75 +38,118 @@ function AccountView(props: Props) {
     currentUser,
     totalPosts,
   } = props;
-  const accountName = user.name;
+  const dispatch = useAppDispatch();
 
   const isFollowed = useMemo(() => followers.find((f) => f.address.toString() === currentUser.bech32) != null, [user, followers]);
+  const isSelf = user.bech32 === currentUser.bech32;
 
-  const avarUri = user.avatar ? user.avatar : "https://www.gravatar.com/avatar/tmp";
+  const copyAddress = async () => {
+    await Clipboard.setStringAsync(user.bech32);
+    dispatch(reportFeedback("success", "Address copied"));
+  };
 
   return (
-    <>
-      <View style={styles.container}>
-        <View style={styles.banner}>
-          <Avatar uri={avarUri} style={styles.avatar} />
-        </View>
-
-        <View style={styles.followButtonRow}>
-          {isFollowed ? (
-            <Button.TouchableOpacity
-              onPress={() => onPressUnfollow(user.bech32)}
-              variant="primary"
-              title="Unfollow"
-              style={{ width: 100 }}
-            />
-          ) : (
-            <Button.TouchableOpacity
-              onPress={() => onPressFollow(user.bech32)}
-              variant="primary"
-              title="Follow"
-              style={{ width: 100 }}
-            />
-          )}
-        </View>
-
-        <View style={{ width: "100%", marginHorizontal: 16, gap: 8 }}>
-          <Text.Title>{accountName}</Text.Title>
-          <View style={{ flexDirection: "row", gap: 4 }}>
-            <TouchableOpacity onPress={onPressFollowers} style={{ flexDirection: "row", gap: 4 }}>
-              <Text.Body style={{ fontWeight: "bold" }}>{followers.length}</Text.Body>
-              <Text.Body>Followers</Text.Body>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onPressFollowing} style={{ flexDirection: "row", gap: 4, paddingLeft: 8 }}>
-              <Text.Body>Following</Text.Body>
-              <Text.Body style={{ fontWeight: "bold" }}>{following.length}</Text.Body>
-            </TouchableOpacity>
+    <View style={styles.container}>
+      <View style={styles.block}>
+        <View style={styles.identity}>
+          <UserAvatar name={user.name} uri={user.avatar} size={72} />
+          <View style={styles.identityTexts}>
+            <Text style={styles.name} numberOfLines={1}>
+              {user.name}
+            </Text>
+            <Pressable onPress={copyAddress} accessibilityRole="button" accessibilityLabel="Copy address" style={styles.address} hitSlop={8}>
+              <Text style={styles.addressText}>{shortAddress(user.bech32)}</Text>
+              <Ionicons name="copy-outline" size={14} color={theme.colors.textMuted} />
+            </Pressable>
           </View>
         </View>
-        <View style={{ flex: 1, width: "100%", paddingHorizontal: 16, paddingTop: 8 }}>
-          <Text.Body>Posts</Text.Body>
-          <View style={{ height: 1, backgroundColor: colors.grayscale[200] }} />
-          <FeedView totalPosts={totalPosts} onPress={onPressPost} onGnod={onGnod} bech32={user.bech32} type="userPosts" />
+
+        <View style={styles.counts}>
+          <Text style={styles.count}>
+            <Text style={styles.countNumber}>{totalPosts}</Text> posts
+          </Text>
+          <Pressable onPress={onPressFollowers} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.count}>
+              <Text style={styles.countNumber}>{followers.length}</Text> followers
+            </Text>
+          </Pressable>
+          <Pressable onPress={onPressFollowing} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.count}>
+              <Text style={styles.countNumber}>{following.length}</Text> following
+            </Text>
+          </Pressable>
         </View>
+
+        {isSelf ? null : isFollowed ? (
+          <PillButton title="Unfollow" variant="outline" onPress={() => onPressUnfollow(user.bech32)} />
+        ) : (
+          <PillButton
+            title="Follow"
+            variant="primary"
+            onPress={() => onPressFollow(user.bech32)}
+            icon={<Ionicons name="add" size={18} color={theme.colors.white} />}
+          />
+        )}
       </View>
-    </>
+
+      <View style={styles.posts}>
+        <FeedView totalPosts={totalPosts} onPress={onPressPost} onGnod={onGnod} bech32={user.bech32} type="userPosts" />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  avatar: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    marginLeft: 16,
-  },
   container: {
-    height: "100%",
-    flexDirection: "column",
-    alignItems: "flex-start",
-    backgroundColor: colors.grayscale[100],
+    flex: 1,
+    backgroundColor: theme.colors.white,
   },
-  banner: { width: "100%", height: 100, backgroundColor: colors.grayscale[200] },
-  followButtonRow: { width: "100%", alignItems: "flex-end", paddingTop: 16, paddingRight: 16 },
+  block: {
+    padding: 16,
+    gap: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
+    borderBottomColor: theme.colors.line,
+  },
+  identity: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  identityTexts: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  name: {
+    ...theme.type.name,
+    color: theme.colors.text,
+  },
+  address: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+  },
+  addressText: {
+    ...theme.type.meta,
+    color: theme.colors.textMuted,
+  },
+  counts: {
+    flexDirection: "row",
+    gap: 20,
+  },
+  count: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 14,
+    color: theme.colors.textMuted,
+  },
+  countNumber: {
+    fontFamily: theme.fonts.bold,
+    color: theme.colors.text,
+  },
+  posts: {
+    flex: 1,
+  },
 });
 
 export default AccountView;

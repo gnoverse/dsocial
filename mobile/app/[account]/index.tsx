@@ -5,12 +5,13 @@ import { useSearch } from "@gno/hooks/use-search";
 import { Following, Post, User } from "@gno/types";
 import { setPostToReply, useAppDispatch, useAppSelector, selectAccount, gnodTxAndRedirectToSign } from "@gno/redux";
 import { followTxAndRedirectToSign, selectProfileAccountName, setFollows, unfollowTxAndRedirectToSign } from "redux/features/profileSlice";
-import { useFeed } from "@gno/hooks/use-feed";
+import { usePostsCount } from "@gno/hooks/use-posts-count";
 import { useUserCache } from "@gno/hooks/use-user-cache";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import ErrorView from "@gno/components/view/account/no-account-view";
-import Layout from "@gno/components/layout";
-import { colors } from "@gno/styles/colors";
+import { StyleSheet, View } from "react-native";
+import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
+import { theme } from "@gno/styles/theme";
 
 export default function Page() {
   const accountName = useAppSelector(selectProfileAccountName)
@@ -23,7 +24,7 @@ export default function Page() {
   const [totalPosts, setTotalPosts] = useState<number>(0);
 
   const navigation = useNavigation();
-  const feed = useFeed();
+  const postsCount = usePostsCount();
   const search = useSearch();
   const userCache = useUserCache();
   const dispatch = useAppDispatch();
@@ -66,14 +67,7 @@ export default function Page() {
       setFollowing(following);
 
       const isUserFeed = response.address === currentUser?.address;
-      if (isUserFeed) {
-        const total = await feed.fetchCount(response.bech32);
-        setTotalPosts(total);
-      } else {
-        // Set startIndex and endIndex to 0 to just get the n_posts.
-        const r = await feed.fetchThreadPosts(response.bech32, 0, 0);
-        setTotalPosts(r.n_posts);
-      }
+      setTotalPosts(await postsCount.fetchPostsCount(response.bech32, isUserFeed));
 
       const enrichFollows = async (follows: Following[]) => {
         for await (const item of follows) {
@@ -128,8 +122,8 @@ export default function Page() {
   };
 
   return (
-    <Layout.Container>
-      <Layout.Header style={{ backgroundColor: colors.grayscale[200] }} />
+    <View style={styles.screen}>
+      <ScreenHeader title={user?.name ?? accountName ?? ""} left={<HeaderBackButton />} />
       {error || loading || !user || !currentUser ? (
         <ErrorView message={error} />
       ) : (
@@ -147,6 +141,13 @@ export default function Page() {
           onPressUnfollow={onPressUnfollow}
         />
       )}
-    </Layout.Container>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.white,
+  },
+});

@@ -1,24 +1,22 @@
-import Layout from "@gno/components/layout";
-import ModalHeader from "@gno/components/layout/modal-header";
-import FollowsList from "@gno/components/list/follows/follows-list";
-import Text from "@gno/components/text";
-import { Following } from "@gno/types";
 import { StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import FollowsList from "@gno/components/list/follows/follows-list";
+import { SheetHeader } from "@gno/components/ui/sheet-header";
+import { Following } from "@gno/types";
+import { theme } from "@gno/styles/theme";
 
 interface Props {
+  title: string;
   data: Following[];
   onPress: (item: Following) => void;
 }
 
-function FollowModalContent({ data, onPress }: Props) {
+function FollowModalContent({ title, data, onPress }: Props) {
+  const router = useRouter();
   return (
     <View style={styles.container}>
-      <ModalHeader>
-        <Text.Title>Following</Text.Title>
-      </ModalHeader>
-      <Layout.Body>
-        <FollowsList data={data} onPress={onPress} />
-      </Layout.Body>
+      <SheetHeader title={title} cancelLabel="Close" onCancel={() => router.back()} />
+      <FollowsList data={data} onPress={onPress} />
     </View>
   );
 }
@@ -26,7 +24,7 @@ function FollowModalContent({ data, onPress }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    margin: 8,
+    backgroundColor: theme.colors.white,
   },
 });
 

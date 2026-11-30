@@ -1,6 +1,9 @@
-import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
-import Text from "@gno/components/text";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Following } from "@gno/types";
+import { shortAddress } from "@gno/utils/format";
+import { UserAvatar } from "@gno/components/ui/user-avatar";
+import { theme } from "@gno/styles/theme";
 
 type Props = {
   item: Following;
@@ -8,34 +11,53 @@ type Props = {
 };
 
 function FollowsItem({ item, onPress }: Props) {
+  const name = item.user?.name ?? item.address;
   return (
-    <TouchableOpacity onPress={() => onPress(item)} style={styles.container}>
-      <Image source={{ uri: "https://www.gravatar.com/avatar/tmp" }} style={{ width: 48, height: 48, borderRadius: 24 }} />
-      <View style={styles.textBox}>
-        <Text.Body style={styles.name}>@{item.user?.name}</Text.Body>
-        <Text.Caption1 numberOfLines={1} ellipsizeMode="tail" style={styles.caption}>
-          {item.address}
-        </Text.Caption1>
+    <Pressable
+      onPress={() => onPress(item)}
+      accessibilityRole="button"
+      accessibilityLabel={name}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <UserAvatar name={item.user?.name} uri={item.user?.avatar} size={44} />
+      <View style={styles.texts}>
+        <Text style={styles.name} numberOfLines={1}>
+          {name}
+        </Text>
+        <Text style={styles.address} numberOfLines={1}>
+          {shortAddress(item.address)}
+        </Text>
       </View>
-    </TouchableOpacity>
+      <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  row: {
+    minHeight: 64,
     flexDirection: "row",
-    backgroundColor: "white",
-    margin: 4,
-    borderRadius: 16,
-    padding: 8,
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 12,
   },
-  textBox: { paddingLeft: 8, gap: 4, flex: 1, alignItems: "flex-start" },
+  pressed: {
+    backgroundColor: theme.colors.fill,
+  },
+  texts: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
   name: {
-    fontWeight: "bold",
+    fontFamily: theme.fonts.bold,
+    fontSize: 15,
+    color: theme.colors.text,
   },
-  caption: {
-    paddingTop: 4,
-    textAlign: "left",
+  address: {
+    ...theme.type.meta,
+    color: theme.colors.textMuted,
   },
 });
 

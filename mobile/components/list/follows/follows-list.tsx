@@ -1,7 +1,7 @@
-import { FlatList, StyleSheet } from "react-native";
+import { FlatList, StyleSheet, Text } from "react-native";
 import FollowsItem from "./follows-item";
 import { Following } from "@gno/types";
-import Text from "@gno/components/text";
+import { theme } from "@gno/styles/theme";
 
 interface Props {
   data: Following[];
@@ -13,9 +13,9 @@ function FollowsList({ data, onPress }: Props) {
     <FlatList
       style={styles.flatList}
       data={data}
-      contentInsetAdjustmentBehavior="automatic"
+      keyExtractor={(item) => item.address}
       renderItem={({ item }) => <FollowsItem item={item} onPress={onPress} />}
-      ListEmptyComponent={<Text.Body>No data</Text.Body>}
+      ListEmptyComponent={<Text style={styles.empty}>Nobody yet</Text>}
     />
   );
 }
@@ -23,8 +23,12 @@ function FollowsList({ data, onPress }: Props) {
 const styles = StyleSheet.create({
   flatList: {
     flex: 1,
-    marginTop: 16,
-    width: "100%",
+  },
+  empty: {
+    ...theme.type.body,
+    color: theme.colors.textMuted,
+    textAlign: "center",
+    padding: 24,
   },
 });
 

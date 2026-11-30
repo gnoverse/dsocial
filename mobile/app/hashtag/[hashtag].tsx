@@ -12,7 +12,9 @@ import {
 import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import ErrorView from "@gno/components/view/account/no-account-view";
-import Layout from "@gno/components/layout";
+import { StyleSheet, View } from "react-native";
+import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
+import { theme } from "@gno/styles/theme";
 
 // Show the posts with the hashtag. Navigate here with
 // router.navigate({ pathname: "/hashtag/[hashtag]", params: { hashtag } }) where hashtag is without the '#'.
@@ -71,13 +73,20 @@ export default function Page() {
   };
 
   return (
-    <Layout.Container>
-      <Layout.Header iconType="back" />
+    <View style={styles.screen}>
+      <ScreenHeader title={hashtag ? `#${hashtag}` : ""} left={<HeaderBackButton />} />
       {error || loading || !hashtag || totalPosts === undefined ? (
         <ErrorView message={error} />
       ) : (
         <HashtagView hashtag={hashtag} totalPosts={totalPosts} onGnod={onGnod} onPressPost={onPressPost} />
       )}
-    </Layout.Container>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.white,
+  },
+});

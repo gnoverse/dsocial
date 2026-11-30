@@ -13,5 +13,5 @@ export default function FollowingPage() {
     router.navigate({ pathname: "account" });
   };
 
-  return <FollowModalContent data={data} onPress={onPress} />;
+  return <FollowModalContent title="Following" data={data} onPress={onPress} />;
 }
