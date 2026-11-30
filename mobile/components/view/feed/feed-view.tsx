@@ -4,8 +4,9 @@ import { useFeed } from "@gno/hooks/use-feed";
 import Alert from "@gno/components/alert";
 import { Post } from "@gno/types";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
+import { theme } from "@gno/styles/theme";
 import EmptyFeedList from "@gno/components/feed/empty-feed-list";
-import { PostRow } from "@gno/components/feed/post-row";
+import { PostCard } from "@gno/components/feed/post-card";
 
 type Props = {
   totalPosts: number;
@@ -84,7 +85,7 @@ export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", has
     if (!isLoading) return null;
     return (
       <View style={styles.footer}>
-        <ActivityIndicator size="large" color="#0000ff" />
+        <ActivityIndicator size="large" color={theme.colors.action} />
       </View>
     );
   };
@@ -103,7 +104,7 @@ export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", has
   if (isLoading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0000ff" />
+        <ActivityIndicator size="large" color={theme.colors.action} />
       </View>
     );
   }
@@ -118,7 +119,7 @@ export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", has
       ListEmptyComponent={<EmptyFeedList />}
       keyExtractor={(item) => `${item.id}`}
       contentContainerStyle={styles.flatListContent}
-      renderItem={({ item }) => <PostRow post={item} onPress={onPress} onGnod={onGnod} />}
+      renderItem={({ item }) => <PostCard post={item} onPress={onPress} onGnod={onGnod} />}
       onEndReached={handleEndReached}
       onEndReachedThreshold={0.1}
     />
@@ -127,7 +128,8 @@ export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", has
 
 const styles = StyleSheet.create({
   flatListContent: {
-    paddingBottom: 60,
+    // Room for the new-post button.
+    paddingBottom: 96,
   },
   fill: { flex: 1 },
   errorBox: { padding: 16 },

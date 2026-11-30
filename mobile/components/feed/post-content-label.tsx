@@ -1,4 +1,4 @@
-import { colors } from "@gno/styles/colors";
+import { theme } from "@gno/styles/theme";
 import React from "react";
 import Autolink, { CustomMatcher } from "react-native-autolink";
 import { HASHTAG_PATTERN, MENTION_PATTERN } from "@gno/utils/rich-text";
@@ -13,13 +13,15 @@ type Props = {
 const PostContentLabel: React.FC<Props> = ({ children, onMentionPress, onHashtagPress }) => {
   return (
     <Autolink
+      style={{ ...theme.type.body, color: theme.colors.text }}
+      linkStyle={{ color: theme.colors.action }}
       text={children}
       email={true}
       url={true}
       matchers={[
         {
           pattern: MENTION_PATTERN,
-          style: { color: colors.blue, fontWeight: "bold" },
+          style: { color: theme.colors.action, fontFamily: theme.fonts.medium },
           getLinkText: (replacerArgs) => `@${replacerArgs[1]}`,
           onPress: (match) => {
             console.log("Pressed mention1 ", match);
@@ -32,7 +34,7 @@ const PostContentLabel: React.FC<Props> = ({ children, onMentionPress, onHashtag
         },
         {
           pattern: HASHTAG_PATTERN,
-          style: { color: colors.blue, fontWeight: "bold" },
+          style: { color: theme.colors.action, fontFamily: theme.fonts.medium },
           onPress: (match) => {
             const hashtag = match.getReplacerArgs()[1];
             onHashtagPress ? onHashtagPress(hashtag) : null;
