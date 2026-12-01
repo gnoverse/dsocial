@@ -1,14 +1,23 @@
-import React, { RefObject, useRef, useState } from "react";
+import React, { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, View, RefreshControl } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { useFeed } from "@gno/hooks/use-feed";
 import Alert from "@gno/components/alert";
+import { reportFeedback, useAppDispatch } from "@gno/redux";
+import { describeCaught } from "@gno/utils/describe-error";
+import { newerRange, newestRange, olderRange, postKey, withoutDuplicates, type Range } from "@gno/utils/feed-pages";
 import { Post } from "@gno/types";
 import { theme } from "@gno/styles/theme";
 import EmptyFeedList from "@gno/components/feed/empty-feed-list";
 import { PostCard } from "@gno/components/feed/post-card";
 
+/** What a screen can ask of its feed. */
+export type FeedController = {
+  /** Fetch the posts shown again, in place (e.g. their gnods, after a gnod). */
+  refresh: () => Promise<void>;
+};
+
 type Props = {
-  totalPosts: number;
   onPress: (item: Post) => void;
   onGnod: (item: Post) => void;
   // The user's address, for type "userPosts" or "userFeed".
@@ -18,88 +27,144 @@ type Props = {
   type: "userPosts" | "userFeed" | "hashtagPosts";
   // To scroll the list from outside (e.g. tapping the feed's logo scrolls to the top).
   listRef?: RefObject<FlatList<Post> | null>;
+  controllerRef?: RefObject<FeedController | null>;
 };
 
-const subtractOrZero = (a: number, b: number) => Math.max(0, a - b);
+const PAGE_SIZE = 9;
 
-export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", hashtag = "", type, listRef }: Props) {
-  const pageSize = 9;
-  const [startIndex, setStartIndex] = useState(subtractOrZero(totalPosts, pageSize));
-  const [endIndex, setEndIndex] = useState(totalPosts);
-  const [limit, setLimit] = useState(pageSize + 1);
-  const [data, setData] = useState<Post[]>([]);
-  const [error, setError] = useState<unknown | Error | undefined>(undefined);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isEndReached, setIsEndReached] = useState(false);
-
+/**
+ * A feed, newest first, loaded a page at a time as it scrolls. Coming back to the screen adds the posts made since, on
+ * top, without moving what is being read; pulling down starts over from the newest.
+ */
+export default function FeedView({ onPress, onGnod, bech32 = "", hashtag = "", type, listRef, controllerRef }: Props) {
   const feed = useFeed();
+  const dispatch = useAppDispatch();
   const ownRef = useRef<FlatList<Post>>(null);
   const ref = listRef ?? ownRef;
 
-  const [refreshing, setRefreshing] = React.useState(false);
+  const [data, setData] = useState<Post[]>([]);
+  const [error, setError] = useState<string | undefined>(undefined);
+  const [loading, setLoading] = useState<"first" | "older" | undefined>(undefined);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const onRefresh = React.useCallback(async () => {
-    setRefreshing(true);
+  // The loaded range [bottom, top) of the feed's indexes, and its posts. Refs: the callbacks below outlive renders.
+  const loaded = useRef<{ feed: string; top: number; bottom: number; posts: Post[] } | undefined>(undefined);
+  const feedId = `${type}:${bech32}:${hashtag}`;
+  // One operation at a time: each one reads what the previous one left.
+  const queue = useRef<Promise<void>>(Promise.resolve());
 
-    await fetchData(bech32);
-
-    setRefreshing(false);
-  }, []);
-
-  const handleEndReached = async () => {
-    console.log("end reached", isEndReached);
-    if (!isEndReached) {
-      setIsEndReached(true);
-      fetchData(bech32);
-    }
+  const fetchRange = async ({ start, end }: Range) => {
+    if (type === "hashtagPosts") return feed.fetchHashtagPosts(hashtag, start, end);
+    if (type === "userPosts") return feed.fetchThreadPosts(bech32, start, end);
+    return feed.fetchFeed(bech32, start, end);
   };
 
-  const fetchData = async (bech32: string) => {
-    setIsLoading(true);
-    try {
-      console.log("fetching data from %d to %d", startIndex, endIndex);
-      let result;
-      if (type === "hashtagPosts") {
-        result = await feed.fetchHashtagPosts(hashtag, startIndex, endIndex);
-      } else if (type === "userPosts") {
-        result = await feed.fetchThreadPosts(bech32, startIndex, endIndex);
-      } else {
-        result = await feed.fetchFeed(bech32, startIndex, endIndex);
+  const count = async (): Promise<number> => {
+    if (type === "userFeed") return feed.fetchCount(bech32);
+    return (await fetchRange({ start: 0, end: 0 })).n_posts;
+  };
+
+  const show = (next: { feed: string; top: number; bottom: number; posts: Post[] }) => {
+    loaded.current = { ...next, posts: withoutDuplicates(next.posts) };
+    setData(loaded.current.posts);
+  };
+
+  /** Run an operation after the others. A failure shows in place of the feed if nothing is shown yet, else in a snackbar. */
+  const run = (operation: () => Promise<void>) => {
+    queue.current = queue.current.then(async () => {
+      try {
+        await operation();
+        setError(undefined);
+      } catch (e) {
+        console.error(e);
+        if (loaded.current?.feed === feedId && loaded.current.posts.length > 0) {
+          dispatch(reportFeedback("error", `Can't load the posts. ${describeCaught(e)}`));
+        } else {
+          setError(describeCaught(e));
+        }
       }
-      setLimit(result.n_posts);
-      setStartIndex(subtractOrZero(startIndex, pageSize));
-      setEndIndex(startIndex);
-      setData([...data, ...result.data]);
-      console.log("startIndex: %s, limit: %s", startIndex, limit);
-      setIsEndReached(endIndex <= 0);
-    } catch (error) {
-      console.error(error);
-      setError("" + error);
-    } finally {
-      setIsLoading(false);
-    }
+    });
+    return queue.current;
   };
 
-  const renderFooter = () => {
-    if (!isLoading) return null;
-    return (
-      <View style={styles.footer}>
-        <ActivityIndicator size="large" color={theme.colors.action} />
-      </View>
-    );
+  const loadNewest = async () => {
+    const range = newestRange(await count(), PAGE_SIZE);
+    const page = await fetchRange(range);
+    show({ feed: feedId, top: range.end, bottom: range.start, posts: page.data });
   };
 
-  if (error) {
+  const loadNewer = async () => {
+    const current = loaded.current;
+    if (!current || current.feed !== feedId) return loadNewest();
+    const next = newerRange(current.top, await count(), PAGE_SIZE);
+    if (next.kind === "none") return;
+    if (next.kind === "reset") return loadNewest();
+    const page = await fetchRange(next);
+    show({ ...current, top: next.end, posts: [...page.data, ...current.posts] });
+  };
+
+  const loadOlder = async () => {
+    const current = loaded.current;
+    if (!current || current.feed !== feedId) return;
+    const range = olderRange(current.bottom, PAGE_SIZE);
+    if (!range) return;
+    const page = await fetchRange(range);
+    show({ ...current, bottom: range.start, posts: [...current.posts, ...page.data] });
+  };
+
+  const reloadShown = async () => {
+    const current = loaded.current;
+    if (!current || current.feed !== feedId || current.bottom >= current.top) return;
+    const page = await fetchRange({ start: current.bottom, end: current.top });
+    show({ ...current, posts: page.data });
+  };
+
+  // On showing the screen: the first page, or the posts made since.
+  useFocusEffect(
+    useCallback(() => {
+      if (loaded.current?.feed === feedId) {
+        run(loadNewer);
+        return;
+      }
+      loaded.current = undefined;
+      setData([]);
+      setLoading("first");
+      run(loadNewest).then(() => setLoading(undefined));
+    }, [feedId])
+  );
+
+  useEffect(() => {
+    if (!controllerRef) return;
+    controllerRef.current = { refresh: () => run(reloadShown) };
+    return () => {
+      controllerRef.current = null;
+    };
+  });
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await run(loadNewest);
+    setRefreshing(false);
+  };
+
+  const onEndReached = () => {
+    const current = loaded.current;
+    if (loading || !current || current.bottom <= 0) return;
+    setLoading("older");
+    run(loadOlder).then(() => setLoading(undefined));
+  };
+
+  if (error && data.length === 0) {
     return (
       <View style={styles.fill}>
         <View style={styles.errorBox}>
-          <Alert severity="error" message="Error while fetching posts, please, check the logs." />
+          <Alert severity="error" message={`Can't load the posts. ${error}`} />
         </View>
       </View>
     );
   }
 
-  if (isLoading) {
+  if (loading === "first") {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={theme.colors.action} />
@@ -113,13 +178,21 @@ export default function FeedView({ totalPosts, onPress, onGnod, bech32 = "", has
       scrollToOverflowEnabled
       data={data}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      ListFooterComponent={renderFooter}
+      ListFooterComponent={
+        loading === "older" ? (
+          <View style={styles.footer}>
+            <ActivityIndicator size="large" color={theme.colors.action} />
+          </View>
+        ) : undefined
+      }
       ListEmptyComponent={<EmptyFeedList />}
-      keyExtractor={(item) => `${item.id}`}
+      keyExtractor={postKey}
       contentContainerStyle={styles.flatListContent}
       renderItem={({ item }) => <PostCard post={item} onPress={onPress} onGnod={onGnod} />}
-      onEndReached={handleEndReached}
+      onEndReached={onEndReached}
       onEndReachedThreshold={0.1}
+      // Posts added on top leave the ones being read where they are; at the top, the new ones show.
+      maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 40 }}
     />
   );
 }

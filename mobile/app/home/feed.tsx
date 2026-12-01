@@ -1,13 +1,13 @@
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text as RNText, View, Alert as RNAlert } from "react-native";
-import React, { useEffect, useRef, useState } from "react";
-import { useNavigation, useRouter } from "expo-router";
-import { useFeed } from "@gno/hooks/use-feed";
+import { FlatList, Pressable, StyleSheet, Text as RNText, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { useRouter } from "expo-router";
 import Layout from "@gno/components/layout";
 import { Post } from "@gno/types";
 import { gnodTxAndRedirectToSign, selectAccount, selectIsGuest, setPostToReply, useAppDispatch, useAppSelector } from "@gno/redux";
 import Alert from "@gno/components/alert";
 import Text from "@gno/components/text";
 import { FeedView } from "@gno/components/view";
+import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -19,14 +19,9 @@ import { theme } from "@gno/styles/theme";
 import { useNotificationContext } from "@gno/provider/notification-provider";
 
 export default function Page() {
-  const [totalPosts, setTotalPosts] = useState(0);
-  const [error, setError] = useState<unknown | Error | undefined>(undefined);
-  const [isLoading, setIsLoading] = useState(true);
-
   const router = useRouter();
-  const navigation = useNavigation();
-  const feed = useFeed();
   const listRef = useRef<FlatList<Post>>(null);
+  const feedController = useRef<FeedController>(null);
   const dispatch = useAppDispatch();
 
   const account = useAppSelector(selectAccount);
@@ -39,29 +34,8 @@ export default function Page() {
   }, [account?.bech32]);
   const network = useActiveNetwork();
 
-  const fetchData = async () => {
-    if (!account) return;
-    setError(undefined);
-    setIsLoading(true);
-    try {
-      // Without an indexer, there is no feed to fetch. See below.
-      if (network.indexer) {
-        const total = await feed.fetchCount(account.bech32);
-        setTotalPosts(total);
-      }
-    } catch (error) {
-      RNAlert.alert("Error while fetching posts.", " " + error);
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    return navigation.addListener("focus", fetchData);
-  }, [navigation, account, network]);
-
-  const gnodTx = useWalletTx(fetchData);
+  // The gnod shows on the post where it is, without moving the feed.
+  const gnodTx = useWalletTx(() => feedController.current?.refresh());
 
   const onPressPost = () => {
     router.navigate({ pathname: "/post" });
@@ -76,24 +50,6 @@ export default function Page() {
     if (!account) throw new Error("No active account");
     await gnodTx.send(gnodTxAndRedirectToSign({ post, callerAddressBech32: account.bech32 }));
   };
-
-  if (isLoading)
-    return (
-      <Layout.Container>
-        <Layout.Body>
-          <ActivityIndicator size="large" color={theme.colors.action} />
-        </Layout.Body>
-      </Layout.Container>
-    );
-
-  if (error)
-    return (
-      <Layout.Container>
-        <Layout.Body>
-          <Alert severity="error" message="Error while fetching posts, please, check the logs." />
-        </Layout.Body>
-      </Layout.Container>
-    );
 
   if (!account) {
     return (
@@ -151,7 +107,14 @@ export default function Page() {
         }
       />
       {network.indexer ? (
-        <FeedView totalPosts={totalPosts} onPress={onPress} onGnod={onGnod} bech32={account.bech32} type="userFeed" listRef={listRef} />
+        <FeedView
+          onPress={onPress}
+          onGnod={onGnod}
+          bech32={account.bech32}
+          type="userFeed"
+          listRef={listRef}
+          controllerRef={feedController}
+        />
       ) : (
         <View style={styles.noIndexer}>
           <Text.Body>The feed needs an indexer, and none is set for the network "{network.label}".</Text.Body>

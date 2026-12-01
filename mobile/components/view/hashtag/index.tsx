@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Post } from "@gno/types";
 import { theme } from "@gno/styles/theme";
-import FeedView from "../feed/feed-view";
+import { RefObject } from "react";
+import FeedView, { FeedController } from "../feed/feed-view";
 
 interface Props {
   onPressPost: (post: Post) => void;
@@ -9,18 +10,19 @@ interface Props {
   // The hashtag without the '#'.
   hashtag: string;
   totalPosts: number;
+  feedController?: RefObject<FeedController | null>;
 }
 
 // Show the posts from all users with the hashtag. The screen's header shows the hashtag.
 function HashtagView(props: Props) {
-  const { onPressPost, onGnod, hashtag, totalPosts } = props;
+  const { onPressPost, onGnod, hashtag, totalPosts, feedController } = props;
 
   return (
     <View style={styles.container}>
       <Text style={styles.count}>
         <Text style={styles.countNumber}>{totalPosts}</Text> {totalPosts === 1 ? "post" : "posts"}
       </Text>
-      <FeedView totalPosts={totalPosts} onPress={onPressPost} onGnod={onGnod} hashtag={hashtag} type="hashtagPosts" />
+      <FeedView onPress={onPressPost} onGnod={onGnod} hashtag={hashtag} type="hashtagPosts" controllerRef={feedController} />
     </View>
   );
 }

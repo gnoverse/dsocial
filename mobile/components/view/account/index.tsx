@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { RefObject, useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -8,7 +8,7 @@ import { plural, shortAddress } from "@gno/utils/format";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
-import FeedView from "../feed/feed-view";
+import FeedView, { FeedController } from "../feed/feed-view";
 
 interface Props {
   onPressFollowing: () => void;
@@ -22,6 +22,7 @@ interface Props {
   followers: Following[];
   following: Following[];
   totalPosts: number;
+  feedController?: RefObject<FeedController | null>;
 }
 
 function AccountView(props: Props) {
@@ -37,6 +38,7 @@ function AccountView(props: Props) {
     followers,
     currentUser,
     totalPosts,
+    feedController,
   } = props;
   const dispatch = useAppDispatch();
   const guest = useAppSelector(selectIsGuest);
@@ -94,7 +96,7 @@ function AccountView(props: Props) {
       </View>
 
       <View style={styles.posts}>
-        <FeedView totalPosts={totalPosts} onPress={onPressPost} onGnod={onGnod} bech32={user.bech32} type="userPosts" />
+        <FeedView onPress={onPressPost} onGnod={onGnod} bech32={user.bech32} type="userPosts" controllerRef={feedController} />
       </View>
     </View>
   );

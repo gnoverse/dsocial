@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useNavigation } from "expo-router";
 import { AccountView } from "@gno/components/view";
+import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useSearch } from "@gno/hooks/use-search";
 import { Following, Post, User } from "@gno/types";
 import { setPostToReply, useAppDispatch, useAppSelector, selectAccount, gnodTxAndRedirectToSign } from "@gno/redux";
@@ -16,7 +17,6 @@ import { theme } from "@gno/styles/theme";
 export default function Page() {
   const accountName = useAppSelector(selectProfileAccountName)
 
-  const [loading, setLoading] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [user, setUser] = useState<User | undefined>(undefined);
   const [following, setFollowing] = useState<Following[]>([]);
@@ -30,6 +30,7 @@ export default function Page() {
   const dispatch = useAppDispatch();
 
   const currentUser = useAppSelector(selectAccount);
+  const feedController = useRef<FeedController>(null);
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("focus", async () => {
@@ -43,7 +44,6 @@ export default function Page() {
     if (!accountName) return;
 
     try {
-      setLoading("Loading account...");
       // TODO: This doesn't work for an unregistered user. Will fix after
       // two updates: Using the new gnoconnect protocol, and updating
       // to use vm/qeval_json.
@@ -80,13 +80,13 @@ export default function Page() {
       dispatch(setFollows({ followers, following }));
     } catch (error: unknown | Error) {
       console.log(error);
-    } finally {
-      setLoading(undefined);
     }
   }, [accountName]);
 
   const walletTx = useWalletTx(() => {
     fetchData();
+    // A gnod shows on its post, without moving the feed.
+    feedController.current?.refresh();
   });
 
   const onPressFollowing = () => {
@@ -123,13 +123,15 @@ export default function Page() {
   return (
     <View style={styles.screen}>
       <ScreenHeader title={user?.name ?? accountName ?? ""} left={<HeaderBackButton />} />
-      {error || loading || !user || !currentUser ? (
+      {/* The loading screen only until the account is known: loading again (coming back here) leaves the feed where it is. */}
+      {error || !user || !currentUser ? (
         <ErrorView message={error} />
       ) : (
         <AccountView
           user={user}
           currentUser={currentUser}
           totalPosts={totalPosts}
+          feedController={feedController}
           following={following}
           followers={followers}
           onGnod={onGnod}

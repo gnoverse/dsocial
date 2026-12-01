@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { HashtagView } from "@gno/components/view";
+import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { Post } from "@gno/types";
 import {
   gnodTxAndRedirectToSign,
@@ -21,7 +22,6 @@ import { theme } from "@gno/styles/theme";
 export default function Page() {
   const { hashtag } = useLocalSearchParams<{ hashtag: string }>();
 
-  const [loading, setLoading] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [totalPosts, setTotalPosts] = useState<number | undefined>(undefined);
 
@@ -30,6 +30,7 @@ export default function Page() {
   const dispatch = useAppDispatch();
 
   const currentUser = useAppSelector(selectAccount);
+  const feedController = useRef<FeedController>(null);
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("focus", async () => {
@@ -42,7 +43,6 @@ export default function Page() {
     if (!hashtag) return;
 
     try {
-      setLoading("Loading posts...");
       setError(undefined);
       // Set startIndex and endIndex to 0 to just get the n_posts.
       const r = await feed.fetchHashtagPosts(hashtag, 0, 0);
@@ -50,13 +50,11 @@ export default function Page() {
     } catch (error: unknown | Error) {
       console.error(error);
       setError("" + error);
-    } finally {
-      setLoading(undefined);
     }
   }, [hashtag]);
 
   const gnodTx = useWalletTx(() => {
-    fetchData();
+    feedController.current?.refresh();
   });
 
   const onGnod = async (post: Post) => {
@@ -75,10 +73,11 @@ export default function Page() {
   return (
     <View style={styles.screen}>
       <ScreenHeader title={hashtag ? `#${hashtag}` : ""} left={<HeaderBackButton />} />
-      {error || loading || !hashtag || totalPosts === undefined ? (
+      {/* Only until the first count: counting again (coming back here) leaves the feed where it is. */}
+      {error || !hashtag || totalPosts === undefined ? (
         <ErrorView message={error} />
       ) : (
-        <HashtagView hashtag={hashtag} totalPosts={totalPosts} onGnod={onGnod} onPressPost={onPressPost} />
+        <HashtagView hashtag={hashtag} totalPosts={totalPosts} onGnod={onGnod} onPressPost={onPressPost} feedController={feedController} />
       )}
     </View>
   );

@@ -4,7 +4,6 @@ import { ErrCode, errDetailOf, useGnoNativeContext } from "@gnolang/gnonative";
 import { useUserCache } from "./use-user-cache";
 import useGnoJsonParser from "./use-gno-json-parser";
 import { useIndexerContext } from "@gno/provider/indexer-provider";
-import { Alert } from "react-native";
 import { isReply } from "@gno/utils/post-utils";
 
 interface ThreadPosts {
@@ -53,14 +52,9 @@ export const useFeed = () => {
   }
 
   async function fetchFeed(address: string, startIndex: number, endIndex: number): Promise<ThreadPosts> {
-    try {
-      const [nHomePosts, addrAndIDs] = await indexer.getHomePosts(address, BigInt(startIndex), BigInt(endIndex));
-      const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonTopPostsByID(${addrAndIDs})`);
-      return await enrichData(result, nHomePosts);
-    } catch (error) {
-      Alert.alert("Error while fetching posts", " " + error);
-      throw error;
-    }
+    const [nHomePosts, addrAndIDs] = await indexer.getHomePosts(address, BigInt(startIndex), BigInt(endIndex));
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonTopPostsByID(${addrAndIDs})`);
+    return await enrichData(result, nHomePosts);
   }
 
   async function enrichData(result: string, nHomePosts?: number) {
