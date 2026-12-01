@@ -1,6 +1,7 @@
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { theme } from "@gno/styles/theme";
+import { plural } from "@gno/utils/format";
 
 interface Props {
   replyCount: number;
@@ -9,7 +10,7 @@ interface Props {
 
 function RepliesLabel({ replyCount, style }: Props) {
   return (
-    <View style={[styles.row, style]} accessible accessibilityLabel={`${replyCount} replies`}>
+    <View style={[styles.row, style]} accessible accessibilityLabel={`${replyCount} ${plural(replyCount, "reply", "replies")}`}>
       <Ionicons name="chatbubble-outline" size={18} color={theme.colors.textMuted} />
       <Text style={styles.count}>{replyCount}</Text>
     </View>

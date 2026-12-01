@@ -3,6 +3,7 @@ import Icons from "../icons";
 import { Post } from "@gno/types";
 import { theme } from "@gno/styles/theme";
 import { selectIsGuest, useAppSelector } from "@gno/redux";
+import { plural } from "@gno/utils/format";
 
 interface Props {
   onGnod: (post: Post) => void;
@@ -33,7 +34,7 @@ function GnodLabel({ post, style, onGnod }: Props) {
   // A guest can't gnod: just show the count.
   if (guest) {
     return (
-      <View style={[styles.row, style]} accessible accessibilityLabel={`${gnodsCount} gnods`}>
+      <View style={[styles.row, style]} accessible accessibilityLabel={`${gnodsCount} ${plural(gnodsCount, "gnod", "gnods")}`}>
         {content}
       </View>
     );
@@ -43,7 +44,7 @@ function GnodLabel({ post, style, onGnod }: Props) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Gnod, ${gnodsCount} gnods`}
+      accessibilityLabel={`Gnod, ${gnodsCount} ${plural(gnodsCount, "gnod", "gnods")}`}
       hitSlop={10}
       style={[styles.row, style]}
     >
