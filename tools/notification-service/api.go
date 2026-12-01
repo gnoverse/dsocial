@@ -31,6 +31,21 @@ func (s *notificationService) RegisterDevice(ctx context.Context, req *connect.R
 	return connect.NewResponse(&api_gen.RegisterDeviceResponse{}), nil
 }
 
+func (s *notificationService) UnregisterDevice(ctx context.Context, req *connect.Request[api_gen.UnregisterDeviceRequest]) (*connect.Response[api_gen.UnregisterDeviceResponse], error) {
+	s.logger.Debug("UnregisterDevice called", zap.String("address", req.Msg.Address), zap.String("token", req.Msg.Token))
+
+	if req.Msg.Address == "" || req.Msg.Token == "" {
+		return nil, api_gen.ErrCode_ErrMissingInput
+	}
+
+	if err := s.removeToken(req.Msg.Address, req.Msg.Token); err != nil {
+		s.logger.Error("UnregisterDevice error: failed to remove the token", zap.Error(err))
+		return nil, api_gen.ErrCode_ErrInternal
+	}
+
+	return connect.NewResponse(&api_gen.UnregisterDeviceResponse{}), nil
+}
+
 func (s *notificationService) registerDevice(address string, token string) error {
 	s.tokensLock.Lock()
 	defer s.tokensLock.Unlock()

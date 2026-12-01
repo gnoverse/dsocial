@@ -36,6 +36,9 @@ const (
 	// NotificationServiceRegisterDeviceProcedure is the fully-qualified name of the
 	// NotificationService's RegisterDevice RPC.
 	NotificationServiceRegisterDeviceProcedure = "/land.gno.dsocial.notificationservice.v1.NotificationService/RegisterDevice"
+	// NotificationServiceUnregisterDeviceProcedure is the fully-qualified name of the
+	// NotificationService's UnregisterDevice RPC.
+	NotificationServiceUnregisterDeviceProcedure = "/land.gno.dsocial.notificationservice.v1.NotificationService/UnregisterDevice"
 	// NotificationServiceHelloProcedure is the fully-qualified name of the NotificationService's Hello
 	// RPC.
 	NotificationServiceHelloProcedure = "/land.gno.dsocial.notificationservice.v1.NotificationService/Hello"
@@ -44,10 +47,22 @@ const (
 	NotificationServiceHelloStreamProcedure = "/land.gno.dsocial.notificationservice.v1.NotificationService/HelloStream"
 )
 
+// These variables are the protoreflect.Descriptor objects for the RPCs defined in this package.
+var (
+	notificationServiceServiceDescriptor                = _go.File_notificationservice_proto.Services().ByName("NotificationService")
+	notificationServiceRegisterDeviceMethodDescriptor   = notificationServiceServiceDescriptor.Methods().ByName("RegisterDevice")
+	notificationServiceUnregisterDeviceMethodDescriptor = notificationServiceServiceDescriptor.Methods().ByName("UnregisterDevice")
+	notificationServiceHelloMethodDescriptor            = notificationServiceServiceDescriptor.Methods().ByName("Hello")
+	notificationServiceHelloStreamMethodDescriptor      = notificationServiceServiceDescriptor.Methods().ByName("HelloStream")
+)
+
 // NotificationServiceClient is a client for the
 // land.gno.dsocial.notificationservice.v1.NotificationService service.
 type NotificationServiceClient interface {
 	RegisterDevice(context.Context, *connect.Request[_go.RegisterDeviceRequest]) (*connect.Response[_go.RegisterDeviceResponse], error)
+	// UnregisterDevice stops the notifications of the address to the device (e.g. on log out). An unknown address or
+	// token is not an error.
+	UnregisterDevice(context.Context, *connect.Request[_go.UnregisterDeviceRequest]) (*connect.Response[_go.UnregisterDeviceResponse], error)
 	// Hello is for debug purposes
 	Hello(context.Context, *connect.Request[_go.HelloRequest]) (*connect.Response[_go.HelloResponse], error)
 	// HelloStream is for debug purposes
@@ -64,24 +79,29 @@ type NotificationServiceClient interface {
 // http://api.acme.com or https://acme.com/grpc).
 func NewNotificationServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) NotificationServiceClient {
 	baseURL = strings.TrimRight(baseURL, "/")
-	notificationServiceMethods := _go.File_notificationservice_proto.Services().ByName("NotificationService").Methods()
 	return &notificationServiceClient{
 		registerDevice: connect.NewClient[_go.RegisterDeviceRequest, _go.RegisterDeviceResponse](
 			httpClient,
 			baseURL+NotificationServiceRegisterDeviceProcedure,
-			connect.WithSchema(notificationServiceMethods.ByName("RegisterDevice")),
+			connect.WithSchema(notificationServiceRegisterDeviceMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
+		unregisterDevice: connect.NewClient[_go.UnregisterDeviceRequest, _go.UnregisterDeviceResponse](
+			httpClient,
+			baseURL+NotificationServiceUnregisterDeviceProcedure,
+			connect.WithSchema(notificationServiceUnregisterDeviceMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		hello: connect.NewClient[_go.HelloRequest, _go.HelloResponse](
 			httpClient,
 			baseURL+NotificationServiceHelloProcedure,
-			connect.WithSchema(notificationServiceMethods.ByName("Hello")),
+			connect.WithSchema(notificationServiceHelloMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 		helloStream: connect.NewClient[_go.HelloStreamRequest, _go.HelloStreamResponse](
 			httpClient,
 			baseURL+NotificationServiceHelloStreamProcedure,
-			connect.WithSchema(notificationServiceMethods.ByName("HelloStream")),
+			connect.WithSchema(notificationServiceHelloStreamMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -89,14 +109,21 @@ func NewNotificationServiceClient(httpClient connect.HTTPClient, baseURL string,
 
 // notificationServiceClient implements NotificationServiceClient.
 type notificationServiceClient struct {
-	registerDevice *connect.Client[_go.RegisterDeviceRequest, _go.RegisterDeviceResponse]
-	hello          *connect.Client[_go.HelloRequest, _go.HelloResponse]
-	helloStream    *connect.Client[_go.HelloStreamRequest, _go.HelloStreamResponse]
+	registerDevice   *connect.Client[_go.RegisterDeviceRequest, _go.RegisterDeviceResponse]
+	unregisterDevice *connect.Client[_go.UnregisterDeviceRequest, _go.UnregisterDeviceResponse]
+	hello            *connect.Client[_go.HelloRequest, _go.HelloResponse]
+	helloStream      *connect.Client[_go.HelloStreamRequest, _go.HelloStreamResponse]
 }
 
 // RegisterDevice calls land.gno.dsocial.notificationservice.v1.NotificationService.RegisterDevice.
 func (c *notificationServiceClient) RegisterDevice(ctx context.Context, req *connect.Request[_go.RegisterDeviceRequest]) (*connect.Response[_go.RegisterDeviceResponse], error) {
 	return c.registerDevice.CallUnary(ctx, req)
+}
+
+// UnregisterDevice calls
+// land.gno.dsocial.notificationservice.v1.NotificationService.UnregisterDevice.
+func (c *notificationServiceClient) UnregisterDevice(ctx context.Context, req *connect.Request[_go.UnregisterDeviceRequest]) (*connect.Response[_go.UnregisterDeviceResponse], error) {
+	return c.unregisterDevice.CallUnary(ctx, req)
 }
 
 // Hello calls land.gno.dsocial.notificationservice.v1.NotificationService.Hello.
@@ -113,6 +140,9 @@ func (c *notificationServiceClient) HelloStream(ctx context.Context, req *connec
 // land.gno.dsocial.notificationservice.v1.NotificationService service.
 type NotificationServiceHandler interface {
 	RegisterDevice(context.Context, *connect.Request[_go.RegisterDeviceRequest]) (*connect.Response[_go.RegisterDeviceResponse], error)
+	// UnregisterDevice stops the notifications of the address to the device (e.g. on log out). An unknown address or
+	// token is not an error.
+	UnregisterDevice(context.Context, *connect.Request[_go.UnregisterDeviceRequest]) (*connect.Response[_go.UnregisterDeviceResponse], error)
 	// Hello is for debug purposes
 	Hello(context.Context, *connect.Request[_go.HelloRequest]) (*connect.Response[_go.HelloResponse], error)
 	// HelloStream is for debug purposes
@@ -125,29 +155,36 @@ type NotificationServiceHandler interface {
 // By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
 // and JSON codecs. They also support gzip compression.
 func NewNotificationServiceHandler(svc NotificationServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	notificationServiceMethods := _go.File_notificationservice_proto.Services().ByName("NotificationService").Methods()
 	notificationServiceRegisterDeviceHandler := connect.NewUnaryHandler(
 		NotificationServiceRegisterDeviceProcedure,
 		svc.RegisterDevice,
-		connect.WithSchema(notificationServiceMethods.ByName("RegisterDevice")),
+		connect.WithSchema(notificationServiceRegisterDeviceMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
+	notificationServiceUnregisterDeviceHandler := connect.NewUnaryHandler(
+		NotificationServiceUnregisterDeviceProcedure,
+		svc.UnregisterDevice,
+		connect.WithSchema(notificationServiceUnregisterDeviceMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	notificationServiceHelloHandler := connect.NewUnaryHandler(
 		NotificationServiceHelloProcedure,
 		svc.Hello,
-		connect.WithSchema(notificationServiceMethods.ByName("Hello")),
+		connect.WithSchema(notificationServiceHelloMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	notificationServiceHelloStreamHandler := connect.NewServerStreamHandler(
 		NotificationServiceHelloStreamProcedure,
 		svc.HelloStream,
-		connect.WithSchema(notificationServiceMethods.ByName("HelloStream")),
+		connect.WithSchema(notificationServiceHelloStreamMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/land.gno.dsocial.notificationservice.v1.NotificationService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case NotificationServiceRegisterDeviceProcedure:
 			notificationServiceRegisterDeviceHandler.ServeHTTP(w, r)
+		case NotificationServiceUnregisterDeviceProcedure:
+			notificationServiceUnregisterDeviceHandler.ServeHTTP(w, r)
 		case NotificationServiceHelloProcedure:
 			notificationServiceHelloHandler.ServeHTTP(w, r)
 		case NotificationServiceHelloStreamProcedure:
@@ -163,6 +200,10 @@ type UnimplementedNotificationServiceHandler struct{}
 
 func (UnimplementedNotificationServiceHandler) RegisterDevice(context.Context, *connect.Request[_go.RegisterDeviceRequest]) (*connect.Response[_go.RegisterDeviceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("land.gno.dsocial.notificationservice.v1.NotificationService.RegisterDevice is not implemented"))
+}
+
+func (UnimplementedNotificationServiceHandler) UnregisterDevice(context.Context, *connect.Request[_go.UnregisterDeviceRequest]) (*connect.Response[_go.UnregisterDeviceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("land.gno.dsocial.notificationservice.v1.NotificationService.UnregisterDevice is not implemented"))
 }
 
 func (UnimplementedNotificationServiceHandler) Hello(context.Context, *connect.Request[_go.HelloRequest]) (*connect.Response[_go.HelloResponse], error) {

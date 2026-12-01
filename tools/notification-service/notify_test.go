@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"testing"
 
+	"connectrpc.com/connect"
+
+	api_gen "github.com/gnoverse/dsocial/tools/notification-service/api/gen/go"
 	indexerapi "github.com/gnoverse/dsocial/tools/notification-service/api/gen/indexer"
 )
 
@@ -90,5 +94,36 @@ func TestConfigDefaults(t *testing.T) {
 	}
 	if cfg.DBPath != "db" || cfg.IndexerAddr != "http://indexer" || cfg.Listen != DEFAULT_LISTEN_ADDR {
 		t.Errorf("with options: %+v", cfg)
+	}
+}
+
+func TestUnregisterDevice(t *testing.T) {
+	service := initService(t)
+	for _, token := range []string{"a", "b"} {
+		if err := service.registerDevice("addr", token); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	ctx := context.Background()
+	if _, err := service.UnregisterDevice(ctx, connect.NewRequest(&api_gen.UnregisterDeviceRequest{Address: "addr", Token: "a"})); err != nil {
+		t.Fatal(err)
+	}
+	// Unknown address or token: no error.
+	for _, req := range []*api_gen.UnregisterDeviceRequest{{Address: "addr", Token: "unknown"}, {Address: "unknown", Token: "a"}} {
+		if _, err := service.UnregisterDevice(ctx, connect.NewRequest(req)); err != nil {
+			t.Errorf("UnregisterDevice(%v): %v", req, err)
+		}
+	}
+	if _, err := service.UnregisterDevice(ctx, connect.NewRequest(&api_gen.UnregisterDeviceRequest{Address: "addr"})); err == nil {
+		t.Error("UnregisterDevice without a token: no error")
+	}
+
+	tokens, err := service.getPushTokens("addr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(tokens) != "[b]" {
+		t.Errorf("tokens = %v, want [b]", tokens)
 	}
 }
