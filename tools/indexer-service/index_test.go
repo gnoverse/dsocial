@@ -6,12 +6,13 @@ import (
 )
 
 const (
-	alice = "g1alice"
-	bob   = "g1bob"
-	carol = "g1carol"
+	testRealm = "gno.land/r/berty/social"
+	alice     = "g1alice"
+	bob       = "g1bob"
+	carol     = "g1carol"
 )
 
-func postID(id string) string { return "(" + id + " gno.land/r/berty/social.PostID)\n\n" }
+func postID(id string) string { return "(" + id + " " + testRealm + ".PostID)\n\n" }
 
 func homeIDs(t *testing.T, ix *index, addr string) []uint64 {
 	t.Helper()
@@ -48,7 +49,7 @@ func mustApply(t *testing.T, ix *index, c call) *postReply {
 }
 
 func TestHomePostsIncludeFollowedPostsAfterFollowing(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: postID("1")})
 	// Alice follows Bob when the global post counter is 1: Bob's past post is not in her feed.
 	mustApply(t, ix, call{Func: "Follow", Caller: alice, Args: []string{bob}, Data: postID("1")})
@@ -64,7 +65,7 @@ func TestHomePostsIncludeFollowedPostsAfterFollowing(t *testing.T) {
 }
 
 func TestUnfollowStopsFollowedPosts(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: postID("1")})
 	mustApply(t, ix, call{Func: "Follow", Caller: alice, Args: []string{bob}, Data: postID("1")})
 	mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: postID("2")})
@@ -77,7 +78,7 @@ func TestUnfollowStopsFollowedPosts(t *testing.T) {
 }
 
 func TestFollowAgainWhenAlreadyFollowingIsIgnored(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: postID("1")})
 	mustApply(t, ix, call{Func: "Follow", Caller: alice, Args: []string{bob}, Data: postID("1")})
 	// The realm returns 0 when already following.
@@ -90,7 +91,7 @@ func TestFollowAgainWhenAlreadyFollowingIsIgnored(t *testing.T) {
 }
 
 func TestRepostGoesToTheReposterHome(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: postID("1")})
 	mustApply(t, ix, call{Func: "RepostThread", Caller: alice, Args: []string{bob, "1", "look"}, Data: postID("2")})
 
@@ -100,7 +101,7 @@ func TestRepostGoesToTheReposterHome(t *testing.T) {
 }
 
 func TestHomePostsRange(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	for _, id := range []string{"1", "2", "3"} {
 		mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: postID(id)})
 	}
@@ -115,7 +116,7 @@ func TestHomePostsRange(t *testing.T) {
 }
 
 func TestReplyToThreadGoesToTheThreadAuthor(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: postID("1")})
 	reply := mustApply(t, ix, call{Func: "PostReply", Caller: alice, Args: []string{bob, "1", "1", "hi"}, Data: postID("2")})
 
@@ -129,7 +130,7 @@ func TestReplyToThreadGoesToTheThreadAuthor(t *testing.T) {
 }
 
 func TestReplyToReplyGoesToTheReplyAuthor(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: postID("1")})
 	mustApply(t, ix, call{Func: "PostReply", Caller: alice, Args: []string{bob, "1", "1", "hi"}, Data: postID("2")})
 	reply := mustApply(t, ix, call{Func: "PostReply", Caller: carol, Args: []string{bob, "1", "2", "hi alice"}, Data: postID("3")})
@@ -140,7 +141,7 @@ func TestReplyToReplyGoesToTheReplyAuthor(t *testing.T) {
 }
 
 func TestReplyToUnknownPostGoesToTheThreadOwner(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	reply := mustApply(t, ix, call{Func: "PostReply", Caller: carol, Args: []string{bob, "1", "7", "hi"}, Data: postID("8")})
 
 	if reply == nil || reply.RecipientAddr != bob {
@@ -149,7 +150,7 @@ func TestReplyToUnknownPostGoesToTheThreadOwner(t *testing.T) {
 }
 
 func TestMalformedCallsAreErrors(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	for _, c := range []call{
 		{Func: "PostMessage", Caller: bob, Data: "bad"},
 		{Func: "Follow", Caller: alice, Args: nil, Data: postID("1")},
@@ -163,7 +164,7 @@ func TestMalformedCallsAreErrors(t *testing.T) {
 }
 
 func TestOtherCallsAreIgnored(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	if reply, err := ix.apply(call{Func: "AddReaction", Caller: alice, Args: []string{bob, "1", "1", "0"}, Data: "(true bool)"}); reply != nil || err != nil {
 		t.Errorf("AddReaction: %+v, %v", reply, err)
 	}
@@ -171,7 +172,7 @@ func TestOtherCallsAreIgnored(t *testing.T) {
 
 // Run with -race: GetHomePosts reads while the subscription writes.
 func TestConcurrentReadsAndWrites(t *testing.T) {
-	ix := newIndex()
+	ix := newIndex(testRealm)
 	mustApply(t, ix, call{Func: "Follow", Caller: alice, Args: []string{bob}, Data: postID("1")})
 	var wg sync.WaitGroup
 	wg.Add(2)
@@ -198,5 +199,19 @@ func itoa(i int) string {
 		if i == 0 {
 			return s
 		}
+	}
+}
+
+func TestRealmUnderAnotherNamespace(t *testing.T) {
+	const realm = "gno.land/r/nym-berty000/social"
+	ix := newIndex(realm)
+	mustApply(t, ix, call{Func: "PostMessage", Caller: bob, Data: "(1 " + realm + ".PostID)\n\n"})
+	if got := homeIDs(t, ix, bob); !equalIDs(got, []uint64{1}) {
+		t.Errorf("bob's home posts = %v, want [1]", got)
+	}
+
+	// A PostID of another realm is not ours.
+	if _, err := ix.apply(call{Func: "PostMessage", Caller: bob, Data: postID("2")}); err == nil {
+		t.Error("accepted a PostID of gno.land/r/berty/social")
 	}
 }

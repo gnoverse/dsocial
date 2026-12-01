@@ -87,7 +87,7 @@ func (s *indexerService) sync(ctx context.Context) error {
 
 	// Subscribe before reading the past transactions, so that none is missed in between. Those
 	// received twice are skipped thanks to their position.
-	dataChan, _, err := subscribeTransactions(ctx, wsClient)
+	dataChan, _, err := subscribeTransactions(ctx, wsClient, s.realm)
 	if err != nil {
 		closeWebSocket(wsClient, errChan, nil)
 		return fmt.Errorf("subscribe: %w", err)
@@ -100,7 +100,7 @@ func (s *indexerService) sync(ctx context.Context) error {
 	}
 	pastChan := make(chan pastResult, 1)
 	go func() {
-		resp, err := getTransactions(ctx, s.graphQLClient)
+		resp, err := getTransactions(ctx, s.graphQLClient, s.realm)
 		pastChan <- pastResult{resp, err}
 	}()
 
@@ -136,7 +136,7 @@ func (s *indexerService) sync(ctx context.Context) error {
 
 			// Replies which came while we were reconnecting are new to the subscribers.
 			previouslySeen := s.lastSeen
-			ix = newIndex()
+			ix = newIndex(s.realm)
 			for _, tx := range txs {
 				pos := txPosition{tx.Block_height, tx.Index}
 				isNew := previouslySeen != (txPosition{}) && pos.after(previouslySeen)
@@ -189,7 +189,9 @@ func (s *indexerService) sync(ctx context.Context) error {
 func (s *indexerService) applyTx(ix *index, messages []CallInfoMessagesTransactionMessage, response CallInfoResponseTransactionResponse, isNew bool) {
 	for _, m := range messages {
 		msgCall, ok := m.Value.(*CallInfoMessagesTransactionMessageValueMsgCall)
-		if !ok {
+		// The tx-indexer's pkg_path filter also lets other transactions through (e.g. those with a
+		// message type it can't decode): check it here.
+		if !ok || msgCall.Pkg_path != s.realm {
 			continue
 		}
 		reply, err := ix.apply(call{Func: msgCall.Func, Caller: msgCall.Caller, Args: msgCall.Args, Data: response.Data})

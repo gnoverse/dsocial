@@ -17,6 +17,7 @@ import (
 var (
 	remote string
 	listen string
+	realm  string
 )
 
 func main() {
@@ -45,6 +46,7 @@ func runMain(args []string) error {
 
 	fs.StringVar(&remote, "remote", "https://txindexer.gno.berty.io/graphql/query", "address of the GraphQL tx-indexer")
 	fs.StringVar(&listen, "listen", "localhost:26660", "gRPC listening address")
+	fs.StringVar(&realm, "realm", DEFAULT_REALM, "path of the dSocial realm on the chain")
 
 	var root *ffcli.Command
 	{
@@ -79,6 +81,7 @@ func startService() (IndexerService, error) {
 	options := []ServiceOption{
 		WithRemoteAddr(remote),
 		WithListen(listen),
+		WithRealm(realm),
 	}
 
 	service, err := NewIndexerService(options...)

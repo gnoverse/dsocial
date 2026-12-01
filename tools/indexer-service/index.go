@@ -8,8 +8,6 @@ import (
 	"sync"
 )
 
-const postIDSuffix = " gno.land/r/berty/social.PostID)"
-
 // call is a successful call to the social realm, as the tx-indexer reports it.
 type call struct {
 	Func   string
@@ -43,15 +41,20 @@ type postReply struct {
 // index holds the home posts of every user, built from the realm calls. It is safe for concurrent
 // use: the subscription writes it while the gRPC handlers read it.
 type index struct {
+	// The end of a PostID result, e.g. " gno.land/r/berty/social.PostID)".
+	postIDSuffix string
+
 	mu        sync.RWMutex
 	userPosts map[string]*UserPosts // user's address -> *UserPosts
 	authors   map[uint64]string     // post ID (a global counter in the realm) -> author's address
 }
 
-func newIndex() *index {
+// newIndex returns an empty index of the calls to the realm at the path realm.
+func newIndex(realm string) *index {
 	return &index{
-		userPosts: make(map[string]*UserPosts),
-		authors:   make(map[uint64]string),
+		postIDSuffix: " " + realm + ".PostID)",
+		userPosts:    make(map[string]*UserPosts),
+		authors:      make(map[uint64]string),
 	}
 }
 
@@ -71,7 +74,7 @@ func (ix *index) apply(c call) (*postReply, error) {
 
 	switch c.Func {
 	case "PostMessage", "RepostThread":
-		postID, err := parsePostID(c.Data)
+		postID, err := ix.parsePostID(c.Data)
 		if err != nil {
 			return nil, err
 		}
@@ -92,7 +95,7 @@ func (ix *index) apply(c call) (*postReply, error) {
 		if len(c.Args) < 1 {
 			return nil, errors.New("Follow: missing followedAddr")
 		}
-		startedPostsCtr, err := parsePostID(c.Data)
+		startedPostsCtr, err := ix.parsePostID(c.Data)
 		if err != nil {
 			return nil, err
 		}
@@ -117,7 +120,7 @@ func (ix *index) apply(c call) (*postReply, error) {
 		if len(c.Args) < 4 {
 			return nil, fmt.Errorf("PostReply: expected 4 arguments, got %d", len(c.Args))
 		}
-		newPostID, err := parsePostID(c.Data)
+		newPostID, err := ix.parsePostID(c.Data)
 		if err != nil {
 			return nil, err
 		}
@@ -166,10 +169,10 @@ func (ix *index) homePosts(userAddr string, start, end uint64) (int, []UserAndPo
 }
 
 // parsePostID parses the result of a realm function which returns a PostID.
-func parsePostID(response string) (uint64, error) {
+func (ix *index) parsePostID(response string) (uint64, error) {
 	response = strings.TrimSpace(response)
-	if !strings.HasPrefix(response, "(") || !strings.HasSuffix(response, postIDSuffix) {
+	if !strings.HasPrefix(response, "(") || !strings.HasSuffix(response, ix.postIDSuffix) {
 		return 0, errors.New("expected a PostID: " + response)
 	}
-	return strconv.ParseUint(response[1:len(response)-len(postIDSuffix)], 10, 64)
+	return strconv.ParseUint(response[1:len(response)-len(ix.postIDSuffix)], 10, 64)
 }

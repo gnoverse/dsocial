@@ -6,11 +6,14 @@ import (
 
 const DEFAULT_LISTEN_ADDR = ":26660"
 const DEFAULT_REMOTE_ADDR = "http://127.0.0.1:8546/graphql/query"
+const DEFAULT_REALM = "gno.land/r/berty/social"
 
 type Config struct {
 	Logger     *zap.Logger
 	RemoteAddr string
 	Listen     string
+	// The path of the dSocial realm on the chain, e.g. gno.land/r/berty/social.
+	Realm string
 }
 
 type ServiceOption func(cfg *Config) error
@@ -129,10 +132,26 @@ var WithFallbackListen ServiceOption = func(cfg *Config) error {
 	return nil
 }
 
+var WithRealm = func(realm string) ServiceOption {
+	return func(cfg *Config) error {
+		cfg.Realm = realm
+		return nil
+	}
+}
+
+var fallbackRealm = FallBackOption{
+	fallback: func(cfg *Config) bool { return cfg.Realm == "" },
+	opt: func(cfg *Config) error {
+		cfg.Realm = DEFAULT_REALM
+		return nil
+	},
+}
+
 var defaults = []FallBackOption{
 	fallbackLogger,
 	fallbackRemoteAddr,
 	fallbackListen,
+	fallbackRealm,
 }
 
 // WithFallbackDefaults sets the default options if no option is set.

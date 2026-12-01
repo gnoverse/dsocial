@@ -4,6 +4,7 @@ fragment CallInfo on Transaction {
   messages {
     value {
       ... on MsgCall {
+        pkg_path
         func
         caller
         args
@@ -15,11 +16,12 @@ fragment CallInfo on Transaction {
   }
 }
 
-query getTransactions {
+# realm: the dSocial realm's path, e.g. "gno.land/r/berty/social".
+query getTransactions($realm: String!) {
   getTransactions(
     where: {
       messages: {
-        value: { MsgCall: { pkg_path: { eq: "gno.land/r/berty/social" } } }
+        value: { MsgCall: { pkg_path: { eq: $realm } } }
       }
       success: { eq: true }
     }
@@ -28,11 +30,11 @@ query getTransactions {
   }
 }
 
-subscription subscribeTransactions {
+subscription subscribeTransactions($realm: String!) {
   getTransactions(
     where: {
       messages: {
-        value: { MsgCall: { pkg_path: { eq: "gno.land/r/berty/social" } } }
+        value: { MsgCall: { pkg_path: { eq: $realm } } }
       }
       success: { eq: true }
     }

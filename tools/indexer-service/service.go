@@ -21,6 +21,7 @@ type indexerService struct {
 	logger     *zap.Logger
 	remoteAddr string
 	listen     string
+	realm      string
 
 	listener net.Listener
 	server   *http.Server
@@ -52,6 +53,7 @@ func NewIndexerService(opts ...ServiceOption) (IndexerService, error) {
 		logger:        cfg.Logger,
 		remoteAddr:    cfg.RemoteAddr,
 		listen:        cfg.Listen,
+		realm:         cfg.Realm,
 		graphQLClient: graphql.NewClient(cfg.RemoteAddr, &http.Client{Timeout: time.Minute}),
 		replies:       newReplyHub(cfg.Logger),
 		ctx:           ctx,
