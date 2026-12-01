@@ -6,9 +6,10 @@ import Spacer from "@gno/components/spacer";
 import Text from "@gno/components/text";
 import TextInput from "@gno/components/textinput";
 import { colors } from "@gno/styles/colors";
-import { CUSTOM_NETWORK_ID, findPreset, NETWORK_PRESETS } from "@gno/constants/networks";
+import { CUSTOM_NETWORK_ID, DEFAULT_REALM, findPreset, NETWORK_PRESETS } from "@gno/constants/networks";
 import { switchNetwork, switchToPreset, useAppDispatch } from "@gno/redux";
 import { getIndexer, getNetwork, setIndexer, useActiveNetwork } from "@gno/utils/network-store";
+import { isValidRealm } from "@gno/utils/realm-path";
 
 interface Props {
   onSwitched: () => void;
@@ -23,10 +24,18 @@ export default function NetworkForm({ onSwitched }: Props) {
   const savedCustom = getNetwork(CUSTOM_NETWORK_ID);
   const [customRpc, setCustomRpc] = useState(savedCustom?.rpc ?? "");
   const [customChainId, setCustomChainId] = useState(savedCustom?.chainId ?? "");
+  const [customRealm, setCustomRealm] = useState(savedCustom?.realm ?? "");
 
-  const custom = { id: CUSTOM_NETWORK_ID, rpc: customRpc.trim(), chainId: customChainId.trim() };
-  const isCustomReady = custom.rpc !== "" && custom.chainId !== "";
-  const isCustomActive = active.id === custom.id && active.rpc === custom.rpc && active.chainId === custom.chainId;
+  const custom = {
+    id: CUSTOM_NETWORK_ID,
+    rpc: customRpc.trim(),
+    chainId: customChainId.trim(),
+    realm: customRealm.trim() || DEFAULT_REALM,
+  };
+  const isCustomRealmValid = isValidRealm(custom.realm);
+  const isCustomReady = custom.rpc !== "" && custom.chainId !== "" && isCustomRealmValid;
+  const isCustomActive =
+    active.id === custom.id && active.rpc === custom.rpc && active.chainId === custom.chainId && active.realm === custom.realm;
 
   const select = async (id: string, action: unknown) => {
     if (pendingId) return;
@@ -63,6 +72,7 @@ export default function NetworkForm({ onSwitched }: Props) {
                 <Text.BodyMedium>{preset.label}</Text.BodyMedium>
                 <Text.Subheadline>{preset.rpc}</Text.Subheadline>
                 <Text.Subheadline>Chain ID: {chainId}</Text.Subheadline>
+                <Text.Subheadline>Realm: {preset.realm}</Text.Subheadline>
               </View>
               {pendingId === preset.id ? <ActivityIndicator /> : isActive ? <Icons.CheckMark color={colors.primary} /> : null}
             </TouchableOpacity>
@@ -95,6 +105,20 @@ export default function NetworkForm({ onSwitched }: Props) {
           autoCapitalize="none"
           autoCorrect={false}
         />
+        <Text.Subheadline>dSocial realm on this chain</Text.Subheadline>
+        <TextInput
+          value={customRealm}
+          onChangeText={setCustomRealm}
+          error={!isCustomRealmValid}
+          placeholder={DEFAULT_REALM}
+          placeholderTextColor={colors.text.tertiary}
+          accessibilityLabel="Custom realm"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        {isCustomRealmValid ? null : (
+          <Text.Body style={{ color: colors.red[700] }}>Must be a realm path, like {DEFAULT_REALM}</Text.Body>
+        )}
         <IndexerInput networkId={CUSTOM_NETWORK_ID} />
         <PillButton
           title={isCustomActive ? "Custom network in use" : "Use custom network"}

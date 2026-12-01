@@ -1,4 +1,5 @@
 import { GetJsonFollowersResult, GetJsonFollowingResult, User } from "@gno/types";
+import { getActiveNetwork } from "@gno/utils/network-store";
 import { useGnoNativeContext } from "@gnolang/gnonative";
 
 const MAX_RESULT = 10;
@@ -16,7 +17,7 @@ export const useSearch = () => {
 
   async function GetJsonFollowers(address: string) {
 
-    const result = await gnonative.qEval("gno.land/r/berty/social", `GetJsonFollowers("${address}", 0, 1000)`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonFollowers("${address}", 0, 1000)`);
     const json = (await convertToJson(result)) as GetJsonFollowersResult | undefined;
 
     // The realm returns "" for a user who never posted or followed.
@@ -25,7 +26,7 @@ export const useSearch = () => {
 
   async function GetJsonFollowing(address: string) {
 
-    const result = await gnonative.qEval("gno.land/r/berty/social", `GetJsonFollowing("${address}", 0, 1000)`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonFollowing("${address}", 0, 1000)`);
     const json = (await convertToJson(result)) as GetJsonFollowingResult | undefined;
 
     return json ?? { n_following: 0, following: [] };
@@ -33,7 +34,7 @@ export const useSearch = () => {
 
   async function getJsonUserByName(username: string) : Promise<User | undefined> {
 
-    const result = await gnonative.qEval("gno.land/r/berty/social", `GetJsonUserByName("${username}")`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonUserByName("${username}")`);
     const json = (await convertToJson(result));
     if (!json) return undefined;
     // GetJsonUserByName returns an address as bech32 hex.
@@ -46,7 +47,7 @@ export const useSearch = () => {
 
   async function searchUser(q: string, accountToExclude?: User) {
 
-    const result = await gnonative.qEval("gno.land/r/berty/social", `ListJsonUsersByPrefix("${q}", ${MAX_RESULT})`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, `ListJsonUsersByPrefix("${q}", ${MAX_RESULT})`);
     const usernames = await convertToJson(result);
     if (accountToExclude) {
       // Remove the active account's own username.

@@ -8,8 +8,6 @@ import { CALLBACK_URL, LaunchHost, makeLaunchLink } from "@gno/utils/gnoconnect"
 import { getActiveNetwork } from "@gno/utils/network-store";
 import { broadcastSignedTx } from "@gno/utils/tm2-rpc";
 
-const SOCIAL_REALM = "gno.land/r/berty/social";
-
 /** The outcome of a transaction request, which is identified by the `state` of its launch link. */
 export interface TxOutcome {
   state: string;
@@ -56,6 +54,7 @@ export const requestLoginForGnokeyMobile = createAppAsyncThunk<string, void, Thu
 );
 
 export type MakeCallTxParams = {
+  /** The active network's dSocial realm by default. */
   packagePath?: string;
   fnc: string;
   /** The names must be those of the function's parameters in the realm (without `cur realm`). */
@@ -67,7 +66,7 @@ export type MakeCallTxParams = {
  * Ask the wallet to sign a realm call (it chooses the gas). Return the `state` of the request. The
  * wallet's answer goes to LinkingProvider, which broadcasts it. See useWalletTx to follow the outcome.
  */
-export const makeCallTx = ({ packagePath = SOCIAL_REALM, fnc, args, callerAddressBech32 }: MakeCallTxParams): Promise<string> =>
+export const makeCallTx = ({ packagePath = getActiveNetwork().realm, fnc, args, callerAddressBech32 }: MakeCallTxParams): Promise<string> =>
   openWallet("signtx", [
     ["path", packagePath],
     ["func", fnc],

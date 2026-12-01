@@ -1,7 +1,7 @@
 import { createAppAsyncThunk } from "../utils/async-thunk";
 import { ThunkExtra } from "redux/redux-provider";
-import { findPreset, Network } from "@gno/constants/networks";
-import { setActiveNetwork } from "@gno/utils/network-store";
+import { findPreset } from "@gno/constants/networks";
+import { NetworkChoice, setActiveNetwork } from "@gno/utils/network-store";
 import { fetchChainId } from "@gno/utils/tm2-rpc";
 
 /**
@@ -10,7 +10,7 @@ import { fetchChainId } from "@gno/utils/tm2-rpc";
  * This signs out the user and drops the cached data, which belong to the previous chain: redux-provider
  * resets the slices on switchNetwork.fulfilled.
  */
-export const switchNetwork = createAppAsyncThunk<void, Pick<Network, "id" | "rpc" | "chainId">, ThunkExtra>(
+export const switchNetwork = createAppAsyncThunk<void, NetworkChoice, ThunkExtra>(
   "network/switch",
   async (network, thunkAPI) => {
     const { gnonative, userCache } = thunkAPI.extra;

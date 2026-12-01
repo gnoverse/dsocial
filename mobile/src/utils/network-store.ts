@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { CUSTOM_NETWORK_ID, DEFAULT_NETWORK, findPreset, Network } from "@gno/constants/networks";
+import { CUSTOM_NETWORK_ID, DEFAULT_NETWORK, DEFAULT_REALM, findPreset, Network } from "@gno/constants/networks";
 import { jsonStore } from "./json-store";
 
 /**
@@ -9,7 +9,8 @@ import { jsonStore } from "./json-store";
  */
 type Stored = {
   activeId?: string;
-  custom?: { rpc: string; chainId: string };
+  /** realm is missing if saved before it could be chosen. */
+  custom?: { rpc: string; chainId: string; realm?: string };
   /** Chain IDs read from the nodes of the presets which don't have a fixed one. */
   chainIds?: Record<string, string>;
   /** The indexers entered by the user, by network ID. They override the preset's. */
@@ -37,7 +38,14 @@ export const getNetwork = (id: string): Network | undefined => {
 
   if (id === CUSTOM_NETWORK_ID) {
     if (!custom?.rpc || !custom.chainId) return undefined;
-    return { id, label: "Custom", rpc: custom.rpc, chainId: custom.chainId, indexer: indexers?.[id] ?? "" };
+    return {
+      id,
+      label: "Custom",
+      rpc: custom.rpc,
+      chainId: custom.chainId,
+      realm: custom.realm || DEFAULT_REALM,
+      indexer: indexers?.[id] ?? "",
+    };
   }
 
   const preset = findPreset(id);
@@ -55,9 +63,12 @@ export const getActiveNetwork = (): Network => {
   return active;
 };
 
-export const setActiveNetwork = ({ id, rpc, chainId }: Pick<Network, "id" | "rpc" | "chainId">) => {
+/** What identifies the network to switch to. Only a custom network takes a realm, a preset has its own. */
+export type NetworkChoice = Pick<Network, "id" | "rpc" | "chainId"> & { realm?: string };
+
+export const setActiveNetwork = ({ id, rpc, chainId, realm }: NetworkChoice) => {
   if (id === CUSTOM_NETWORK_ID) {
-    save({ activeId: id, custom: { rpc, chainId } });
+    save({ activeId: id, custom: { rpc, chainId, realm: realm || DEFAULT_REALM } });
   } else if (findPreset(id)?.chainId) {
     save({ activeId: id });
   } else {
