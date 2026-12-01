@@ -2,17 +2,24 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"sync"
+	"time"
 
 	"connectrpc.com/connect"
 	expo "github.com/oliveroneill/exponent-server-sdk-golang/sdk"
 	"go.uber.org/zap"
 
-	indexerconnect "buf.build/gen/go/gnolang/dsocial-indexer/connectrpc/go/indexerservicev1connect"
-	indexerapi "buf.build/gen/go/gnolang/dsocial-indexer/protocolbuffers/go"
+	indexerapi "github.com/gnoverse/dsocial/tools/notification-service/api/gen/indexer"
+	"github.com/gnoverse/dsocial/tools/notification-service/api/gen/indexer/indexerapiconnect"
+)
+
+const (
+	minRetryDelay = time.Second
+	maxRetryDelay = 30 * time.Second
 )
 
 type NotificationService interface {
@@ -28,13 +35,15 @@ type notificationService struct {
 	listener      net.Listener
 	server        *http.Server
 	db            DB
-	indexerClient indexerconnect.IndexerServiceClient
+	indexerClient indexerapiconnect.IndexerServiceClient
 	pushClient    *expo.PushClient
 
 	ctx       context.Context
 	closeFunc func()
 
 	lock sync.Mutex
+	// Serializes the read-modify-write of the push tokens.
+	tokensLock sync.Mutex
 }
 
 var _ NotificationService = (*notificationService)(nil)
@@ -51,13 +60,15 @@ func NewNotificationService(opts ...ServiceOption) (NotificationService, error) 
 		return nil, err
 	}
 
-	indexerClient := indexerconnect.NewIndexerServiceClient(
+	indexerClient := indexerapiconnect.NewIndexerServiceClient(
 		http.DefaultClient,
 		cfg.IndexerAddr,
 	)
 
 	// Create a new Expo SDK client
 	pushClient := expo.NewPushClient(nil)
+
+	ctx, cancel := context.WithCancel(context.Background())
 
 	s := &notificationService{
 		logger:        cfg.Logger,
@@ -66,13 +77,15 @@ func NewNotificationService(opts ...ServiceOption) (NotificationService, error) 
 		indexerClient: indexerClient,
 		pushClient:    pushClient,
 		db:            db,
-		ctx:           context.Background(),
+		ctx:           ctx,
 		closeFunc: func() {
+			cancel()
 			db.Close()
 		},
 	}
 
 	if err := s.createGrpcServer(); err != nil {
+		s.closeFunc()
 		return nil, err
 	}
 
@@ -81,39 +94,80 @@ func NewNotificationService(opts ...ServiceOption) (NotificationService, error) 
 	return s, nil
 }
 
+// monitorPostReply notifies the new replies until the service is closed. The indexer may be down
+// or restart: then connect again.
 func (s *notificationService) monitorPostReply() {
-	req := connect.NewRequest(&indexerapi.StreamPostReplyRequest{})
-	stream, err := s.indexerClient.StreamPostReply(s.ctx, req)
-	if err != nil {
-		s.logger.Error("failed to call the indexer's StreamPostReply", zap.Error(err))
+	delay := minRetryDelay
+	for {
+		started := time.Now()
+		err := s.streamPostReply()
+		if s.ctx.Err() != nil {
+			return
+		}
+		if time.Since(started) > maxRetryDelay {
+			// It worked for a while: retry quickly.
+			delay = minRetryDelay
+		}
+		s.logger.Error("the indexer's StreamPostReply stopped, connecting again", zap.Error(err), zap.Duration("in", delay))
+		select {
+		case <-time.After(delay):
+		case <-s.ctx.Done():
+			return
+		}
+		delay = min(delay*2, maxRetryDelay)
 	}
+}
+
+func (s *notificationService) streamPostReply() error {
+	stream, err := s.indexerClient.StreamPostReply(s.ctx, connect.NewRequest(&indexerapi.StreamPostReplyRequest{}))
+	if err != nil {
+		return err
+	}
+	defer stream.Close()
 
 	for stream.Receive() {
-		if stream.Msg().UserPostAddr == "" {
-			s.logger.Error("UserPostAddr empty")
+		msg := stream.Msg()
+		recipient := recipientOf(msg)
+		if recipient == "" {
 			continue
 		}
 
-		pushTokens, err := s.getPushTokens(stream.Msg().UserPostAddr)
+		pushTokens, err := s.getPushTokens(recipient)
 		if err != nil {
 			s.logger.Error("failed to get push tokens", zap.Error(err))
 			continue
 		}
 
 		for _, token := range pushTokens {
-			// send push notification
-			go func(token string, msg *indexerapi.StreamPostReplyResponse) {
+			go func(token string) {
 				s.logger.Debug("sending push notification", zap.String("token", token))
-				if err := s.sendPushNotification(token, msg); err != nil {
+				if err := s.sendPushNotification(recipient, token, msg); err != nil {
 					s.logger.Error("failed to send push notification", zap.String("token", token), zap.Error(err))
 				}
-			}(token, stream.Msg())
+			}(token)
 		}
 	}
-	s.logger.Error("streamPostReply ended", zap.Error(stream.Err()))
+
+	if err := stream.Err(); err != nil {
+		return err
+	}
+	return errors.New("the stream ended")
 }
 
-func (s *notificationService) sendPushNotification(token string, message *indexerapi.StreamPostReplyResponse) error {
+// recipientOf returns who to notify of the reply, or "" for nobody (one doesn't get notified of
+// one's own replies). An indexer from before RecipientAddr only gives the thread's owner.
+func recipientOf(msg *indexerapi.StreamPostReplyResponse) string {
+	recipient := msg.RecipientAddr
+	if recipient == "" {
+		recipient = msg.UserPostAddr
+	}
+	if recipient == msg.UserReplyAddr {
+		return ""
+	}
+	return recipient
+}
+
+func (s *notificationService) sendPushNotification(address, token string, message *indexerapi.StreamPostReplyResponse) error {
 	// To check the token is valid
 	pushToken, err := expo.NewExponentPushToken(token)
 	if err != nil {
@@ -139,13 +193,17 @@ func (s *notificationService) sendPushNotification(token string, message *indexe
 		},
 	)
 	if err != nil {
-		s.logger.Error("failed to send push notification", zap.String("token", token), zap.Error(err))
 		return err
 	}
 
-	// Validate responses
-	if response.ValidateResponse() != nil {
-		s.logger.Error("push response is not valid", zap.String("token", token))
+	if err := response.ValidateResponse(); err != nil {
+		var notRegistered *expo.DeviceNotRegisteredError
+		if errors.As(err, &notRegistered) {
+			// The app was uninstalled, or the token changed: stop sending to it.
+			s.logger.Info("removing a push token which is no longer registered", zap.String("address", address), zap.String("token", token))
+			return s.removeToken(address, token)
+		}
+		return err
 	}
 
 	return nil

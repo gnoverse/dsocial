@@ -110,7 +110,7 @@ var WithDBPath = func(path string) ServiceOption {
 
 // WithDefaultDBPath sets a default database path.
 var WithDefaultDBPath ServiceOption = func(cfg *Config) error {
-	cfg.Listen = DEFAULT_DB_PATH
+	cfg.DBPath = DEFAULT_DB_PATH
 	return nil
 }
 
@@ -145,7 +145,7 @@ var WithDefaultIndexerAddr ServiceOption = func(cfg *Config) error {
 }
 
 var fallbackIndexerAddr = FallBackOption{
-	fallback: func(cfg *Config) bool { return cfg.DBPath == "" },
+	fallback: func(cfg *Config) bool { return cfg.IndexerAddr == "" },
 	opt:      WithDefaultIndexerAddr,
 }
 

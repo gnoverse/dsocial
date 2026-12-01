@@ -32,6 +32,9 @@ func (s *notificationService) RegisterDevice(ctx context.Context, req *connect.R
 }
 
 func (s *notificationService) registerDevice(address string, token string) error {
+	s.tokensLock.Lock()
+	defer s.tokensLock.Unlock()
+
 	var tokens []string
 	var err error
 
@@ -46,16 +49,41 @@ func (s *notificationService) registerDevice(address string, token string) error
 		}
 	}
 
-	tokens = append(tokens, token)
+	return s.setPushTokens(address, append(tokens, token))
+}
 
+// removeToken removes the push token of the address, if it has it.
+func (s *notificationService) removeToken(address string, token string) error {
+	s.tokensLock.Lock()
+	defer s.tokensLock.Unlock()
+
+	tokens, err := s.getPushTokens(address)
+	if err != nil {
+		return errors.Wrap(err, "removeToken error: getPushToken")
+	}
+
+	kept := tokens[:0]
+	for _, t := range tokens {
+		if t != token {
+			kept = append(kept, t)
+		}
+	}
+	if len(kept) == len(tokens) {
+		return nil
+	}
+
+	return s.setPushTokens(address, kept)
+}
+
+func (s *notificationService) setPushTokens(address string, tokens []string) error {
 	var buffer bytes.Buffer
 	enc := gob.NewEncoder(&buffer)
 	if err := enc.Encode(tokens); err != nil {
-		return errors.Wrap(err, "registerDevice error: encode")
+		return errors.Wrap(err, "setPushTokens error: encode")
 	}
 
 	if err := s.db.Set([]byte(address), buffer.Bytes()); err != nil {
-		return errors.Wrap(err, "registerDevice error: DB.Set")
+		return errors.Wrap(err, "setPushTokens error: DB.Set")
 	}
 
 	return nil

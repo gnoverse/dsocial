@@ -1,0 +1,14 @@
+# The indexer's client, generated from ../indexer-service/api (see the Makefile's api/gen/indexer).
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package
+      value: github.com/gnoverse/dsocial/tools/notification-service/api/gen/indexer;indexerapi
+plugins:
+  - remote: buf.build/protocolbuffers/go:v1.36.6
+    out: ./api/gen/indexer
+    opt: module=github.com/gnoverse/dsocial/tools/notification-service/api/gen/indexer
+  - remote: buf.build/connectrpc/go:v1.17.0
+    out: ./api/gen/indexer
+    opt: module=github.com/gnoverse/dsocial/tools/notification-service/api/gen/indexer
