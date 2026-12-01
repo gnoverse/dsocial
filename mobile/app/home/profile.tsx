@@ -2,14 +2,26 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { router, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
 import { useGnoNativeContext } from "@gnolang/gnonative";
-import { avatarTxAndRedirectToSign, clearLinking, logedOut, reloadAvatar, reportFeedback, selectAccount, setProfileAccountName, useAppDispatch, useAppSelector } from "@gno/redux";
+import {
+  avatarTxAndRedirectToSign,
+  clearLinking,
+  logedOut,
+  reloadAvatar,
+  reportFeedback,
+  requestLoginForGnokeyMobile,
+  selectAccount,
+  selectIsGuest,
+  setProfileAccountName,
+  useAppDispatch,
+  useAppSelector,
+} from "@gno/redux";
 import { LoadingModal } from "@gno/components/loading";
 import { BalanceCard } from "@gno/components/settings";
 import { useSearch } from "@gno/hooks/use-search";
 import { useNotificationContext } from "@gno/provider/notification-provider";
 import AvatarPicker from "@gno/components/avatar/avatar-picker";
 import { ProgressViewModal } from "@gno/components/view/progress";
-import { makeAvatarDataUri } from '@gno/utils/file-utils';
+import { makeAvatarDataUri } from "@gno/utils/file-utils";
 import { useUserCache } from "@gno/hooks/use-user-cache";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
@@ -32,6 +44,7 @@ export default function Page() {
   const [postsTotal, setPostsTotal] = useState<number | undefined>(undefined);
 
   const account = useAppSelector(selectAccount);
+  const guest = useAppSelector(selectIsGuest);
   const { gnonative } = useGnoNativeContext();
   const search = useSearch();
   const navigation = useNavigation();
@@ -83,6 +96,8 @@ export default function Page() {
     if (!account) {
       throw new Error("No active account");
     }
+    // A guest has no account: the one which provides the feed isn't theirs.
+    if (guest) return;
 
     try {
       const followersCount = await search.GetJsonFollowersCount(account.bech32);
@@ -110,13 +125,16 @@ export default function Page() {
     dispatch(reportFeedback("success", "Address copied"));
   };
 
-  const onRemoveAccount = async () => {
-    router.navigate({ pathname: "account/remove" });
-  };
-
   const onPressLogout = async () => {
     dispatch(clearLinking());
     dispatch(logedOut());
+  };
+
+  // Leave guest mode for the welcome screen, which signs in when the wallet answers.
+  const onPressSignIn = async () => {
+    dispatch(clearLinking());
+    dispatch(logedOut());
+    await dispatch(requestLoginForGnokeyMobile());
   };
 
   const onAvatarChanged = async (imagePath: string) => {
@@ -130,45 +148,75 @@ export default function Page() {
       return;
     }
     await avatarTx.send(avatarTxAndRedirectToSign({ dataUri, callerAddressBech32: account.bech32 }));
-  }
+  };
 
   return (
     <>
       <View style={styles.screen}>
         <ScreenHeader title="Profile" left={<HeaderBackButton />} />
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-          <View style={styles.card}>
-            <View style={styles.identity}>
-              <AvatarPicker onChanged={onAvatarChanged} />
-              <View style={styles.identityTexts}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {account?.name}
-                </Text>
-                {account ? (
-                  <Pressable onPress={copyAddress} accessibilityRole="button" accessibilityLabel="Copy my address" style={styles.address} hitSlop={8}>
-                    <Text style={styles.addressText}>{shortAddress(account.bech32)}</Text>
-                    <Ionicons name="copy-outline" size={14} color={theme.colors.textMuted} />
-                  </Pressable>
-                ) : null}
+          {guest ? (
+            <View style={styles.card}>
+              <View style={styles.identity}>
+                <View style={styles.guestAvatar}>
+                  <Ionicons name="person-outline" size={30} color={theme.colors.textMuted} />
+                </View>
+                <View style={styles.identityTexts}>
+                  <Text style={styles.name}>Guest</Text>
+                  <Text style={styles.guestText}>
+                    You are browsing without an account. Sign in to post, reply, gnod and follow.
+                  </Text>
+                </View>
               </View>
+              <PillButton
+                title="Sign in with Gnokey Mobile"
+                variant="primary"
+                onPress={onPressSignIn}
+                icon={<Ionicons name="key-outline" size={18} color={theme.colors.white} />}
+              />
             </View>
-            <View style={styles.tiles}>
-              <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                <Text style={styles.tileNumber}>{postsTotal ?? "–"}</Text>
-                <Text style={styles.tileLabel}>Posts</Text>
-              </Pressable>
-              <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                <Text style={styles.tileNumber}>{followersCount.n_followers}</Text>
-                <Text style={styles.tileLabel}>Followers</Text>
-              </Pressable>
-              <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                <Text style={styles.tileNumber}>{followersCount.n_following}</Text>
-                <Text style={styles.tileLabel}>Following</Text>
-              </Pressable>
-            </View>
-          </View>
+          ) : (
+            <>
+              <View style={styles.card}>
+                <View style={styles.identity}>
+                  <AvatarPicker onChanged={onAvatarChanged} />
+                  <View style={styles.identityTexts}>
+                    <Text style={styles.name} numberOfLines={1}>
+                      {account?.name}
+                    </Text>
+                    {account ? (
+                      <Pressable
+                        onPress={copyAddress}
+                        accessibilityRole="button"
+                        accessibilityLabel="Copy my address"
+                        style={styles.address}
+                        hitSlop={8}
+                      >
+                        <Text style={styles.addressText}>{shortAddress(account.bech32)}</Text>
+                        <Ionicons name="copy-outline" size={14} color={theme.colors.textMuted} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                </View>
+                <View style={styles.tiles}>
+                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                    <Text style={styles.tileNumber}>{postsTotal ?? "–"}</Text>
+                    <Text style={styles.tileLabel}>Posts</Text>
+                  </Pressable>
+                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                    <Text style={styles.tileNumber}>{followersCount.n_followers}</Text>
+                    <Text style={styles.tileLabel}>Followers</Text>
+                  </Pressable>
+                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                    <Text style={styles.tileNumber}>{followersCount.n_following}</Text>
+                    <Text style={styles.tileLabel}>Following</Text>
+                  </Pressable>
+                </View>
+              </View>
 
-          <BalanceCard activeAccount={account} />
+              <BalanceCard activeAccount={account} />
+            </>
+          )}
 
           <SettingsGroup title="Settings">
             <SettingsRow
@@ -178,12 +226,16 @@ export default function Page() {
               subtitle={`${network.label} · chain ${chainID}`}
               onPress={() => router.navigate("/network")}
             />
-            <SettingsRow
-              icon={<Ionicons name="notifications-outline" size={18} color={theme.colors.gnodText} />}
-              tint={{ background: theme.colors.gnodTint, foreground: theme.colors.gnodText }}
-              title="Push notifications"
-              trailing={<PillButton title="Register" variant="neutral" size="sm" onPress={onPressNotification} loading={loading} />}
-            />
+            {guest ? null : (
+              <SettingsRow
+                icon={<Ionicons name="notifications-outline" size={18} color={theme.colors.gnodText} />}
+                tint={{ background: theme.colors.gnodTint, foreground: theme.colors.gnodText }}
+                title="Push notifications"
+                trailing={
+                  <PillButton title="Register" variant="neutral" size="sm" onPress={onPressNotification} loading={loading} />
+                }
+              />
+            )}
             <SettingsRow
               icon={<Ionicons name="list-outline" size={18} color={theme.colors.textSecondary} />}
               title="Logs"
@@ -192,8 +244,7 @@ export default function Page() {
           </SettingsGroup>
 
           <SettingsGroup>
-            <SettingsRow title="Log out" onPress={onPressLogout} />
-            <SettingsRow title="Remove account" onPress={onRemoveAccount} destructive />
+            <SettingsRow title={guest ? "Leave guest mode" : "Log out"} onPress={onPressLogout} />
           </SettingsGroup>
 
           <Text style={styles.version}>dSocial v{Application.nativeApplicationVersion}</Text>
@@ -242,6 +293,18 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   addressText: {
+    ...theme.type.meta,
+    color: theme.colors.textMuted,
+  },
+  guestAvatar: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: theme.colors.fill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  guestText: {
     ...theme.type.meta,
     color: theme.colors.textMuted,
   },

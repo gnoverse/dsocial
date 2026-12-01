@@ -8,13 +8,19 @@ import { getActiveNetwork } from "@gno/utils/network-store";
 
 export interface CounterState {
   account?: User;
+  /** Browsing without signing in: `account` only provides a feed to read, nothing can be sent. */
+  guest: boolean;
   loading: boolean;
 }
 
 const initialState: CounterState = {
   account: undefined,
+  guest: false,
   loading: false,
 };
+
+/** The account whose home feed a guest reads (gnodev's test1, which the dSocial networks use for demo posts). */
+export const GUEST_FEED_ADDRESS = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
 
 export const loggedIn = createAppAsyncThunk<User, void, ThunkExtra>("account/loggedIn", async (param, thunkAPI) => {
   console.log("Logging in", param);
@@ -31,17 +37,24 @@ export const loggedIn = createAppAsyncThunk<User, void, ThunkExtra>("account/log
     throw new Error(`The wallet is on chain "${chainId}" but the network selected here is "${network.chainId}".`);
   }
 
+  return loadUser(bech32, thunkAPI);
+});
+
+/** Browse without an account. No wallet is involved, see GUEST_FEED_ADDRESS. */
+export const browsedAsGuest = createAppAsyncThunk<User, void, ThunkExtra>("account/browsedAsGuest", (param, thunkAPI) =>
+  loadUser(GUEST_FEED_ADDRESS, thunkAPI)
+);
+
+async function loadUser(bech32: string, thunkAPI: ThunkExtra): Promise<User> {
   const gnonative = thunkAPI.extra.gnonative as GnoNativeApi;
 
-  const user: User = {
+  return {
     name: (await getAccountName(bech32, gnonative)) || "Unknown",
     address: await gnonative.addressFromBech32(bech32),
     bech32,
     avatar: await loadBech32AvatarFromChain(bech32, thunkAPI),
   };
-
-  return user;
-});
+}
 
 async function getAccountName(bech32: string, gnonative: GnoNativeApi) {
   try {
@@ -112,6 +125,7 @@ export const accountSlice = createSlice({
   reducers: {
     logedOut: (state) => {
       state.account = undefined;
+      state.guest = false;
     },
   },
 
@@ -122,12 +136,25 @@ export const accountSlice = createSlice({
     });
     builder.addCase(loggedIn.fulfilled, (state, action) => {
       state.account = action.payload;
+      state.guest = false;
       state.loading = false;
       console.log("Logged in", action.payload);
     });
     builder.addCase(loggedIn.rejected, (state, action) => {
       state.loading = false;
       console.error("loggedIn.rejected", action);
+    });
+    builder.addCase(browsedAsGuest.pending, (state) => {
+      state.loading = true;
+    });
+    builder.addCase(browsedAsGuest.fulfilled, (state, action) => {
+      state.account = action.payload;
+      state.guest = true;
+      state.loading = false;
+    });
+    builder.addCase(browsedAsGuest.rejected, (state, action) => {
+      state.loading = false;
+      console.error("browsedAsGuest.rejected", action);
     });
     builder.addCase(reloadAvatar.fulfilled, (state, action) => {
       if (state.account) {
@@ -143,9 +170,10 @@ export const accountSlice = createSlice({
     selectAccount: (state) => state.account,
     selectAvatar: (state) => state.account?.avatar,
     selectLoginLoading: (state) => state.loading,
+    selectIsGuest: (state) => state.guest,
   },
 });
 
 export const { logedOut } = accountSlice.actions;
 
-export const { selectAccount, selectAvatar, selectLoginLoading } = accountSlice.selectors;
+export const { selectAccount, selectAvatar, selectLoginLoading, selectIsGuest } = accountSlice.selectors;

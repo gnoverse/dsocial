@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Following, Post, User } from "@gno/types";
-import { reportFeedback, useAppDispatch } from "@gno/redux";
+import { reportFeedback, selectIsGuest, useAppDispatch, useAppSelector } from "@gno/redux";
 import { plural, shortAddress } from "@gno/utils/format";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { PillButton } from "@gno/components/ui/pill-button";
@@ -39,6 +39,7 @@ function AccountView(props: Props) {
     totalPosts,
   } = props;
   const dispatch = useAppDispatch();
+  const guest = useAppSelector(selectIsGuest);
 
   const isFollowed = useMemo(() => followers.find((f) => f.address.toString() === currentUser.bech32) != null, [user, followers]);
   const isSelf = user.bech32 === currentUser.bech32;
@@ -80,7 +81,7 @@ function AccountView(props: Props) {
           </Pressable>
         </View>
 
-        {isSelf ? null : isFollowed ? (
+        {isSelf || guest ? null : isFollowed ? (
           <PillButton title="Unfollow" variant="outline" onPress={() => onPressUnfollow(user.bech32)} />
         ) : (
           <PillButton

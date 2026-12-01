@@ -2,6 +2,7 @@ import { Pressable, StyleProp, ViewStyle } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Post } from "@gno/types";
 import { theme } from "@gno/styles/theme";
+import { selectIsGuest, useAppSelector } from "@gno/redux";
 
 interface Props {
   style?: StyleProp<ViewStyle>;
@@ -10,6 +11,8 @@ interface Props {
 }
 
 function RepostButton({ style, onPressRepost, post }: Props) {
+  const guest = useAppSelector(selectIsGuest);
+
   const onPress = () => {
     if (post.repost_parent) {
       onPressRepost(post.repost_parent);
@@ -17,6 +20,8 @@ function RepostButton({ style, onPressRepost, post }: Props) {
       onPressRepost(post);
     }
   };
+
+  if (guest) return null;
 
   return (
     <Pressable

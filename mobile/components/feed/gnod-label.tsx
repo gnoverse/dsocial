@@ -1,7 +1,8 @@
-import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from "react-native";
+import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
 import Icons from "../icons";
 import { Post } from "@gno/types";
 import { theme } from "@gno/styles/theme";
+import { selectIsGuest, useAppSelector } from "@gno/redux";
 
 interface Props {
   onGnod: (post: Post) => void;
@@ -12,6 +13,7 @@ interface Props {
 function GnodLabel({ post, style, onGnod }: Props) {
   const isRepost = post.repost_parent;
   const gnodsCount = (isRepost ? post.repost_parent?.n_gnods : post.n_gnods) ?? 0;
+  const guest = useAppSelector(selectIsGuest);
 
   const onPress = () => {
     if (post.repost_parent) {
@@ -21,6 +23,22 @@ function GnodLabel({ post, style, onGnod }: Props) {
     }
   };
 
+  const content = (
+    <>
+      {gnodsCount > 0 ? <Icons.Gnoded color={theme.colors.gnod} /> : <Icons.Gnod color={theme.colors.textMuted} />}
+      <Text style={gnodsCount > 0 ? styles.countActive : styles.count}>{gnodsCount}</Text>
+    </>
+  );
+
+  // A guest can't gnod: just show the count.
+  if (guest) {
+    return (
+      <View style={[styles.row, style]} accessible accessibilityLabel={`${gnodsCount} gnods`}>
+        {content}
+      </View>
+    );
+  }
+
   return (
     <Pressable
       onPress={onPress}
@@ -29,8 +47,7 @@ function GnodLabel({ post, style, onGnod }: Props) {
       hitSlop={10}
       style={[styles.row, style]}
     >
-      {gnodsCount > 0 ? <Icons.Gnoded color={theme.colors.gnod} /> : <Icons.Gnod color={theme.colors.textMuted} />}
-      <Text style={gnodsCount > 0 ? styles.countActive : styles.count}>{gnodsCount}</Text>
+      {content}
     </Pressable>
   );
 }

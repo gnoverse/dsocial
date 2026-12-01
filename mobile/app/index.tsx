@@ -5,13 +5,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
 import {
+  browsedAsGuest,
   clearLinking,
   loggedIn,
   requestLoginForGnokeyMobile,
   selectAccount,
   selectBech32AddressSelected,
   selectLoginLoading,
-  setLinkingData,
   useAppDispatch,
   useAppSelector,
 } from "@gno/redux";
@@ -58,9 +58,7 @@ export default function Root() {
   };
 
   const browseAsGuest = () => {
-    // TODO: Set up the account as not signed in. For now, bypass the round trip to Gnokey Mobile by
-    // simulating its answer.
-    dispatch(setLinkingData({ address: "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5" }));
+    dispatch(browsedAsGuest());
   };
 
   return (

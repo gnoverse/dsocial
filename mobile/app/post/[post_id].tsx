@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigation } from "expo-router";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
-import { gnodTxAndRedirectToSign, replyTxAndRedirectToSign, selectAccount, selectPostToReply, useAppSelector } from "@gno/redux";
+import { gnodTxAndRedirectToSign, replyTxAndRedirectToSign, selectAccount, selectIsGuest, selectPostToReply, useAppSelector } from "@gno/redux";
 import Alert from "@gno/components/alert";
 import { PostCard, usePostNavigation } from "@gno/components/feed/post-card";
 import { OpenedPost } from "@gno/components/feed/opened-post";
@@ -12,6 +12,7 @@ import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { theme } from "@gno/styles/theme";
 import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function Page() {
   const [replyContent, setReplyContent] = useState("");
@@ -21,8 +22,10 @@ function Page() {
 
   const post = useAppSelector(selectPostToReply);
   const account = useAppSelector(selectAccount);
+  const guest = useAppSelector(selectIsGuest);
   const navigation = useNavigation();
   const replyInputRef = useRef<RichTextInputRef>(null);
+  const insets = useSafeAreaInsets();
 
   const feed = useFeed();
   const { openRepost } = usePostNavigation();
@@ -102,6 +105,8 @@ function Page() {
           data={loading ? [] : thread}
           keyExtractor={(item) => `${item.id}`}
           keyboardShouldPersistTaps="handled"
+          // Without the reply field (guest), keep the last reply above the home indicator.
+          contentContainerStyle={guest ? { paddingBottom: insets.bottom } : undefined}
           ListHeaderComponent={
             <OpenedPost post={post} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
           }
@@ -113,15 +118,17 @@ function Page() {
             <Alert severity="error" message={error} />
           </View>
         ) : null}
-        <ReplyComposer
-          replyToName={post.user.name}
-          value={replyContent}
-          onChangeText={setReplyContent}
-          onSend={onPressReply}
-          sending={replyTx.pending}
-          author={account}
-          inputRef={replyInputRef}
-        />
+        {guest ? null : (
+          <ReplyComposer
+            replyToName={post.user.name}
+            value={replyContent}
+            onChangeText={setReplyContent}
+            onSend={onPressReply}
+            sending={replyTx.pending}
+            author={account}
+            inputRef={replyInputRef}
+          />
+        )}
       </KeyboardAvoidingView>
     </View>
   );

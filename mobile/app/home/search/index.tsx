@@ -6,7 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSearch } from "@gno/hooks/use-search";
 import SearchResults from "@gno/components/list/search/search-result-list";
 import { HeaderBackButton } from "@gno/components/ui/screen-header";
-import { selectAccount, useAppDispatch, useAppSelector, setProfileAccountName } from "@gno/redux";
+import { selectAccount, selectIsGuest, useAppDispatch, useAppSelector, setProfileAccountName } from "@gno/redux";
 import { hashtagFromQuery, peopleQueryFrom } from "@gno/utils/search-query";
 import { theme } from "@gno/styles/theme";
 
@@ -15,6 +15,8 @@ export default function Search() {
   const insets = useSafeAreaInsets();
   const search = useSearch();
   const account = useAppSelector(selectAccount);
+  // A guest has no account: don't hide the one which provides the feed.
+  const guest = useAppSelector(selectIsGuest);
   const dispatch = useAppDispatch();
 
   const [query, setQuery] = useState("");
@@ -31,7 +33,7 @@ export default function Search() {
     }
     (async () => {
       try {
-        const result = await search.searchUser(peopleQuery, account);
+        const result = await search.searchUser(peopleQuery, guest ? undefined : account);
         if (!cancelled) setPeople(result);
       } catch (error) {
         console.error("searchUser", error);

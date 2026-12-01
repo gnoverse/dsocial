@@ -4,7 +4,7 @@ import { useNavigation, useRouter } from "expo-router";
 import { useFeed } from "@gno/hooks/use-feed";
 import Layout from "@gno/components/layout";
 import { Post } from "@gno/types";
-import { gnodTxAndRedirectToSign, selectAccount, setPostToReply, useAppDispatch, useAppSelector } from "@gno/redux";
+import { gnodTxAndRedirectToSign, selectAccount, selectIsGuest, setPostToReply, useAppDispatch, useAppSelector } from "@gno/redux";
 import Alert from "@gno/components/alert";
 import Text from "@gno/components/text";
 import { FeedView } from "@gno/components/view";
@@ -29,6 +29,7 @@ export default function Page() {
   const dispatch = useAppDispatch();
 
   const account = useAppSelector(selectAccount);
+  const guest = useAppSelector(selectIsGuest);
   const network = useActiveNetwork();
 
   const fetchData = async () => {
@@ -104,10 +105,16 @@ export default function Page() {
           <Pressable
             onPress={() => router.navigate("/home/profile")}
             accessibilityRole="button"
-            accessibilityLabel="My profile"
+            accessibilityLabel={guest ? "Guest" : "My profile"}
             style={styles.headerButton}
           >
-            <UserAvatar name={account.name} uri={account.avatar} size={34} />
+            {guest ? (
+              <View style={styles.searchCircle}>
+                <Ionicons name="person-outline" size={18} color={theme.colors.text} />
+              </View>
+            ) : (
+              <UserAvatar name={account.name} uri={account.avatar} size={34} />
+            )}
           </Pressable>
         }
         center={
@@ -144,7 +151,7 @@ export default function Page() {
           <PillButton title="Network settings" onPress={() => router.navigate("/network")} variant="primary" />
         </View>
       )}
-      <Fab onPress={onPressPost} accessibilityLabel="New post" />
+      {guest ? null : <Fab onPress={onPressPost} accessibilityLabel="New post" />}
     </View>
   );
 }

@@ -11,6 +11,7 @@ import PostContentLabel from "./post-content-label";
 import GnodLabel from "./gnod-label";
 import RepostButton from "./repost-button";
 import { QuotedPost, usePostNavigation } from "./post-card";
+import { selectIsGuest, useAppSelector } from "@gno/redux";
 
 type Props = {
   post: Post;
@@ -23,6 +24,7 @@ type Props = {
 // The post at the top of its thread: bigger text, full date, counts and an action bar.
 export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props) {
   const { openAccount, openHashtag } = usePostNavigation();
+  const guest = useAppSelector(selectIsGuest);
   const gnods = (post.repost_parent ? post.repost_parent.n_gnods : post.n_gnods) ?? 0;
 
   return (
@@ -53,13 +55,16 @@ export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props)
         </Text>
       </View>
 
-      <View style={styles.actions}>
-        <Pressable onPress={onPressReply} accessibilityRole="button" accessibilityLabel="Reply" style={styles.action}>
-          <Ionicons name="chatbubble-outline" size={22} color={theme.colors.textMuted} />
-        </Pressable>
-        {isReply(post) ? null : <RepostButton post={post} onPressRepost={onPressRepost} style={styles.action} />}
-        <GnodLabel post={post} onGnod={onGnod} style={styles.action} />
-      </View>
+      {/* A guest can't act: the counts above say it all. */}
+      {guest ? null : (
+        <View style={styles.actions}>
+          <Pressable onPress={onPressReply} accessibilityRole="button" accessibilityLabel="Reply" style={styles.action}>
+            <Ionicons name="chatbubble-outline" size={22} color={theme.colors.textMuted} />
+          </Pressable>
+          {isReply(post) ? null : <RepostButton post={post} onPressRepost={onPressRepost} style={styles.action} />}
+          <GnodLabel post={post} onGnod={onGnod} style={styles.action} />
+        </View>
+      )}
     </View>
   );
 }
