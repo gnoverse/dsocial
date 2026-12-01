@@ -81,7 +81,7 @@ export default function Root() {
           <RNText style={styles.titleAccent}>Own what you say.</RNText>
         </RNText>
         <RNText style={styles.subtitle}>
-          The decentralized social network on gno.land. Your posts live on the blockchain, not on our servers.
+          The decentralized social network on gno.land, where your posts are safe on the blockchain.
         </RNText>
       </View>
 
