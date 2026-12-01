@@ -1,4 +1,6 @@
 fragment CallInfo on Transaction {
+  block_height
+  index
   messages {
     value {
       ... on MsgCall {
@@ -37,4 +39,8 @@ subscription subscribeTransactions {
   ) {
     ...CallInfo
   }
+}
+
+query latestBlockHeight {
+  latestBlockHeight
 }

@@ -305,6 +305,8 @@ type StreamPostReplyResponse struct {
 	PostID        string                 `protobuf:"bytes,4,opt,name=postID,proto3" json:"postID,omitempty"`
 	Message       string                 `protobuf:"bytes,5,opt,name=message,proto3" json:"message,omitempty"`
 	NewPostID     string                 `protobuf:"bytes,6,opt,name=newPostID,proto3" json:"newPostID,omitempty"`
+	// The author of the post which is replied to, who should be notified. Empty if unknown, then use userPostAddr.
+	RecipientAddr string `protobuf:"bytes,7,opt,name=recipientAddr,proto3" json:"recipientAddr,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -377,6 +379,13 @@ func (x *StreamPostReplyResponse) GetMessage() string {
 func (x *StreamPostReplyResponse) GetNewPostID() string {
 	if x != nil {
 		return x.NewPostID
+	}
+	return ""
+}
+
+func (x *StreamPostReplyResponse) GetRecipientAddr() string {
+	if x != nil {
+		return x.RecipientAddr
 	}
 	return ""
 }
@@ -618,14 +627,15 @@ const file_indexerservice_proto_rawDesc = "" +
 	"\x14GetHomePostsResponse\x12\x16\n" +
 	"\x06nPosts\x18\x01 \x01(\x04R\x06nPosts\x12O\n" +
 	"\thomePosts\x18\x02 \x03(\v21.land.gno.dsocial.indexerservice.v1.UserAndPostIDR\thomePosts\"\x18\n" +
-	"\x16StreamPostReplyRequest\"\xcf\x01\n" +
+	"\x16StreamPostReplyRequest\"\xf5\x01\n" +
 	"\x17StreamPostReplyResponse\x12$\n" +
 	"\ruserReplyAddr\x18\x01 \x01(\tR\ruserReplyAddr\x12\"\n" +
 	"\fuserPostAddr\x18\x02 \x01(\tR\fuserPostAddr\x12\x1a\n" +
 	"\bthreadID\x18\x03 \x01(\tR\bthreadID\x12\x16\n" +
 	"\x06postID\x18\x04 \x01(\tR\x06postID\x12\x18\n" +
 	"\amessage\x18\x05 \x01(\tR\amessage\x12\x1c\n" +
-	"\tnewPostID\x18\x06 \x01(\tR\tnewPostID\"\"\n" +
+	"\tnewPostID\x18\x06 \x01(\tR\tnewPostID\x12$\n" +
+	"\rrecipientAddr\x18\a \x01(\tR\rrecipientAddr\"\"\n" +
 	"\fHelloRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"+\n" +
 	"\rHelloResponse\x12\x1a\n" +

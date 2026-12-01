@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"connectrpc.com/connect"
@@ -11,17 +12,15 @@ import (
 )
 
 func (s *indexerService) GetHomePosts(ctx context.Context, req *connect.Request[api_gen.GetHomePostsRequest]) (*connect.Response[api_gen.GetHomePostsResponse], error) {
-	nPosts := 0
-	data := []*api_gen.UserAndPostID{}
-	userPosts, ok := gUserPostsByAddress[req.Msg.UserPostAddr]
-	if ok {
-		nPosts = len(userPosts.homePosts)
-		for i := int(req.Msg.StartIndex); i < int(req.Msg.EndIndex) && i < len(userPosts.homePosts); i++ {
-			data = append(data, &api_gen.UserAndPostID{
-				UserPostAddr: userPosts.homePosts[i].UserPostAddr,
-				PostID:       uint64(userPosts.homePosts[i].PostID),
-			})
-		}
+	ix := s.index.Load()
+	if ix == nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("the indexer is starting, try again later"))
+	}
+
+	nPosts, homePosts := ix.homePosts(req.Msg.UserPostAddr, req.Msg.StartIndex, req.Msg.EndIndex)
+	data := make([]*api_gen.UserAndPostID, len(homePosts))
+	for i, p := range homePosts {
+		data[i] = &api_gen.UserAndPostID{UserPostAddr: p.UserPostAddr, PostID: p.PostID}
 	}
 
 	return connect.NewResponse(&api_gen.GetHomePostsResponse{
@@ -30,17 +29,30 @@ func (s *indexerService) GetHomePosts(ctx context.Context, req *connect.Request[
 	}), nil
 }
 
-// StreamPostReply return a stream of post replies
+// StreamPostReply streams the new replies (each subscriber gets all of them).
 func (s *indexerService) StreamPostReply(ctx context.Context, req *connect.Request[api_gen.StreamPostReplyRequest], stream *connect.ServerStream[api_gen.StreamPostReplyResponse]) error {
 	s.logger.Debug("StreamPostReply called")
+
+	replies, unsubscribe := s.replies.subscribe()
+	defer unsubscribe()
 
 	for {
 		select {
 		case <-ctx.Done():
-			s.logger.Debug("StreamPostReply context done", zap.String("ctx.Err()", ctx.Err().Error()))
+			s.logger.Debug("StreamPostReply context done", zap.Error(ctx.Err()))
 			return nil
-		case msg := <-s.cPostReply:
-			if err := stream.Send(msg); err != nil {
+		case <-s.ctx.Done():
+			return connect.NewError(connect.CodeUnavailable, errors.New("the indexer is stopping"))
+		case reply := <-replies:
+			if err := stream.Send(&api_gen.StreamPostReplyResponse{
+				UserReplyAddr: reply.UserReplyAddr,
+				UserPostAddr:  reply.UserPostAddr,
+				ThreadID:      reply.ThreadID,
+				PostID:        reply.PostID,
+				Message:       reply.Message,
+				NewPostID:     reply.NewPostID,
+				RecipientAddr: reply.RecipientAddr,
+			}); err != nil {
 				s.logger.Error("StreamPostReply returned error", zap.Error(err))
 				return err
 			}

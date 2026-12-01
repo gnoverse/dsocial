@@ -5,7 +5,7 @@ import (
 )
 
 const DEFAULT_LISTEN_ADDR = ":26660"
-const DEFAULT_REMOTE_ADDR = "127.0.0.1:8546"
+const DEFAULT_REMOTE_ADDR = "http://127.0.0.1:8546/graphql/query"
 
 type Config struct {
 	Logger     *zap.Logger
