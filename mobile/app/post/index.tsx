@@ -88,7 +88,6 @@ export default function Search() {
         <View style={[styles.footer, { paddingBottom: keyboardVisible ? 12 : insets.bottom + 12 }]}>
           <SessionCountDown time={undefined} />
           <SigningNote networkLabel={network.label} />
-          <Text style={styles.notice}>Posts are stored on-chain and public.</Text>
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -132,10 +131,5 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth * 2,
     borderTopColor: theme.colors.line,
-  },
-  notice: {
-    ...theme.type.meta,
-    fontSize: 12,
-    color: theme.colors.textMuted,
   },
 });
