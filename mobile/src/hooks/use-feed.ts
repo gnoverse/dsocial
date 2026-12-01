@@ -129,5 +129,12 @@ export const useFeed = () => {
     return nHomePosts;
   }
 
-  return { fetchFeed, fetchCount, fetchThread, fetchThreadPosts, fetchHashtagPosts };
+  // Get the top-level post postId of the user posts of address (e.g. a thread, to open it).
+  async function fetchPost(address: string, postId: number): Promise<Post> {
+    const json = await fetchParentPost(postId, address);
+    if (!json) throw new Error(`No post ${postId} of ${address}`);
+    return convertToPost(json, await cache.getUser(json.creator));
+  }
+
+  return { fetchFeed, fetchCount, fetchThread, fetchThreadPosts, fetchHashtagPosts, fetchPost };
 };

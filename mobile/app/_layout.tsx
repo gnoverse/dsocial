@@ -34,11 +34,6 @@ const gnoDefaultConfig = {
   chain_id: activeNetwork.chainId,
 };
 
-const notificationDefaultConfig = {
-  // @ts-ignore
-  remote: process.env.EXPO_PUBLIC_NOTIFICATION_REMOTE!,
-};
-
 export default function AppLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -57,13 +52,13 @@ export default function AppLayout() {
 
   return (
     <GnoNativeProvider config={gnoDefaultConfig}>
-      <NotificationProvider config={notificationDefaultConfig}>
-        <IndexerProvider>
-          <ReduxProvider>
-            <NetworkProvider>
-              <LinkingProvider>
-                <ThemeProvider value={DefaultTheme}>
-                  <Guard>
+      <IndexerProvider>
+        <ReduxProvider>
+          <NetworkProvider>
+            <LinkingProvider>
+              <ThemeProvider value={DefaultTheme}>
+                <Guard>
+                  <NotificationProvider>
                     <Stack
                       screenOptions={{
                         headerShown: false,
@@ -73,17 +68,18 @@ export default function AppLayout() {
                     >
                       <Stack.Screen name="post/index" options={{ presentation: "modal" }} />
                       <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
+                      <Stack.Screen name="push-notifications" options={{ presentation: "modal" }} />
                     </Stack>
-                    <FeedbackSnackbar />
-                    {/* Dark icons on the app's light screens; the welcome screen sets light ones while it is shown. */}
-                    <StatusBar style="dark" />
-                  </Guard>
-                </ThemeProvider>
-              </LinkingProvider>
-            </NetworkProvider>
-          </ReduxProvider>
-        </IndexerProvider>
-      </NotificationProvider>
+                  </NotificationProvider>
+                  <FeedbackSnackbar />
+                  {/* Dark icons on the app's light screens; the welcome screen sets light ones while it is shown. */}
+                  <StatusBar style="dark" />
+                </Guard>
+              </ThemeProvider>
+            </LinkingProvider>
+          </NetworkProvider>
+        </ReduxProvider>
+      </IndexerProvider>
     </GnoNativeProvider>
   );
 }

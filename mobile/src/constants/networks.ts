@@ -16,6 +16,8 @@ export type Network = {
   realm: string;
   /** The dSocial indexer (not a tx-indexer), or "" if there is none for this network. */
   indexer: string;
+  /** The dSocial notification service, or "" if there is none for this network. */
+  notification: string;
 };
 
 /** A preset without chainId serves a chain which changes over time. Its ID is read from the node. */
@@ -34,6 +36,7 @@ export const BERTY_NETWORK: Network = {
   chainId: "dev",
   realm: DEFAULT_REALM,
   indexer: "https://indexer.gno.berty.io",
+  notification: "https://notification.gno.berty.io",
 };
 
 export const DEFAULT_NETWORK = BERTY_NETWORK;
@@ -48,9 +51,18 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     rpc: "https://rpc.latest.testnets.gno.land",
     realm: "gno.land/r/nym-berty000/social",
     indexer: "",
+    notification: "",
   },
   BERTY_NETWORK,
-  { id: "local", label: "Local gnodev", rpc: `${LOCAL_HOST}:26657`, chainId: "dev", realm: DEFAULT_REALM, indexer: "" },
+  {
+    id: "local",
+    label: "Local gnodev",
+    rpc: `${LOCAL_HOST}:26657`,
+    chainId: "dev",
+    realm: DEFAULT_REALM,
+    indexer: "",
+    notification: "",
+  },
 ];
 
 /** Marks the user-entered network, which is restored verbatim instead of from a preset. */

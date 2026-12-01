@@ -1,4 +1,4 @@
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
 import { useGnoNativeContext } from "@gnolang/gnonative";
@@ -19,6 +19,7 @@ import { LoadingModal } from "@gno/components/loading";
 import { BalanceCard } from "@gno/components/settings";
 import { useSearch } from "@gno/hooks/use-search";
 import { useNotificationContext } from "@gno/provider/notification-provider";
+import { PushState } from "@gno/utils/push";
 import AvatarPicker from "@gno/components/avatar/avatar-picker";
 import { ProgressViewModal } from "@gno/components/view/progress";
 import { makeAvatarDataUri } from "@gno/utils/file-utils";
@@ -72,18 +73,11 @@ export default function Page() {
     return unsubscribe;
   }, [navigation]);
 
-  const onPressNotification = async () => {
-    if (!account) {
-      throw new Error("No active account");
-    }
-
+  // Turning on or off may ask the OS, then call the notification service.
+  const onPushAction = async (action: () => Promise<void>) => {
     setLoading(true);
     try {
-      const address_bech32 = await gnonative.addressToBech32(account.address);
-      await push.registerDevice(address_bech32);
-      Alert.alert("Push notification", "You have successfully registered for push notification!");
-    } catch (error) {
-      console.log("Error on onPressNotification", JSON.stringify(error));
+      await action();
     } finally {
       setLoading(false);
     }
@@ -226,16 +220,13 @@ export default function Page() {
               subtitle={`${network.label} · chain ${chainID}`}
               onPress={() => router.navigate("/network")}
             />
-            {guest ? null : (
-              <SettingsRow
-                icon={<Ionicons name="notifications-outline" size={18} color={theme.colors.gnodText} />}
-                tint={{ background: theme.colors.gnodTint, foreground: theme.colors.gnodText }}
-                title="Push notifications"
-                trailing={
-                  <PillButton title="Register" variant="neutral" size="sm" onPress={onPressNotification} loading={loading} />
-                }
-              />
-            )}
+            <PushNotificationsRow
+              state={push.state}
+              loading={loading}
+              onTurnOn={() => onPushAction(push.turnOn)}
+              onTurnOff={() => onPushAction(push.turnOff)}
+              onOpenSettings={push.openSettings}
+            />
             <SettingsRow
               icon={<Ionicons name="list-outline" size={18} color={theme.colors.textSecondary} />}
               title="Logs"
@@ -254,6 +245,54 @@ export default function Page() {
       <LoadingModal visible={avatarTx.pending} />
     </>
   );
+}
+
+type PushNotificationsRowProps = {
+  state: PushState | undefined;
+  loading: boolean;
+  onTurnOn: () => void;
+  onTurnOff: () => void;
+  onOpenSettings: () => void;
+};
+
+// Hidden when the network has no notification service, or for a guest.
+function PushNotificationsRow({ state, loading, onTurnOn, onTurnOff, onOpenSettings }: PushNotificationsRowProps) {
+  if (state === undefined || state === "unavailable") return null;
+
+  const rowProps = {
+    icon: <Ionicons name="notifications-outline" size={18} color={theme.colors.gnodText} />,
+    tint: { background: theme.colors.gnodTint, foreground: theme.colors.gnodText },
+    title: "Push notifications",
+  };
+
+  switch (state) {
+    case "simulator":
+      return <SettingsRow {...rowProps} subtitle="Not available on the simulator" />;
+    case "blocked":
+      return (
+        <SettingsRow
+          {...rowProps}
+          subtitle="Blocked in the system settings"
+          trailing={<PillButton title="Settings" variant="neutral" size="sm" onPress={onOpenSettings} />}
+        />
+      );
+    case "on":
+      return (
+        <SettingsRow
+          {...rowProps}
+          subtitle="On: replies to your posts"
+          trailing={<PillButton title="Turn off" variant="neutral" size="sm" onPress={onTurnOff} loading={loading} />}
+        />
+      );
+    case "off":
+      return (
+        <SettingsRow
+          {...rowProps}
+          subtitle="Off"
+          trailing={<PillButton title="Turn on" variant="primary" size="sm" onPress={onTurnOn} loading={loading} />}
+        />
+      );
+  }
 }
 
 const styles = StyleSheet.create({

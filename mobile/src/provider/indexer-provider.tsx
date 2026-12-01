@@ -3,8 +3,8 @@ import * as Grpc from "@gno/grpc/client";
 import { useActiveNetwork } from "@gno/utils/network-store";
 
 import { Client } from "@connectrpc/connect";
-import { HelloResponse, HelloStreamResponse, UserAndPostID } from "@buf/gnolang_dsocial-indexer.bufbuild_es/indexerservice_pb";
-import { IndexerService } from "@buf/gnolang_dsocial-indexer.bufbuild_es/indexerservice_pb";
+import { HelloResponse, HelloStreamResponse, UserAndPostID } from "@gno/grpc/gen/indexerservice_pb";
+import { IndexerService } from "@gno/grpc/gen/indexerservice_pb";
 
 export interface IndexerContextProps {
   getHomePosts: (userPostAddr: string, startIndex: bigint, endIndex: bigint) => Promise<[number, string]>;

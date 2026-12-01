@@ -16,6 +16,7 @@ import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { Fab } from "@gno/components/ui/fab";
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
+import { useNotificationContext } from "@gno/provider/notification-provider";
 
 export default function Page() {
   const [totalPosts, setTotalPosts] = useState(0);
@@ -30,6 +31,12 @@ export default function Page() {
 
   const account = useAppSelector(selectAccount);
   const guest = useAppSelector(selectIsGuest);
+  const push = useNotificationContext();
+
+  // Open the thread of a tapped notification, or offer notifications once.
+  useEffect(() => {
+    if (account) push.onFeedShown();
+  }, [account?.bech32]);
   const network = useActiveNetwork();
 
   const fetchData = async () => {

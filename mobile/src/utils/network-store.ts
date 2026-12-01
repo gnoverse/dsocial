@@ -45,6 +45,7 @@ export const getNetwork = (id: string): Network | undefined => {
       chainId: custom.chainId,
       realm: custom.realm || DEFAULT_REALM,
       indexer: indexers?.[id] ?? "",
+      notification: "",
     };
   }
 

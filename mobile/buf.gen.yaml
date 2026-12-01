@@ -1,0 +1,9 @@
+# The gRPC clients of the dSocial services, generated from the protos in this repository (npm run grpc:gen).
+version: v2
+inputs:
+  - directory: ../tools/indexer-service/api
+  - directory: ../tools/notification-service/api
+plugins:
+  - remote: buf.build/bufbuild/es:v2.6.2
+    out: src/grpc/gen
+    opt: target=ts
