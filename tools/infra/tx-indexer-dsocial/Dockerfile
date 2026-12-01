@@ -1,8 +1,11 @@
 # The tx-indexer, restarted from an empty database whenever the chain is a new one (see
 # entrypoint.sh). Built from its source, given as the build context "tx-indexer" (see the
-# Makefile): its own image has no shell, and its Dockerfile uses a Go older than its go.mod's.
+# Makefile): its own image has no shell.
 
-FROM golang:1.24-alpine AS builder
+FROM golang:1.25-alpine AS builder
+
+# Use the Go version which the tx-indexer's go.mod requires, which moves with its updates.
+ENV GOTOOLCHAIN=auto
 
 WORKDIR /src
 COPY --from=tx-indexer . .
