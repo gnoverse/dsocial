@@ -3,6 +3,8 @@ import { useNavigation } from "expo-router";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
 import { gnodTxAndRedirectToSign, replyTxAndRedirectToSign, selectAccount, selectIsGuest, selectPostToReply, useAppSelector } from "@gno/redux";
 import Alert from "@gno/components/alert";
+import { describeCaught } from "@gno/utils/describe-error";
+import { orderReplies } from "@gno/utils/reply-order";
 import { PostCard, usePostNavigation } from "@gno/components/feed/post-card";
 import { OpenedPost } from "@gno/components/feed/opened-post";
 import { ReplyComposer } from "@gno/components/feed/reply-composer";
@@ -48,10 +50,10 @@ function Page() {
     setLoading(true);
     try {
       const thread = await feed.fetchThread(post);
-      setThread(thread.data);
+      setThread(orderReplies(thread.data, String(post.user.address)));
     } catch (error) {
       console.error("failed on [post_id].tsx screen", error);
-      setError("" + error);
+      setError(describeCaught(error));
     } finally {
       setLoading(false);
     }
@@ -90,7 +92,7 @@ function Page() {
       <View style={styles.screen}>
         <ScreenHeader title="Post" left={<HeaderBackButton />} />
         <View style={styles.errorBox}>
-          <Alert severity="error" message="Error while fetching posts, please, check the logs." />
+          <Alert severity="error" message={`Can't load the posts. ${error}`} />
         </View>
       </View>
     );
