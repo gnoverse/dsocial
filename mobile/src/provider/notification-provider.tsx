@@ -11,7 +11,15 @@ import { useFeed } from "@gno/hooks/use-feed";
 import { describeError } from "@gno/utils/describe-error";
 import { jsonStore } from "@gno/utils/json-store";
 import { useActiveNetwork } from "@gno/utils/network-store";
-import { PushInputs, PushPermission, PushState, pushState, shouldOfferPush, threadOfNotification } from "@gno/utils/push";
+import {
+  permissionMatters,
+  PushInputs,
+  PushPermission,
+  PushState,
+  pushState,
+  shouldOfferPush,
+  threadOfNotification,
+} from "@gno/utils/push";
 
 // Push notifications of replies. See docs/superpowers/specs/2026-12-01-push-notifications-design.md.
 
@@ -57,6 +65,8 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
+
+const UNREAD_PERMISSION: PushPermission = { status: "undetermined", canAskAgain: true };
 
 const readPermission = async (): Promise<PushPermission> => {
   const { status, canAskAgain } = await Notifications.getPermissionsAsync();
@@ -120,13 +130,10 @@ const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
 
   const inputs = async (): Promise<PushInputs> => {
     const { guest, network } = current.current;
-    return {
-      isDevice: Device.isDevice,
-      hasService: network.notification !== "",
-      guest,
-      choice: getStored().choice,
-      permission: await readPermission(),
-    };
+    const rest = { isDevice: Device.isDevice, hasService: network.notification !== "", guest, choice: getStored().choice };
+    // Not read when it changes nothing: see permissionMatters. The placeholder is then never looked at.
+    const permission = permissionMatters(rest) ? await readPermission() : UNREAD_PERMISSION;
+    return { ...rest, permission };
   };
 
   const refresh = async () => setState(pushState(await inputs()));

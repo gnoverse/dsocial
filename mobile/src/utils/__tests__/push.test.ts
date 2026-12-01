@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pushState, shouldOfferPush, threadOfNotification, type PushInputs } from "../push.ts";
+import { permissionMatters, pushState, shouldOfferPush, threadOfNotification, type PushInputs } from "../push.ts";
 
 const granted = { status: "granted", canAskAgain: true } as const;
 const undetermined = { status: "undetermined", canAskAgain: true } as const;
@@ -35,6 +35,27 @@ test("shouldOfferPush only when never asked and the permission is undecided", ()
   assert.equal(shouldOfferPush({ ...base, isDevice: false }), false);
   assert.equal(shouldOfferPush({ ...base, guest: true }), false);
   assert.equal(shouldOfferPush({ ...base, hasService: false }), false);
+});
+
+test("permissionMatters only on a device, with a service, signed in", () => {
+  assert.equal(permissionMatters(base), true);
+  assert.equal(permissionMatters({ ...base, isDevice: false }), false);
+  assert.equal(permissionMatters({ ...base, hasService: false }), false);
+  assert.equal(permissionMatters({ ...base, guest: true }), false);
+});
+
+test("when the permission doesn't matter, no decision depends on it", () => {
+  for (const isDevice of [true, false])
+    for (const hasService of [true, false])
+      for (const guest of [true, false])
+        for (const choice of ["on", "off", undefined] as const) {
+          const inputs = { isDevice, hasService, guest, choice };
+          if (permissionMatters(inputs)) continue;
+          for (const permission of [granted, undetermined, denied, blocked]) {
+            assert.equal(pushState({ ...inputs, permission }), pushState({ ...inputs, permission: undetermined }));
+            assert.equal(shouldOfferPush({ ...inputs, permission }), shouldOfferPush({ ...inputs, permission: undetermined }));
+          }
+        }
 });
 
 test("threadOfNotification", () => {

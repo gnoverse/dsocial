@@ -36,6 +36,14 @@ export const pushState = ({ isDevice, hasService, guest, choice, permission }: P
   return "off";
 };
 
+/**
+ * Whether the OS permission can change pushState or shouldOfferPush: when not, don't read it. Reading it blocks the
+ * queue that every Expo module's async functions share (gnonative's included) until iOS answers, which can take tens
+ * of seconds on a freshly booted simulator — and the sign-in waits behind it.
+ */
+export const permissionMatters = ({ isDevice, hasService, guest }: Omit<PushInputs, "permission">): boolean =>
+  isDevice && hasService && !guest;
+
 /** Whether to show the opt-in screen after signing in: never asked, and the OS permission is undecided. */
 export const shouldOfferPush = (inputs: PushInputs): boolean =>
   pushState(inputs) === "off" && inputs.choice === undefined && inputs.permission.status === "undetermined";
