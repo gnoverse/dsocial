@@ -191,6 +191,94 @@ func (*RegisterDeviceResponse) Descriptor() ([]byte, []int) {
 	return file_notificationservice_proto_rawDescGZIP(), []int{1}
 }
 
+type UnregisterDeviceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	Token         string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnregisterDeviceRequest) Reset() {
+	*x = UnregisterDeviceRequest{}
+	mi := &file_notificationservice_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnregisterDeviceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnregisterDeviceRequest) ProtoMessage() {}
+
+func (x *UnregisterDeviceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_notificationservice_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnregisterDeviceRequest.ProtoReflect.Descriptor instead.
+func (*UnregisterDeviceRequest) Descriptor() ([]byte, []int) {
+	return file_notificationservice_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *UnregisterDeviceRequest) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *UnregisterDeviceRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type UnregisterDeviceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnregisterDeviceResponse) Reset() {
+	*x = UnregisterDeviceResponse{}
+	mi := &file_notificationservice_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnregisterDeviceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnregisterDeviceResponse) ProtoMessage() {}
+
+func (x *UnregisterDeviceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_notificationservice_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnregisterDeviceResponse.ProtoReflect.Descriptor instead.
+func (*UnregisterDeviceResponse) Descriptor() ([]byte, []int) {
+	return file_notificationservice_proto_rawDescGZIP(), []int{3}
+}
+
 type HelloRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -200,7 +288,7 @@ type HelloRequest struct {
 
 func (x *HelloRequest) Reset() {
 	*x = HelloRequest{}
-	mi := &file_notificationservice_proto_msgTypes[2]
+	mi := &file_notificationservice_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -212,7 +300,7 @@ func (x *HelloRequest) String() string {
 func (*HelloRequest) ProtoMessage() {}
 
 func (x *HelloRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_notificationservice_proto_msgTypes[2]
+	mi := &file_notificationservice_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -225,7 +313,7 @@ func (x *HelloRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloRequest.ProtoReflect.Descriptor instead.
 func (*HelloRequest) Descriptor() ([]byte, []int) {
-	return file_notificationservice_proto_rawDescGZIP(), []int{2}
+	return file_notificationservice_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *HelloRequest) GetName() string {
@@ -244,7 +332,7 @@ type HelloResponse struct {
 
 func (x *HelloResponse) Reset() {
 	*x = HelloResponse{}
-	mi := &file_notificationservice_proto_msgTypes[3]
+	mi := &file_notificationservice_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -256,7 +344,7 @@ func (x *HelloResponse) String() string {
 func (*HelloResponse) ProtoMessage() {}
 
 func (x *HelloResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_notificationservice_proto_msgTypes[3]
+	mi := &file_notificationservice_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -269,7 +357,7 @@ func (x *HelloResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloResponse.ProtoReflect.Descriptor instead.
 func (*HelloResponse) Descriptor() ([]byte, []int) {
-	return file_notificationservice_proto_rawDescGZIP(), []int{3}
+	return file_notificationservice_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *HelloResponse) GetGreeting() string {
@@ -288,7 +376,7 @@ type HelloStreamRequest struct {
 
 func (x *HelloStreamRequest) Reset() {
 	*x = HelloStreamRequest{}
-	mi := &file_notificationservice_proto_msgTypes[4]
+	mi := &file_notificationservice_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -300,7 +388,7 @@ func (x *HelloStreamRequest) String() string {
 func (*HelloStreamRequest) ProtoMessage() {}
 
 func (x *HelloStreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_notificationservice_proto_msgTypes[4]
+	mi := &file_notificationservice_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -313,7 +401,7 @@ func (x *HelloStreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloStreamRequest.ProtoReflect.Descriptor instead.
 func (*HelloStreamRequest) Descriptor() ([]byte, []int) {
-	return file_notificationservice_proto_rawDescGZIP(), []int{4}
+	return file_notificationservice_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *HelloStreamRequest) GetName() string {
@@ -332,7 +420,7 @@ type HelloStreamResponse struct {
 
 func (x *HelloStreamResponse) Reset() {
 	*x = HelloStreamResponse{}
-	mi := &file_notificationservice_proto_msgTypes[5]
+	mi := &file_notificationservice_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -344,7 +432,7 @@ func (x *HelloStreamResponse) String() string {
 func (*HelloStreamResponse) ProtoMessage() {}
 
 func (x *HelloStreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_notificationservice_proto_msgTypes[5]
+	mi := &file_notificationservice_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -357,7 +445,7 @@ func (x *HelloStreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloStreamResponse.ProtoReflect.Descriptor instead.
 func (*HelloStreamResponse) Descriptor() ([]byte, []int) {
-	return file_notificationservice_proto_rawDescGZIP(), []int{5}
+	return file_notificationservice_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *HelloStreamResponse) GetGreeting() string {
@@ -376,7 +464,7 @@ type ErrDetails struct {
 
 func (x *ErrDetails) Reset() {
 	*x = ErrDetails{}
-	mi := &file_notificationservice_proto_msgTypes[6]
+	mi := &file_notificationservice_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -388,7 +476,7 @@ func (x *ErrDetails) String() string {
 func (*ErrDetails) ProtoMessage() {}
 
 func (x *ErrDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_notificationservice_proto_msgTypes[6]
+	mi := &file_notificationservice_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -401,7 +489,7 @@ func (x *ErrDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrDetails.ProtoReflect.Descriptor instead.
 func (*ErrDetails) Descriptor() ([]byte, []int) {
-	return file_notificationservice_proto_rawDescGZIP(), []int{6}
+	return file_notificationservice_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ErrDetails) GetCodes() []ErrCode {
@@ -419,7 +507,11 @@ const file_notificationservice_proto_rawDesc = "" +
 	"\x15RegisterDeviceRequest\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\"\x18\n" +
-	"\x16RegisterDeviceResponse\"\"\n" +
+	"\x16RegisterDeviceResponse\"I\n" +
+	"\x17UnregisterDeviceRequest\x12\x18\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x14\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\"\x1a\n" +
+	"\x18UnregisterDeviceResponse\"\"\n" +
 	"\fHelloRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"+\n" +
 	"\rHelloResponse\x12\x1a\n" +
@@ -444,9 +536,10 @@ const file_notificationservice_proto_rawDesc = "" +
 	"\x10ErrRunGRPCServer\x10i\x12\n" +
 	"\n" +
 	"\x05ErrDB\x10\xc8\x01\x12\x12\n" +
-	"\rErrDBNotFound\x10\xc9\x012\xae\x03\n" +
+	"\rErrDBNotFound\x10\xc9\x012\xc8\x04\n" +
 	"\x13NotificationService\x12\x91\x01\n" +
-	"\x0eRegisterDevice\x12>.land.gno.dsocial.notificationservice.v1.RegisterDeviceRequest\x1a?.land.gno.dsocial.notificationservice.v1.RegisterDeviceResponse\x12v\n" +
+	"\x0eRegisterDevice\x12>.land.gno.dsocial.notificationservice.v1.RegisterDeviceRequest\x1a?.land.gno.dsocial.notificationservice.v1.RegisterDeviceResponse\x12\x97\x01\n" +
+	"\x10UnregisterDevice\x12@.land.gno.dsocial.notificationservice.v1.UnregisterDeviceRequest\x1aA.land.gno.dsocial.notificationservice.v1.UnregisterDeviceResponse\x12v\n" +
 	"\x05Hello\x125.land.gno.dsocial.notificationservice.v1.HelloRequest\x1a6.land.gno.dsocial.notificationservice.v1.HelloResponse\x12\x8a\x01\n" +
 	"\vHelloStream\x12;.land.gno.dsocial.notificationservice.v1.HelloStreamRequest\x1a<.land.gno.dsocial.notificationservice.v1.HelloStreamResponse0\x01BIZAgithub.com/gnoverse/dsocial/tools/notification-service/api/gen/go\xa2\x02\x03RTGb\x06proto3"
 
@@ -463,27 +556,31 @@ func file_notificationservice_proto_rawDescGZIP() []byte {
 }
 
 var file_notificationservice_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_notificationservice_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_notificationservice_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_notificationservice_proto_goTypes = []any{
-	(ErrCode)(0),                   // 0: land.gno.dsocial.notificationservice.v1.ErrCode
-	(*RegisterDeviceRequest)(nil),  // 1: land.gno.dsocial.notificationservice.v1.RegisterDeviceRequest
-	(*RegisterDeviceResponse)(nil), // 2: land.gno.dsocial.notificationservice.v1.RegisterDeviceResponse
-	(*HelloRequest)(nil),           // 3: land.gno.dsocial.notificationservice.v1.HelloRequest
-	(*HelloResponse)(nil),          // 4: land.gno.dsocial.notificationservice.v1.HelloResponse
-	(*HelloStreamRequest)(nil),     // 5: land.gno.dsocial.notificationservice.v1.HelloStreamRequest
-	(*HelloStreamResponse)(nil),    // 6: land.gno.dsocial.notificationservice.v1.HelloStreamResponse
-	(*ErrDetails)(nil),             // 7: land.gno.dsocial.notificationservice.v1.ErrDetails
+	(ErrCode)(0),                     // 0: land.gno.dsocial.notificationservice.v1.ErrCode
+	(*RegisterDeviceRequest)(nil),    // 1: land.gno.dsocial.notificationservice.v1.RegisterDeviceRequest
+	(*RegisterDeviceResponse)(nil),   // 2: land.gno.dsocial.notificationservice.v1.RegisterDeviceResponse
+	(*UnregisterDeviceRequest)(nil),  // 3: land.gno.dsocial.notificationservice.v1.UnregisterDeviceRequest
+	(*UnregisterDeviceResponse)(nil), // 4: land.gno.dsocial.notificationservice.v1.UnregisterDeviceResponse
+	(*HelloRequest)(nil),             // 5: land.gno.dsocial.notificationservice.v1.HelloRequest
+	(*HelloResponse)(nil),            // 6: land.gno.dsocial.notificationservice.v1.HelloResponse
+	(*HelloStreamRequest)(nil),       // 7: land.gno.dsocial.notificationservice.v1.HelloStreamRequest
+	(*HelloStreamResponse)(nil),      // 8: land.gno.dsocial.notificationservice.v1.HelloStreamResponse
+	(*ErrDetails)(nil),               // 9: land.gno.dsocial.notificationservice.v1.ErrDetails
 }
 var file_notificationservice_proto_depIdxs = []int32{
 	0, // 0: land.gno.dsocial.notificationservice.v1.ErrDetails.codes:type_name -> land.gno.dsocial.notificationservice.v1.ErrCode
 	1, // 1: land.gno.dsocial.notificationservice.v1.NotificationService.RegisterDevice:input_type -> land.gno.dsocial.notificationservice.v1.RegisterDeviceRequest
-	3, // 2: land.gno.dsocial.notificationservice.v1.NotificationService.Hello:input_type -> land.gno.dsocial.notificationservice.v1.HelloRequest
-	5, // 3: land.gno.dsocial.notificationservice.v1.NotificationService.HelloStream:input_type -> land.gno.dsocial.notificationservice.v1.HelloStreamRequest
-	2, // 4: land.gno.dsocial.notificationservice.v1.NotificationService.RegisterDevice:output_type -> land.gno.dsocial.notificationservice.v1.RegisterDeviceResponse
-	4, // 5: land.gno.dsocial.notificationservice.v1.NotificationService.Hello:output_type -> land.gno.dsocial.notificationservice.v1.HelloResponse
-	6, // 6: land.gno.dsocial.notificationservice.v1.NotificationService.HelloStream:output_type -> land.gno.dsocial.notificationservice.v1.HelloStreamResponse
-	4, // [4:7] is the sub-list for method output_type
-	1, // [1:4] is the sub-list for method input_type
+	3, // 2: land.gno.dsocial.notificationservice.v1.NotificationService.UnregisterDevice:input_type -> land.gno.dsocial.notificationservice.v1.UnregisterDeviceRequest
+	5, // 3: land.gno.dsocial.notificationservice.v1.NotificationService.Hello:input_type -> land.gno.dsocial.notificationservice.v1.HelloRequest
+	7, // 4: land.gno.dsocial.notificationservice.v1.NotificationService.HelloStream:input_type -> land.gno.dsocial.notificationservice.v1.HelloStreamRequest
+	2, // 5: land.gno.dsocial.notificationservice.v1.NotificationService.RegisterDevice:output_type -> land.gno.dsocial.notificationservice.v1.RegisterDeviceResponse
+	4, // 6: land.gno.dsocial.notificationservice.v1.NotificationService.UnregisterDevice:output_type -> land.gno.dsocial.notificationservice.v1.UnregisterDeviceResponse
+	6, // 7: land.gno.dsocial.notificationservice.v1.NotificationService.Hello:output_type -> land.gno.dsocial.notificationservice.v1.HelloResponse
+	8, // 8: land.gno.dsocial.notificationservice.v1.NotificationService.HelloStream:output_type -> land.gno.dsocial.notificationservice.v1.HelloStreamResponse
+	5, // [5:9] is the sub-list for method output_type
+	1, // [1:5] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -500,7 +597,7 @@ func file_notificationservice_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_notificationservice_proto_rawDesc), len(file_notificationservice_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

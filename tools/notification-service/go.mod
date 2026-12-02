@@ -3,8 +3,6 @@ module github.com/gnoverse/dsocial/tools/notification-service
 go 1.24
 
 require (
-	buf.build/gen/go/gnolang/dsocial-indexer/connectrpc/go v1.17.0-20241114144551-3a1c1a1274a4.1
-	buf.build/gen/go/gnolang/dsocial-indexer/protocolbuffers/go v1.34.2-20241114144551-3a1c1a1274a4.2
 	connectrpc.com/connect v1.17.0
 	connectrpc.com/grpchealth v1.3.0
 	connectrpc.com/grpcreflect v1.2.0

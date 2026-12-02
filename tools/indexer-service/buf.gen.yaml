@@ -1,9 +1,9 @@
 version: v2
 plugins:
-  - remote: buf.build/protocolbuffers/go
+  - remote: buf.build/protocolbuffers/go:v1.36.6
     out: ./api/gen/go
     opt: module=github.com/gnoverse/dsocial/tools/indexer-service/api/gen/go
-  - remote: buf.build/connectrpc/go
+  - remote: buf.build/connectrpc/go:v1.17.0
     out: ./api/gen/go
     opt: module=github.com/gnoverse/dsocial/tools/indexer-service/api/gen/go
   - remote: buf.build/bufbuild/es:v2.6.2

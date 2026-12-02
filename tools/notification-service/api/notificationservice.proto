@@ -8,6 +8,9 @@ option objc_class_prefix = "RTG";
 // NotificationService is the service to manage Push Notifications in your app.
 service NotificationService {
   rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse);
+  // UnregisterDevice stops the notifications of the address to the device (e.g. on log out). An unknown address or
+  // token is not an error.
+  rpc UnregisterDevice(UnregisterDeviceRequest) returns (UnregisterDeviceResponse);
   // Hello is for debug purposes
   rpc Hello(HelloRequest) returns (HelloResponse);
   // HelloStream is for debug purposes
@@ -20,6 +23,13 @@ message RegisterDeviceRequest {
 }
 
 message RegisterDeviceResponse {}
+
+message UnregisterDeviceRequest {
+  string address = 1 [json_name = "address"];
+  string token = 2 [json_name = "token"];
+}
+
+message UnregisterDeviceResponse {}
 
 message HelloRequest {
   string name = 1 [json_name = "name"];

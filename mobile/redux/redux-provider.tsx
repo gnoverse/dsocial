@@ -5,7 +5,6 @@ import { accountSlice, profileSlice, replySlice, linkingSlice, feedbackSlice, sw
 import { feedbackReporter } from "./middleware/feedback-reporter";
 import { GnoNativeApi, useGnoNativeContext } from "@gnolang/gnonative";
 import { useSearch, UseSearchReturnType } from "@gno/hooks/use-search";
-import { useNotificationContext, UseNotificationReturnType } from "@gno/provider/notification-provider";
 import { useUserCache } from "@gno/hooks/use-user-cache";
 
 interface Props {
@@ -14,7 +13,7 @@ interface Props {
 
 
 export interface ThunkExtra {
-  extra: { gnonative: GnoNativeApi; search: UseSearchReturnType; push: UseNotificationReturnType, userCache: ReturnType<typeof useUserCache> };
+  extra: { gnonative: GnoNativeApi; search: UseSearchReturnType; userCache: ReturnType<typeof useUserCache> };
 }
 
 // Reset the slice on switchNetwork, since it has data from the previous chain.
@@ -35,7 +34,6 @@ const ReduxProvider: React.FC<Props> = ({ children }) => {
   // Exposing GnoNative API to reduxjs/toolkit
   const { gnonative } = useGnoNativeContext();
   const search = useSearch();
-  const push = useNotificationContext();
   const userCache = useUserCache();
   const [store, setStore] = useState<any>(null)
 
@@ -54,7 +52,6 @@ const ReduxProvider: React.FC<Props> = ({ children }) => {
             extraArgument: {
               gnonative,
               search,
-              push,
               userCache,
             },
           },

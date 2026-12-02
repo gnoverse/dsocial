@@ -8,7 +8,7 @@ import { enumDesc, fileDesc, messageDesc, serviceDesc, tsEnum } from "@bufbuild/
  * Describes the file notificationservice.proto.
  */
 export const file_notificationservice = /*@__PURE__*/
-  fileDesc("Chlub3RpZmljYXRpb25zZXJ2aWNlLnByb3RvEidsYW5kLmduby5kc29jaWFsLm5vdGlmaWNhdGlvbnNlcnZpY2UudjEiNwoVUmVnaXN0ZXJEZXZpY2VSZXF1ZXN0Eg8KB2FkZHJlc3MYASABKAkSDQoFdG9rZW4YAiABKAkiGAoWUmVnaXN0ZXJEZXZpY2VSZXNwb25zZSIcCgxIZWxsb1JlcXVlc3QSDAoEbmFtZRgBIAEoCSIhCg1IZWxsb1Jlc3BvbnNlEhAKCGdyZWV0aW5nGAEgASgJIiIKEkhlbGxvU3RyZWFtUmVxdWVzdBIMCgRuYW1lGAEgASgJIicKE0hlbGxvU3RyZWFtUmVzcG9uc2USEAoIZ3JlZXRpbmcYASABKAkiTQoKRXJyRGV0YWlscxI/CgVjb2RlcxgBIAMoDjIwLmxhbmQuZ25vLmRzb2NpYWwubm90aWZpY2F0aW9uc2VydmljZS52MS5FcnJDb2RlKuwBCgdFcnJDb2RlEg0KCVVuZGVmaW5lZBAAEggKBFRPRE8QARIVChFFcnJOb3RJbXBsZW1lbnRlZBACEg8KC0VyckludGVybmFsEAMSEwoPRXJySW52YWxpZElucHV0EGQSEwoPRXJyTWlzc2luZ0lucHV0EGUSFAoQRXJyU2VyaWFsaXphdGlvbhBmEhYKEkVyckRlc2VyaWFsaXphdGlvbhBnEhIKDkVyckluaXRTZXJ2aWNlEGgSFAoQRXJyUnVuR1JQQ1NlcnZlchBpEgoKBUVyckRCEMgBEhIKDUVyckRCTm90Rm91bmQQyQEyrgMKE05vdGlmaWNhdGlvblNlcnZpY2USkQEKDlJlZ2lzdGVyRGV2aWNlEj4ubGFuZC5nbm8uZHNvY2lhbC5ub3RpZmljYXRpb25zZXJ2aWNlLnYxLlJlZ2lzdGVyRGV2aWNlUmVxdWVzdBo/LmxhbmQuZ25vLmRzb2NpYWwubm90aWZpY2F0aW9uc2VydmljZS52MS5SZWdpc3RlckRldmljZVJlc3BvbnNlEnYKBUhlbGxvEjUubGFuZC5nbm8uZHNvY2lhbC5ub3RpZmljYXRpb25zZXJ2aWNlLnYxLkhlbGxvUmVxdWVzdBo2LmxhbmQuZ25vLmRzb2NpYWwubm90aWZpY2F0aW9uc2VydmljZS52MS5IZWxsb1Jlc3BvbnNlEooBCgtIZWxsb1N0cmVhbRI7LmxhbmQuZ25vLmRzb2NpYWwubm90aWZpY2F0aW9uc2VydmljZS52MS5IZWxsb1N0cmVhbVJlcXVlc3QaPC5sYW5kLmduby5kc29jaWFsLm5vdGlmaWNhdGlvbnNlcnZpY2UudjEuSGVsbG9TdHJlYW1SZXNwb25zZTABQklaQWdpdGh1Yi5jb20vZ25vdmVyc2UvZHNvY2lhbC90b29scy9ub3RpZmljYXRpb24tc2VydmljZS9hcGkvZ2VuL2dvogIDUlRHYgZwcm90bzM");
+  fileDesc("Chlub3RpZmljYXRpb25zZXJ2aWNlLnByb3RvEidsYW5kLmduby5kc29jaWFsLm5vdGlmaWNhdGlvbnNlcnZpY2UudjEiNwoVUmVnaXN0ZXJEZXZpY2VSZXF1ZXN0Eg8KB2FkZHJlc3MYASABKAkSDQoFdG9rZW4YAiABKAkiGAoWUmVnaXN0ZXJEZXZpY2VSZXNwb25zZSI5ChdVbnJlZ2lzdGVyRGV2aWNlUmVxdWVzdBIPCgdhZGRyZXNzGAEgASgJEg0KBXRva2VuGAIgASgJIhoKGFVucmVnaXN0ZXJEZXZpY2VSZXNwb25zZSIcCgxIZWxsb1JlcXVlc3QSDAoEbmFtZRgBIAEoCSIhCg1IZWxsb1Jlc3BvbnNlEhAKCGdyZWV0aW5nGAEgASgJIiIKEkhlbGxvU3RyZWFtUmVxdWVzdBIMCgRuYW1lGAEgASgJIicKE0hlbGxvU3RyZWFtUmVzcG9uc2USEAoIZ3JlZXRpbmcYASABKAkiTQoKRXJyRGV0YWlscxI/CgVjb2RlcxgBIAMoDjIwLmxhbmQuZ25vLmRzb2NpYWwubm90aWZpY2F0aW9uc2VydmljZS52MS5FcnJDb2RlKuwBCgdFcnJDb2RlEg0KCVVuZGVmaW5lZBAAEggKBFRPRE8QARIVChFFcnJOb3RJbXBsZW1lbnRlZBACEg8KC0VyckludGVybmFsEAMSEwoPRXJySW52YWxpZElucHV0EGQSEwoPRXJyTWlzc2luZ0lucHV0EGUSFAoQRXJyU2VyaWFsaXphdGlvbhBmEhYKEkVyckRlc2VyaWFsaXphdGlvbhBnEhIKDkVyckluaXRTZXJ2aWNlEGgSFAoQRXJyUnVuR1JQQ1NlcnZlchBpEgoKBUVyckRCEMgBEhIKDUVyckRCTm90Rm91bmQQyQEyyAQKE05vdGlmaWNhdGlvblNlcnZpY2USkQEKDlJlZ2lzdGVyRGV2aWNlEj4ubGFuZC5nbm8uZHNvY2lhbC5ub3RpZmljYXRpb25zZXJ2aWNlLnYxLlJlZ2lzdGVyRGV2aWNlUmVxdWVzdBo/LmxhbmQuZ25vLmRzb2NpYWwubm90aWZpY2F0aW9uc2VydmljZS52MS5SZWdpc3RlckRldmljZVJlc3BvbnNlEpcBChBVbnJlZ2lzdGVyRGV2aWNlEkAubGFuZC5nbm8uZHNvY2lhbC5ub3RpZmljYXRpb25zZXJ2aWNlLnYxLlVucmVnaXN0ZXJEZXZpY2VSZXF1ZXN0GkEubGFuZC5nbm8uZHNvY2lhbC5ub3RpZmljYXRpb25zZXJ2aWNlLnYxLlVucmVnaXN0ZXJEZXZpY2VSZXNwb25zZRJ2CgVIZWxsbxI1LmxhbmQuZ25vLmRzb2NpYWwubm90aWZpY2F0aW9uc2VydmljZS52MS5IZWxsb1JlcXVlc3QaNi5sYW5kLmduby5kc29jaWFsLm5vdGlmaWNhdGlvbnNlcnZpY2UudjEuSGVsbG9SZXNwb25zZRKKAQoLSGVsbG9TdHJlYW0SOy5sYW5kLmduby5kc29jaWFsLm5vdGlmaWNhdGlvbnNlcnZpY2UudjEuSGVsbG9TdHJlYW1SZXF1ZXN0GjwubGFuZC5nbm8uZHNvY2lhbC5ub3RpZmljYXRpb25zZXJ2aWNlLnYxLkhlbGxvU3RyZWFtUmVzcG9uc2UwAUJJWkFnaXRodWIuY29tL2dub3ZlcnNlL2Rzb2NpYWwvdG9vbHMvbm90aWZpY2F0aW9uLXNlcnZpY2UvYXBpL2dlbi9nb6ICA1JUR2IGcHJvdG8z");
 
 /**
  * Describes the message land.gno.dsocial.notificationservice.v1.RegisterDeviceRequest.
@@ -25,39 +25,53 @@ export const RegisterDeviceResponseSchema = /*@__PURE__*/
   messageDesc(file_notificationservice, 1);
 
 /**
+ * Describes the message land.gno.dsocial.notificationservice.v1.UnregisterDeviceRequest.
+ * Use `create(UnregisterDeviceRequestSchema)` to create a new message.
+ */
+export const UnregisterDeviceRequestSchema = /*@__PURE__*/
+  messageDesc(file_notificationservice, 2);
+
+/**
+ * Describes the message land.gno.dsocial.notificationservice.v1.UnregisterDeviceResponse.
+ * Use `create(UnregisterDeviceResponseSchema)` to create a new message.
+ */
+export const UnregisterDeviceResponseSchema = /*@__PURE__*/
+  messageDesc(file_notificationservice, 3);
+
+/**
  * Describes the message land.gno.dsocial.notificationservice.v1.HelloRequest.
  * Use `create(HelloRequestSchema)` to create a new message.
  */
 export const HelloRequestSchema = /*@__PURE__*/
-  messageDesc(file_notificationservice, 2);
+  messageDesc(file_notificationservice, 4);
 
 /**
  * Describes the message land.gno.dsocial.notificationservice.v1.HelloResponse.
  * Use `create(HelloResponseSchema)` to create a new message.
  */
 export const HelloResponseSchema = /*@__PURE__*/
-  messageDesc(file_notificationservice, 3);
+  messageDesc(file_notificationservice, 5);
 
 /**
  * Describes the message land.gno.dsocial.notificationservice.v1.HelloStreamRequest.
  * Use `create(HelloStreamRequestSchema)` to create a new message.
  */
 export const HelloStreamRequestSchema = /*@__PURE__*/
-  messageDesc(file_notificationservice, 4);
+  messageDesc(file_notificationservice, 6);
 
 /**
  * Describes the message land.gno.dsocial.notificationservice.v1.HelloStreamResponse.
  * Use `create(HelloStreamResponseSchema)` to create a new message.
  */
 export const HelloStreamResponseSchema = /*@__PURE__*/
-  messageDesc(file_notificationservice, 5);
+  messageDesc(file_notificationservice, 7);
 
 /**
  * Describes the message land.gno.dsocial.notificationservice.v1.ErrDetails.
  * Use `create(ErrDetailsSchema)` to create a new message.
  */
 export const ErrDetailsSchema = /*@__PURE__*/
-  messageDesc(file_notificationservice, 6);
+  messageDesc(file_notificationservice, 8);
 
 /**
  * Describes the enum land.gno.dsocial.notificationservice.v1.ErrCode.

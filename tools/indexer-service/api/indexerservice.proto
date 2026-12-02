@@ -41,6 +41,8 @@ message StreamPostReplyResponse {
   string postID = 4 [json_name = "postID"];
   string message = 5 [json_name = "message"];
   string newPostID = 6 [json_name = "newPostID"];
+  // The author of the post which is replied to, who should be notified. Empty if unknown, then use userPostAddr.
+  string recipientAddr = 7 [json_name = "recipientAddr"];
 }
 
 message HelloRequest {

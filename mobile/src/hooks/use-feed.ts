@@ -1,9 +1,9 @@
 import { ParentPost, Post, User } from "@gno/types";
+import { getActiveNetwork } from "@gno/utils/network-store";
 import { ErrCode, errDetailOf, useGnoNativeContext } from "@gnolang/gnonative";
 import { useUserCache } from "./use-user-cache";
 import useGnoJsonParser from "./use-gno-json-parser";
 import { useIndexerContext } from "@gno/provider/indexer-provider";
-import { Alert } from "react-native";
 import { isReply } from "@gno/utils/post-utils";
 
 interface ThreadPosts {
@@ -26,7 +26,7 @@ export const useFeed = () => {
   async function fetchThreadPosts(address: string, startIndex: number, endIndex: number): Promise<ThreadPosts> {
     let result;
     try {
-      result = await gnonative.qEval("gno.land/r/berty/social", `GetThreadPosts("${address}",0, 0, ${startIndex}, ${endIndex})`);
+      result = await gnonative.qEval(getActiveNetwork().realm, `GetThreadPosts("${address}",0, 0, ${startIndex}, ${endIndex})`);
     } catch (error) {
       if (isNoUserPosts(error)) return { data: [], n_posts: 0 };
       throw error;
@@ -37,7 +37,7 @@ export const useFeed = () => {
   // Get the posts with the hashtag (without the '#'). Set startIndex and endIndex to 0 to just get n_posts.
   async function fetchHashtagPosts(hashtag: string, startIndex: number, endIndex: number): Promise<ThreadPosts> {
     // JSON.stringify quotes the hashtag as a string literal which is also valid in Gno.
-    const result = await gnonative.qEval("gno.land/r/berty/social", `GetHashtagPosts(${JSON.stringify(hashtag)}, ${startIndex}, ${endIndex})`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetHashtagPosts(${JSON.stringify(hashtag)}, ${startIndex}, ${endIndex})`);
     return await enrichData(result);
   }
 
@@ -45,21 +45,16 @@ export const useFeed = () => {
   // reply are not its creator and id.
   async function fetchThread(post: Post): Promise<ThreadPosts> {
     const replyId = isReply(post) ? Number(post.id) : 0;
-    const result = await gnonative.qEval("gno.land/r/berty/social", `GetThreadPosts("${post.user_posts_addr}",${post.thread_id},${replyId}, 0, 100)`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetThreadPosts("${post.user_posts_addr}",${post.thread_id},${replyId}, 0, 100)`);
     const json = await enrichData(result);
 
     return json;
   }
 
   async function fetchFeed(address: string, startIndex: number, endIndex: number): Promise<ThreadPosts> {
-    try {
-      const [nHomePosts, addrAndIDs] = await indexer.getHomePosts(address, BigInt(startIndex), BigInt(endIndex));
-      const result = await gnonative.qEval("gno.land/r/berty/social", `GetJsonTopPostsByID(${addrAndIDs})`);
-      return await enrichData(result, nHomePosts);
-    } catch (error) {
-      Alert.alert("Error while fetching posts", " " + error);
-      throw error;
-    }
+    const [nHomePosts, addrAndIDs] = await indexer.getHomePosts(address, BigInt(startIndex), BigInt(endIndex));
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonTopPostsByID(${addrAndIDs})`);
+    return await enrichData(result, nHomePosts);
   }
 
   async function enrichData(result: string, nHomePosts?: number) {
@@ -117,7 +112,7 @@ export const useFeed = () => {
 
   async function fetchParentPost(postId: number, address: string) {
     const payload = `[]UserAndPostID{{\"${address}\", ${postId}},}`
-    const result = await gnonative.qEval("gno.land/r/berty/social", `GetJsonTopPostsByID(${payload})`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonTopPostsByID(${payload})`);
     const jsonResult = parser.toJson(result);
     return jsonResult[0];
   }
@@ -128,5 +123,12 @@ export const useFeed = () => {
     return nHomePosts;
   }
 
-  return { fetchFeed, fetchCount, fetchThread, fetchThreadPosts, fetchHashtagPosts };
+  // Get the top-level post postId of the user posts of address (e.g. a thread, to open it).
+  async function fetchPost(address: string, postId: number): Promise<Post> {
+    const json = await fetchParentPost(postId, address);
+    if (!json) throw new Error(`No post ${postId} of ${address}`);
+    return convertToPost(json, await cache.getUser(json.creator));
+  }
+
+  return { fetchFeed, fetchCount, fetchThread, fetchThreadPosts, fetchHashtagPosts, fetchPost };
 };

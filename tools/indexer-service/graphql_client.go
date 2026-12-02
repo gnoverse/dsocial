@@ -6,206 +6,219 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strconv"
-	"strings"
+	"sort"
 	"time"
 
 	"github.com/Khan/genqlient/graphql"
-	api_gen "github.com/gnoverse/dsocial/tools/indexer-service/api/gen/go"
 	"github.com/gorilla/websocket"
 	"go.uber.org/zap"
 )
 
-var gUserPostsByAddress = make(map[string]*UserPosts) // user's address -> *UserPosts
+// The index is built from the social realm's transactions which the tx-indexer serves: the past
+// ones, then the new ones from a subscription. When anything goes wrong (the connection drops, the
+// tx-indexer restarts, the chain is reset), the index is built again from scratch.
 
-type UserAndPostID struct {
-	UserPostAddr string
-	PostID       uint64
+const (
+	minRetryDelay = time.Second
+	maxRetryDelay = 30 * time.Second
+	// How often to check that the tx-indexer is still there and on the same chain.
+	watchdogPeriod = time.Minute
+	// A connection which doesn't answer a ping for this long is dead.
+	wsPongTimeout = 90 * time.Second
+	wsPingPeriod  = 30 * time.Second
+)
+
+var (
+	errChainReset         = errors.New("the tx-indexer went back to a lower block height: the chain was reset")
+	errSubscriptionClosed = errors.New("the subscription was closed")
+)
+
+// txPosition orders the transactions.
+type txPosition struct {
+	height int
+	index  int
 }
 
-type UserPosts struct {
-	homePosts []*UserAndPostID  // Includes this user's threads posts plus posts of users being followed.
-	followers map[string]uint64 // address -> startedPostsCtr of the follower
+func (p txPosition) after(o txPosition) bool {
+	return p.height > o.height || (p.height == o.height && p.index > o.index)
 }
 
-func newUserPosts() *UserPosts {
-	return &UserPosts{
-		homePosts: []*UserAndPostID{},
-		followers: make(map[string]uint64),
-	}
-}
-
-func getOrCreateUserPosts(userAddr string) *UserPosts {
-	userPosts, ok := gUserPostsByAddress[userAddr]
-	if ok {
-		return userPosts
-	}
-
-	userPosts = newUserPosts()
-	gUserPostsByAddress[userAddr] = userPosts
-	return userPosts
-}
-
-func getPostIDStr(response string) (string, error) {
-	response = strings.TrimSpace(response)
-	const postIDSuffix = " gno.land/r/berty/social.PostID)"
-
-	if !strings.HasSuffix(response, postIDSuffix) {
-		return "", errors.New("Expected PostID suffix: " + response)
-	}
-
-	return response[1 : len(response)-len(postIDSuffix)], nil
-}
-
-func getPostID(response string) (uint64, error) {
-	postIDStr, err := getPostIDStr(response)
-	if err != nil {
-		return 0, err
-	}
-
-	postID, err := strconv.ParseUint(postIDStr, 10, 64)
-	if err != nil {
-		return 0, err
-	}
-
-	return postID, nil
-}
-
-func (s *indexerService) processCallInfo(messages []CallInfoMessagesTransactionMessage, response CallInfoResponseTransactionResponse, streaming bool) {
-	for _, m := range messages {
-		msgCall, ok := m.Value.(*CallInfoMessagesTransactionMessageValueMsgCall)
-		if !ok {
-			continue
+// run keeps the index up to date until the service is closed.
+func (s *indexerService) run() {
+	delay := minRetryDelay
+	for {
+		started := time.Now()
+		err := s.sync(s.ctx)
+		if s.ctx.Err() != nil {
+			return
 		}
-
-		switch msgCall.Func {
-		case "Follow":
-			followedUserPosts := getOrCreateUserPosts(msgCall.Args[0])
-			startedPostsCtr, err := getPostID(response.Data)
-			if err != nil {
-				fmt.Printf("Error getting PostID: %s\n", err.Error())
-				continue
-			}
-			if startedPostsCtr == 0 {
-				// Not a new following.
-				continue
-			}
-
-			followedUserPosts.followers[msgCall.Caller] = startedPostsCtr
-		case "PostMessage", "RepostThread":
-			userPosts := getOrCreateUserPosts(msgCall.Caller)
-			postID, err := getPostID(response.Data)
-			if err != nil {
-				s.logger.Error("Error getting PostID", zap.Error(err))
-				continue
-			}
-			userAndPostID := &UserAndPostID{
-				UserPostAddr: msgCall.Caller,
-				PostID:       postID,
-			}
-			userPosts.homePosts = append(userPosts.homePosts, userAndPostID)
-
-			for followerAddr, startedPostsCtr := range userPosts.followers {
-				if postID > startedPostsCtr {
-					followerUserPosts := getOrCreateUserPosts(followerAddr)
-					followerUserPosts.homePosts = append(followerUserPosts.homePosts, userAndPostID)
-				}
-			}
-		case "PostReply":
-			// we want to filter out the PostReply to only handle new PostReply calls
-			if !streaming {
-				continue
-			}
-
-			go func(msgCall *CallInfoMessagesTransactionMessageValueMsgCall, response CallInfoResponseTransactionResponse) {
-				if len(msgCall.Args) < 4 {
-					s.logger.Error("Not enought argument in the PostReply transaction")
-					return
-				}
-
-				newPostID, err := getPostIDStr(response.Data)
-				if err != nil {
-					s.logger.Error("Error getting newPostID", zap.Error(err))
-					return
-				}
-
-				reply := &api_gen.StreamPostReplyResponse{
-					UserReplyAddr: msgCall.Caller,
-					UserPostAddr:  msgCall.Args[0],
-					ThreadID:      msgCall.Args[1],
-					PostID:        msgCall.Args[2],
-					Message:       msgCall.Args[3],
-					NewPostID:     newPostID,
-				}
-
-				// set a timeout for sending into channel
-				ctx, cancel := context.WithTimeout(s.ctx, 2*time.Second)
-				defer cancel()
-
-				select {
-				case s.cPostReply <- reply:
-				case <-ctx.Done():
-					s.logger.Error("Timeout sending into channel", zap.String("UserPostAddr", msgCall.Args[0]))
-				}
-			}(msgCall, response)
+		if errors.Is(err, errChainReset) {
+			s.lastSeen = txPosition{}
 		}
-	}
-}
-
-func (s *indexerService) createGraphQLClient() error {
-	s.graphQLClient = graphql.NewClient(s.remoteAddr, http.DefaultClient)
-	resp, err := getTransactions(s.ctx, s.graphQLClient)
-	if err != nil {
-		return err
-	}
-	for _, t := range resp.GetTransactions {
-		s.processCallInfo(t.Messages, t.Response, false)
-	}
-
-	clientAddr, err := websocketURL(s.remoteAddr)
-	if err != nil {
-		return err
-	}
-	wsClient := graphql.NewClientUsingWebSocket(
-		clientAddr,
-		&MyDialer{Dialer: websocket.DefaultDialer},
-		nil,
-	)
-
-	errChan, err := wsClient.StartWebSocket(s.ctx)
-	if err != nil {
-		return err
-	}
-
-	dataChan, subscriptionID, err := subscribeTransactions(s.ctx, wsClient)
-	if err != nil {
-		return err
-	}
-
-	defer wsClient.CloseWebSocket()
-	for loop := true; loop; {
+		if time.Since(started) > maxRetryDelay {
+			// It worked for a while: retry quickly.
+			delay = minRetryDelay
+		}
+		s.logger.Error("indexing stopped, starting again", zap.Error(err), zap.Duration("in", delay))
 		select {
-		case msg, more := <-dataChan:
-			if !more {
-				loop = false
-				break
+		case <-time.After(delay):
+		case <-s.ctx.Done():
+			return
+		}
+		delay = min(delay*2, maxRetryDelay)
+	}
+}
+
+// sync builds a new index from the past transactions, then updates it with the new ones until an
+// error happens.
+func (s *indexerService) sync(ctx context.Context) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	wsURL, err := websocketURL(s.remoteAddr)
+	if err != nil {
+		return err
+	}
+	wsClient := graphql.NewClientUsingWebSocket(wsURL, &MyDialer{Dialer: websocket.DefaultDialer}, nil)
+	errChan, err := wsClient.StartWebSocket(ctx)
+	if err != nil {
+		return fmt.Errorf("websocket: %w", err)
+	}
+
+	// Subscribe before reading the past transactions, so that none is missed in between. Those
+	// received twice are skipped thanks to their position.
+	dataChan, _, err := subscribeTransactions(ctx, wsClient, s.realm)
+	if err != nil {
+		closeWebSocket(wsClient, errChan, nil)
+		return fmt.Errorf("subscribe: %w", err)
+	}
+	defer closeWebSocket(wsClient, errChan, dataChan)
+
+	type pastResult struct {
+		resp *getTransactionsResponse
+		err  error
+	}
+	pastChan := make(chan pastResult, 1)
+	go func() {
+		resp, err := getTransactions(ctx, s.graphQLClient, s.realm)
+		pastChan <- pastResult{resp, err}
+	}()
+
+	var (
+		ix         *index
+		last       txPosition
+		pending    []subscribeTransactionsGetTransactionsTransaction
+		lastHeight int
+	)
+	watchdog := time.NewTicker(watchdogPeriod)
+	defer watchdog.Stop()
+
+	applyNew := func(tx subscribeTransactionsGetTransactionsTransaction) {
+		pos := txPosition{tx.Block_height, tx.Index}
+		if !pos.after(last) {
+			return // Already in the past transactions.
+		}
+		last = pos
+		s.lastSeen = pos
+		s.applyTx(ix, tx.Messages, tx.Response, true)
+	}
+
+	for {
+		select {
+		case past := <-pastChan:
+			if past.err != nil {
+				return fmt.Errorf("getTransactions: %w", past.err)
 			}
-			if msg.Data != nil {
-				s.processCallInfo(msg.Data.GetTransactions.Messages, msg.Data.GetTransactions.Response, true)
+			txs := past.resp.GetTransactions
+			sort.SliceStable(txs, func(i, j int) bool {
+				return txPosition{txs[j].Block_height, txs[j].Index}.after(txPosition{txs[i].Block_height, txs[i].Index})
+			})
+
+			// Replies which came while we were reconnecting are new to the subscribers.
+			previouslySeen := s.lastSeen
+			ix = newIndex(s.realm)
+			for _, tx := range txs {
+				pos := txPosition{tx.Block_height, tx.Index}
+				isNew := previouslySeen != (txPosition{}) && pos.after(previouslySeen)
+				s.applyTx(ix, tx.Messages, tx.Response, isNew)
+				last = pos
+			}
+			s.lastSeen = last
+			for _, tx := range pending {
+				applyNew(tx)
+			}
+			pending = nil
+			s.index.Store(ix)
+			s.logger.Info("indexed the past transactions", zap.Int("count", len(txs)), zap.Int("height", last.height))
+
+		case msg, ok := <-dataChan:
+			if !ok {
+				return errSubscriptionClosed
 			}
 			if msg.Errors != nil {
-				fmt.Println("error:", msg.Errors)
-				loop = false
+				return fmt.Errorf("subscription: %w", msg.Errors)
 			}
-		case err = <-errChan:
-			return err
-		case <-s.ctx.Done():
-			wsClient.Unsubscribe(subscriptionID)
-			loop = false
+			if msg.Data == nil {
+				continue
+			}
+			if ix == nil {
+				pending = append(pending, msg.Data.GetTransactions)
+				continue
+			}
+			applyNew(msg.Data.GetTransactions)
+
+		case err := <-errChan:
+			return fmt.Errorf("websocket: %w", err)
+
+		case <-watchdog.C:
+			resp, err := latestBlockHeight(ctx, s.graphQLClient)
+			if err != nil {
+				return fmt.Errorf("latestBlockHeight: %w", err)
+			}
+			if resp.LatestBlockHeight < lastHeight {
+				return errChainReset
+			}
+			lastHeight = resp.LatestBlockHeight
+
+		case <-ctx.Done():
+			return ctx.Err()
 		}
 	}
+}
 
-	return nil
+func (s *indexerService) applyTx(ix *index, messages []CallInfoMessagesTransactionMessage, response CallInfoResponseTransactionResponse, isNew bool) {
+	for _, m := range messages {
+		msgCall, ok := m.Value.(*CallInfoMessagesTransactionMessageValueMsgCall)
+		// The tx-indexer's pkg_path filter also lets other transactions through (e.g. those with a
+		// message type it can't decode): check it here.
+		if !ok || msgCall.Pkg_path != s.realm {
+			continue
+		}
+		reply, err := ix.apply(call{Func: msgCall.Func, Caller: msgCall.Caller, Args: msgCall.Args, Data: response.Data})
+		if err != nil {
+			s.logger.Error("cannot index the call", zap.String("func", msgCall.Func), zap.Error(err))
+			continue
+		}
+		if reply != nil && isNew {
+			s.replies.publish(reply)
+		}
+	}
+}
+
+// closeWebSocket closes the connection. The client's goroutines send to unbuffered channels (errors
+// and data) and would block forever if nobody read them: drain them for a while.
+func closeWebSocket(wsClient graphql.WebSocketClient, errChan chan error, dataChan chan subscribeTransactionsWsResponse) {
+	go func() {
+		for {
+			select {
+			case <-errChan:
+			case <-dataChan:
+			case <-time.After(wsPongTimeout):
+				return
+			}
+		}
+	}()
+	go wsClient.CloseWebSocket()
 }
 
 func websocketURL(addr string) (string, error) {
@@ -218,8 +231,10 @@ func websocketURL(addr string) (string, error) {
 	switch url.Scheme {
 	case "https", "wss":
 		wsScheme = "wss"
-	default:
+	case "http", "ws":
 		wsScheme = "ws"
+	default:
+		return "", fmt.Errorf("the tx-indexer address must be an http(s) URL: %q", addr)
 	}
 
 	return fmt.Sprintf("%s://%s%s", wsScheme, url.Host, url.Path), nil
@@ -229,7 +244,28 @@ type MyDialer struct {
 	*websocket.Dialer
 }
 
+// DialContext opens the connection and keeps it alive with pings: a connection which doesn't
+// answer is closed, which makes the client report an error.
 func (md *MyDialer) DialContext(ctx context.Context, urlStr string, requestHeader http.Header) (graphql.WSConn, error) {
 	conn, _, err := md.Dialer.DialContext(ctx, urlStr, requestHeader)
-	return graphql.WSConn(conn), err
+	if err != nil {
+		return nil, err
+	}
+
+	conn.SetReadDeadline(time.Now().Add(wsPongTimeout))
+	conn.SetPongHandler(func(string) error {
+		return conn.SetReadDeadline(time.Now().Add(wsPongTimeout))
+	})
+	go func() {
+		ticker := time.NewTicker(wsPingPeriod)
+		defer ticker.Stop()
+		for range ticker.C {
+			// WriteControl may be called concurrently with the other methods.
+			if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(wsPingPeriod)); err != nil {
+				return // Closed.
+			}
+		}
+	}()
+
+	return conn, nil
 }

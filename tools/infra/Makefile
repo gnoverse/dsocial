@@ -22,7 +22,7 @@ logs:
 
 ### Services ###
 
-build: gno.build faucet.build tx-indexer.build indexer.build
+build: gno.build faucet.build tx-indexer.build indexer.build notification.build
 .PHONY: build
 
 gno:
@@ -54,8 +54,9 @@ tx-indexer.pull: tx-indexer
 	cd tx-indexer; git pull
 .PHONY: tx-indexer.pull
 
+# The tx-indexer with dSocial's entrypoint, see tx-indexer-dsocial/Dockerfile.
 tx-indexer.build: tx-indexer.pull
-	cd tx-indexer; docker build -t gno.tx-indexer .
+	docker build --build-context tx-indexer=./tx-indexer -t gno.tx-indexer-dsocial ./tx-indexer-dsocial
 .PHONY: tx-indexer.build
 
 indexer:
@@ -66,8 +67,12 @@ indexer.pull: indexer
 .PHONY: indexer.pull
 
 indexer.build: indexer.pull
-	cd indexer/tools/indexer-connect; docker build -t gno.indexer .
+	cd indexer/tools/indexer-service; docker build -t gno.indexer .
 .PHONY: indexer.build
+
+notification.build: indexer.pull
+	cd indexer/tools/notification-service; docker build -t gno.notification .
+.PHONY: notification.build
 
 gno-curl.build:
 	docker build -t gno-curl .

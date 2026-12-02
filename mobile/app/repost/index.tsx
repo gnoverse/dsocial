@@ -1,16 +1,24 @@
-import Button from "@gno/components/button";
-import { PostRow } from "@gno/components/feed/post-row";
-import Layout from "@gno/components/layout";
-import TextInput from "@gno/components/textinput";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { repostTxAndRedirectToSign, selectAccount, selectPostToReply, useAppSelector } from "@gno/redux";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
-import { useRouter } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
+import { SheetHeader } from "@gno/components/ui/sheet-header";
+import { RichTextInput } from "@gno/components/ui/rich-text-input";
+import { QuotedPost } from "@gno/components/feed/post-card";
+import { SigningNote } from "@gno/components/feed/signing-note";
+import { useActiveNetwork } from "@gno/utils/network-store";
+import { theme } from "@gno/styles/theme";
 
 export default function Page() {
   const post = useAppSelector(selectPostToReply);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
+  const keyboardVisible = keyboardHeight > 0;
+  const network = useActiveNetwork();
 
   const [replyContent, setReplyContent] = useState("");
   // True while waiting for the indexer.
@@ -33,33 +41,65 @@ export default function Page() {
   };
 
   return (
-    <Layout.Container>
-      <Layout.Header title="Repost" />
-      <View style={{ flex: 1, flexDirection: "row", alignItems: "center", padding: 16 }}>
-        <View style={{ flex: 4 }} />
-        <Button.TouchableOpacity
-          loading={repostTx.pending || indexing}
-          disabled={repostTx.pending || indexing}
-          style={{ flex: 1 }}
-          variant="primary"
-          title="Repost"
-          onPress={onPressRepost}
-        ></Button.TouchableOpacity>
-      </View>
-      <Layout.Body>
-        <TextInput
-          placeholder="Add a comment"
-          onChangeText={setReplyContent}
-          value={replyContent}
-          autoCapitalize={"none"}
-          textAlign="left"
-          multiline
-          numberOfLines={3}
-          style={{ height: 80 }}
-        />
-
-        <PostRow post={post} showFooter={false} />
-      </Layout.Body>
-    </Layout.Container>
+    <View style={styles.screen}>
+      <SheetHeader
+        title="Repost"
+        onCancel={() => router.back()}
+        actionLabel="Repost"
+        onAction={onPressRepost}
+        actionLoading={repostTx.pending || indexing}
+        actionDisabled={!post}
+      />
+      {/* On iOS the sheet sits at the bottom of the screen, so the keyboard covers exactly its own height. */}
+      <KeyboardAvoidingView
+        style={[styles.screen, Platform.OS === "ios" && { paddingBottom: keyboardHeight }]}
+        behavior="height"
+        enabled={Platform.OS === "android"}
+      >
+        <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <RichTextInput
+            value={replyContent}
+            onChangeText={setReplyContent}
+            placeholder="Add a comment"
+            placeholderTextColor={theme.colors.textMuted}
+            multiline
+            autoCapitalize="none"
+            autoFocus
+            accessibilityLabel="Comment"
+            style={styles.input}
+          />
+          {post ? <QuotedPost post={post} /> : null}
+        </ScrollView>
+        <View style={[styles.footer, { paddingBottom: keyboardVisible ? 12 : insets.bottom + 12 }]}>
+          <SigningNote networkLabel={network.label} />
+        </View>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.white,
+  },
+  content: {
+    padding: 16,
+    gap: 16,
+  },
+  input: {
+    minHeight: 96,
+    fontFamily: theme.fonts.regular,
+    fontSize: 18,
+    lineHeight: 26,
+    color: theme.colors.text,
+    textAlignVertical: "top",
+    padding: 0,
+  },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth * 2,
+    borderTopColor: theme.colors.line,
+  },
+});

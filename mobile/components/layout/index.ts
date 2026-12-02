@@ -1,8 +1,6 @@
 import Container from "./container";
-import Header from "./header";
-import Body, { BodyAlignedBotton } from "./body";
-import { Footer } from "./footer";
+import Body from "./body";
 
-const Layout = { Container, Header, Body, BodyAlignedBotton, Footer };
+const Layout = { Container, Body };
 
 export default Layout;

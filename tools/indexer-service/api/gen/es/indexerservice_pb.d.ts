@@ -123,6 +123,13 @@ export declare type StreamPostReplyResponse = Message<"land.gno.dsocial.indexers
    * @generated from field: string newPostID = 6;
    */
   newPostID: string;
+
+  /**
+   * The author of the post which is replied to, who should be notified. Empty if unknown, then use userPostAddr.
+   *
+   * @generated from field: string recipientAddr = 7;
+   */
+  recipientAddr: string;
 };
 
 /**

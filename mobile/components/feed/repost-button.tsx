@@ -1,16 +1,18 @@
-import { StyleProp, TextStyle, TouchableOpacity } from "react-native";
-import { colors } from "@gno/styles/colors";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import Text from "../text";
+import { Pressable, StyleProp, ViewStyle } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Post } from "@gno/types";
+import { theme } from "@gno/styles/theme";
+import { selectIsGuest, useAppSelector } from "@gno/redux";
 
 interface Props {
-  style?: StyleProp<TextStyle> | undefined;
+  style?: StyleProp<ViewStyle>;
   onPressRepost: (post: Post) => void;
   post: Post;
 }
 
 function RepostButton({ style, onPressRepost, post }: Props) {
+  const guest = useAppSelector(selectIsGuest);
+
   const onPress = () => {
     if (post.repost_parent) {
       onPressRepost(post.repost_parent);
@@ -19,11 +21,18 @@ function RepostButton({ style, onPressRepost, post }: Props) {
     }
   };
 
+  if (guest) return null;
+
   return (
-    <TouchableOpacity onPress={onPress} style={[style, { flexDirection: "row", paddingHorizontal: 12, alignItems: "center" }]}>
-      <MaterialCommunityIcons name="arrow-u-left-top" size={16} color={colors.text.secondary} />
-      <Text.Caption1 style={{ color: colors.text.secondary }}>Repost</Text.Caption1>
-    </TouchableOpacity>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Repost"
+      hitSlop={10}
+      style={[{ minHeight: 32, justifyContent: "center" }, style]}
+    >
+      <Ionicons name="repeat" size={20} color={theme.colors.textMuted} />
+    </Pressable>
   );
 }
 

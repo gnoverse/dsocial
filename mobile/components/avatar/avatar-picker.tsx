@@ -1,17 +1,19 @@
-import React, { useState } from 'react';
-import { TouchableOpacity } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import { selectAvatar, useAppSelector } from "@gno/redux";
-import Avatar from './avatar';
+import React from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { selectAccount, useAppSelector } from "@gno/redux";
+import { UserAvatar } from "@gno/components/ui/user-avatar";
+import { theme } from "@gno/styles/theme";
 
 interface Props {
   onChanged: (imagePath: string, mimeType?: string) => void;
+  size?: number;
 }
 
-const AvatarPicker: React.FC<Props> = ({onChanged}) => {
-  const [base64Image, setBase64Image] = useState<string | null>(null);
-
-  const avatarBase64 = useAppSelector(selectAvatar);
+// The signed-in user's avatar with a camera badge; tapping it picks a new image.
+const AvatarPicker: React.FC<Props> = ({ onChanged, size = 68 }) => {
+  const account = useAppSelector(selectAccount);
 
   const pickImage = async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -22,20 +24,37 @@ const AvatarPicker: React.FC<Props> = ({onChanged}) => {
     });
 
     if (!result.canceled) {
-
       const imagePath = result.assets[0].uri;
       const mimeType = result.assets[0].mimeType;
 
       onChanged(imagePath, mimeType);
     }
-  }
+  };
 
   return (
-    <TouchableOpacity onPress={pickImage} >
-      {base64Image ? <Avatar uri={base64Image} /> : null}
-      {avatarBase64 ? <Avatar uri={avatarBase64} /> : null}
-    </TouchableOpacity>
-  )
-}
+    <Pressable onPress={pickImage} accessibilityRole="button" accessibilityLabel="Change avatar" style={{ width: size, height: size }}>
+      <UserAvatar name={account?.name} uri={account?.avatar} size={size} />
+      <View style={styles.badge}>
+        <Ionicons name="camera" size={13} color={theme.colors.white} />
+      </View>
+    </Pressable>
+  );
+};
 
-export default AvatarPicker
+const styles = StyleSheet.create({
+  badge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    borderColor: theme.colors.white,
+    backgroundColor: theme.colors.action,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
+
+export default AvatarPicker;

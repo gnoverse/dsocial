@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/peterbourgon/ff/v3/ffcli"
 	"github.com/pkg/errors"
@@ -65,7 +66,7 @@ func runMain(args []string) error {
 					return errors.Wrap(err, "unable to start service")
 				}
 				c := make(chan os.Signal, 1)
-				signal.Notify(c, os.Interrupt)
+				signal.Notify(c, os.Interrupt, syscall.SIGTERM) // Docker stops with SIGTERM.
 				<-c
 
 				service.Close()

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/peterbourgon/ff/v3/ffcli"
 	"github.com/pkg/errors"
@@ -16,6 +17,7 @@ import (
 var (
 	remote string
 	listen string
+	realm  string
 )
 
 func main() {
@@ -44,6 +46,7 @@ func runMain(args []string) error {
 
 	fs.StringVar(&remote, "remote", "https://txindexer.gno.berty.io/graphql/query", "address of the GraphQL tx-indexer")
 	fs.StringVar(&listen, "listen", "localhost:26660", "gRPC listening address")
+	fs.StringVar(&realm, "realm", DEFAULT_REALM, "path of the dSocial realm on the chain")
 
 	var root *ffcli.Command
 	{
@@ -57,7 +60,7 @@ func runMain(args []string) error {
 					return errors.Wrap(err, "unable to start service")
 				}
 				c := make(chan os.Signal, 1)
-				signal.Notify(c, os.Interrupt)
+				signal.Notify(c, os.Interrupt, syscall.SIGTERM) // Docker stops with SIGTERM.
 				<-c
 
 				service.Close()
@@ -78,6 +81,7 @@ func startService() (IndexerService, error) {
 	options := []ServiceOption{
 		WithRemoteAddr(remote),
 		WithListen(listen),
+		WithRealm(realm),
 	}
 
 	service, err := NewIndexerService(options...)

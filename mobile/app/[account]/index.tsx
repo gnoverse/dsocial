@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useNavigation } from "expo-router";
 import { AccountView } from "@gno/components/view";
+import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useSearch } from "@gno/hooks/use-search";
 import { Following, Post, User } from "@gno/types";
 import { setPostToReply, useAppDispatch, useAppSelector, selectAccount, gnodTxAndRedirectToSign } from "@gno/redux";
 import { followTxAndRedirectToSign, selectProfileAccountName, setFollows, unfollowTxAndRedirectToSign } from "redux/features/profileSlice";
-import { useFeed } from "@gno/hooks/use-feed";
+import { usePostsCount } from "@gno/hooks/use-posts-count";
 import { useUserCache } from "@gno/hooks/use-user-cache";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import ErrorView from "@gno/components/view/account/no-account-view";
-import Layout from "@gno/components/layout";
-import { colors } from "@gno/styles/colors";
+import { StyleSheet, View } from "react-native";
+import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
+import { theme } from "@gno/styles/theme";
 
 export default function Page() {
   const accountName = useAppSelector(selectProfileAccountName)
 
-  const [loading, setLoading] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [user, setUser] = useState<User | undefined>(undefined);
   const [following, setFollowing] = useState<Following[]>([]);
@@ -23,12 +24,13 @@ export default function Page() {
   const [totalPosts, setTotalPosts] = useState<number>(0);
 
   const navigation = useNavigation();
-  const feed = useFeed();
+  const postsCount = usePostsCount();
   const search = useSearch();
   const userCache = useUserCache();
   const dispatch = useAppDispatch();
 
   const currentUser = useAppSelector(selectAccount);
+  const feedController = useRef<FeedController>(null);
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("focus", async () => {
@@ -42,7 +44,6 @@ export default function Page() {
     if (!accountName) return;
 
     try {
-      setLoading("Loading account...");
       // TODO: This doesn't work for an unregistered user. Will fix after
       // two updates: Using the new gnoconnect protocol, and updating
       // to use vm/qeval_json.
@@ -65,15 +66,7 @@ export default function Page() {
       const { following } = await search.GetJsonFollowing(response.bech32);
       setFollowing(following);
 
-      const isUserFeed = response.address === currentUser?.address;
-      if (isUserFeed) {
-        const total = await feed.fetchCount(response.bech32);
-        setTotalPosts(total);
-      } else {
-        // Set startIndex and endIndex to 0 to just get the n_posts.
-        const r = await feed.fetchThreadPosts(response.bech32, 0, 0);
-        setTotalPosts(r.n_posts);
-      }
+      setTotalPosts(await postsCount.fetchPostsCount(response.bech32));
 
       const enrichFollows = async (follows: Following[]) => {
         for await (const item of follows) {
@@ -87,13 +80,13 @@ export default function Page() {
       dispatch(setFollows({ followers, following }));
     } catch (error: unknown | Error) {
       console.log(error);
-    } finally {
-      setLoading(undefined);
     }
   }, [accountName]);
 
   const walletTx = useWalletTx(() => {
     fetchData();
+    // A gnod shows on its post, without moving the feed.
+    feedController.current?.refresh();
   });
 
   const onPressFollowing = () => {
@@ -128,15 +121,17 @@ export default function Page() {
   };
 
   return (
-    <Layout.Container>
-      <Layout.Header style={{ backgroundColor: colors.grayscale[200] }} />
-      {error || loading || !user || !currentUser ? (
+    <View style={styles.screen}>
+      <ScreenHeader title={user?.name ?? accountName ?? ""} left={<HeaderBackButton />} />
+      {/* The loading screen only until the account is known: loading again (coming back here) leaves the feed where it is. */}
+      {error || !user || !currentUser ? (
         <ErrorView message={error} />
       ) : (
         <AccountView
           user={user}
           currentUser={currentUser}
           totalPosts={totalPosts}
+          feedController={feedController}
           following={following}
           followers={followers}
           onGnod={onGnod}
@@ -147,6 +142,13 @@ export default function Page() {
           onPressUnfollow={onPressUnfollow}
         />
       )}
-    </Layout.Container>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.white,
+  },
+});

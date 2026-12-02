@@ -119,6 +119,15 @@ make asdf.install_tools
   "NDK (Side by side)" and check "23.1.7779620".
 - Click OK to install and close the SDK Manager.
 
+#### Push notifications (optional)
+
+On Android, push notifications go through Firebase, which needs the `google-services.json` file at
+build time. It is not in the repository: download it from the Firebase Console (project
+`dsocial-fed6b`, app `tech.berty.dsocial.android`) and put it in this `mobile` folder. The build uses
+it when it is there and builds without it otherwise; push notifications then fail on Android with
+"Default FirebaseApp is not initialized". After adding or removing the file, regenerate the native
+project with `npx expo prebuild --clean -p android` before `make android`.
+
 ```sh
 # to build and run on android:
 make android

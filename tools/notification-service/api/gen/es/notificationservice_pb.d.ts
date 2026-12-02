@@ -44,6 +44,39 @@ export declare type RegisterDeviceResponse = Message<"land.gno.dsocial.notificat
 export declare const RegisterDeviceResponseSchema: GenMessage<RegisterDeviceResponse>;
 
 /**
+ * @generated from message land.gno.dsocial.notificationservice.v1.UnregisterDeviceRequest
+ */
+export declare type UnregisterDeviceRequest = Message<"land.gno.dsocial.notificationservice.v1.UnregisterDeviceRequest"> & {
+  /**
+   * @generated from field: string address = 1;
+   */
+  address: string;
+
+  /**
+   * @generated from field: string token = 2;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message land.gno.dsocial.notificationservice.v1.UnregisterDeviceRequest.
+ * Use `create(UnregisterDeviceRequestSchema)` to create a new message.
+ */
+export declare const UnregisterDeviceRequestSchema: GenMessage<UnregisterDeviceRequest>;
+
+/**
+ * @generated from message land.gno.dsocial.notificationservice.v1.UnregisterDeviceResponse
+ */
+export declare type UnregisterDeviceResponse = Message<"land.gno.dsocial.notificationservice.v1.UnregisterDeviceResponse"> & {
+};
+
+/**
+ * Describes the message land.gno.dsocial.notificationservice.v1.UnregisterDeviceResponse.
+ * Use `create(UnregisterDeviceResponseSchema)` to create a new message.
+ */
+export declare const UnregisterDeviceResponseSchema: GenMessage<UnregisterDeviceResponse>;
+
+/**
  * @generated from message land.gno.dsocial.notificationservice.v1.HelloRequest
  */
 export declare type HelloRequest = Message<"land.gno.dsocial.notificationservice.v1.HelloRequest"> & {
@@ -221,6 +254,17 @@ export declare const NotificationService: GenService<{
     methodKind: "unary";
     input: typeof RegisterDeviceRequestSchema;
     output: typeof RegisterDeviceResponseSchema;
+  },
+  /**
+   * UnregisterDevice stops the notifications of the address to the device (e.g. on log out). An unknown address or
+   * token is not an error.
+   *
+   * @generated from rpc land.gno.dsocial.notificationservice.v1.NotificationService.UnregisterDevice
+   */
+  unregisterDevice: {
+    methodKind: "unary";
+    input: typeof UnregisterDeviceRequestSchema;
+    output: typeof UnregisterDeviceResponseSchema;
   },
   /**
    * Hello is for debug purposes

@@ -134,7 +134,9 @@ services:
       - "traefik.http.services.gno-faucet.loadbalancer.server.port=5050"
   tx-indexer:
     container_name: gno_tx-indexer
-    image: gno.tx-indexer
+    # The tx-indexer with an entrypoint which empties the database when gnodev starts a new chain.
+    # See tx-indexer-dsocial/entrypoint.sh.
+    image: gno.tx-indexer-dsocial
     restart: always
     networks:
       - traefik_default
@@ -142,18 +144,15 @@ services:
       gnodev:
         condition: service_healthy
         restart: true
-    entrypoint:
-      - indexer
-      - start
-      - --remote=http://gnodev:36657
-      - --db-path=indexer-db
     expose:
       - 8546
     environment:
       - TXINDEXER_DOMAIN_MAIN
       - TXINDEXER_DOMAIN_SANS
+      - REMOTE=http://gnodev:36657
+      - DATA_DIR=/data
     volumes:
-      - ./indexer-db:/indexer-db
+      - ./indexer-db:/data
     healthcheck:
       test: wget --no-verbose --tries=1 --spider http://localhost:8546/graphql || exit 1
       interval: 30s
@@ -210,6 +209,41 @@ services:
       - "traefik.http.routers.gno-indexer.tls.domains[0].main=${INDEXER_DOMAIN_MAIN}"
       - "traefik.http.routers.gno-indexer.tls.domains[0].sans=${INDEXER_DOMAIN_SANS}"
       - "traefik.http.services.gno-indexer.loadbalancer.server.port=26660"
+  notification:
+    container_name: gno_notification
+    image: gno.notification
+    restart: always
+    networks:
+      - traefik_default
+    depends_on:
+      - indexer
+    entrypoint:
+      - notification
+      - -listen=:26661
+      - -db-path=/data/notification.db
+      - -indexer-addr=http://indexer:26660
+    expose:
+      - 26661
+    environment:
+      - NOTIFICATION_DOMAIN_MAIN
+      - NOTIFICATION_DOMAIN_SANS
+    volumes:
+      - ./notification-db:/data
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+    labels:
+      # traefik specific labels
+      - "traefik.enable=true"
+      - "traefik.http.routers.gno-notification.rule=Host(`${NOTIFICATION_DOMAIN_SANS}`)"
+      - "traefik.http.routers.gno-notification.service=gno-notification"
+      - "traefik.http.routers.gno-notification.entryPoints=https"
+      - "traefik.http.routers.gno-notification.tls=true"
+      - "traefik.http.routers.gno-notification.tls.certresolver=cf"
+      - "traefik.http.routers.gno-notification.tls.domains[0].main=${NOTIFICATION_DOMAIN_MAIN}"
+      - "traefik.http.routers.gno-notification.tls.domains[0].sans=${NOTIFICATION_DOMAIN_SANS}"
+      - "traefik.http.services.gno-notification.loadbalancer.server.port=26661"
 
 networks:
   traefik_default:

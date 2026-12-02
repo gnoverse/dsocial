@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { selectLastTx, useAppDispatch, useAppSelector } from "@gno/redux";
+import { reportFeedback, selectIsGuest, selectLastTx, useAppDispatch, useAppSelector } from "@gno/redux";
 
 /** How long to wait for the wallet's answer after the user comes back without one. */
 const ANSWER_GRACE_MS = 3000;
@@ -14,6 +14,7 @@ const ANSWER_GRACE_MS = 3000;
 export const useWalletTx = (onCommitted: () => void) => {
   const dispatch = useAppDispatch();
   const lastTx = useAppSelector(selectLastTx);
+  const guest = useAppSelector(selectIsGuest);
 
   const [requestState, setRequestState] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState(false);
@@ -48,6 +49,11 @@ export const useWalletTx = (onCommitted: () => void) => {
   }, [pending, status]);
 
   const send = async (action: unknown) => {
+    // The screens hide their actions from a guest. This is in case one is still reachable.
+    if (guest) {
+      dispatch(reportFeedback("error", "Sign in to do this."));
+      return;
+    }
     setPending(true);
     try {
       setRequestState(await dispatch(action).unwrap());

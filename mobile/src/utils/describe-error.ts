@@ -1,4 +1,4 @@
-import { ErrCode } from "@gnolang/gnonative";
+import { ErrCode, errDetailOf } from "@gnolang/gnonative";
 
 /** Describe the wallet's refusal. The set of codes is open: an unknown one must still say something useful. */
 export const describeWalletFailure = ({ status, code }: { status: string; code?: string }): string => {
@@ -32,6 +32,13 @@ const OVERRIDES: Partial<Record<ErrCode, string>> = {
 const FRAMING = /^(?:\[unknown\]|unknown:|(?:invoke|stream) bridge method error:|stream receive error:)\s*/i;
 
 const MAX_LENGTH = 200;
+
+/** Describe a caught error in one sentence, with gnonative's code when it has one (as createAppAsyncThunk keeps it). */
+export const describeCaught = (error: unknown): string => {
+  const message = error instanceof Error ? error.message : String(error);
+  const detail = errDetailOf(error);
+  return describeError(detail ? { code: String(detail.code), message: detail.message || message } : { message });
+};
 
 /** Describe the error of a rejected thunk (see createAppAsyncThunk) in one sentence. */
 export const describeError = (error: { message?: string; code?: string } | undefined): string => {

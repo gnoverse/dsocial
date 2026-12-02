@@ -1,4 +1,5 @@
 import { User } from "@gno/types";
+import { getActiveNetwork } from "@gno/utils/network-store";
 import { useGnoNativeContext } from "@gnolang/gnonative";
 
 const usersCache = new Map<string, User>();
@@ -14,7 +15,7 @@ export const useUserCache = () => {
       return usersCache.get(bech32) as User;
     }
 
-    const result = await gnonative.qEval("gno.land/r/berty/social", `GetJsonUserByAddress("${bech32}")`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonUserByAddress("${bech32}")`);
 
     if (!result || !(result.startsWith("(") && result.endsWith(" string)")))
       throw new Error("Malformed GetJsonUserByAddress response");

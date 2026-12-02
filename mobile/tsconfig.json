@@ -1,5 +1,6 @@
 {
   "extends": "expo/tsconfig.base",
+  "exclude": ["node_modules", "**/__tests__/**"],
   "compilerOptions": {
     "strict": true,
     "baseUrl": ".",

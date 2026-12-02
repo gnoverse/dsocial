@@ -1,56 +1,130 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSearch } from "@gno/hooks/use-search";
 import SearchResults from "@gno/components/list/search/search-result-list";
-import { colors } from "@gno/styles/colors";
-import {  selectAccount, useAppDispatch, useAppSelector, setProfileAccountName } from "@gno/redux";
+import { HeaderBackButton } from "@gno/components/ui/screen-header";
+import { selectAccount, selectIsGuest, useAppDispatch, useAppSelector, setProfileAccountName } from "@gno/redux";
+import { hashtagFromQuery, peopleQueryFrom } from "@gno/utils/search-query";
+import { theme } from "@gno/styles/theme";
 
 export default function Search() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ q?: string }>();
+  const insets = useSafeAreaInsets();
   const search = useSearch();
-  const [data, setData] = useState<string[]>([]);
   const account = useAppSelector(selectAccount);
+  // A guest has no account: don't hide the one which provides the feed.
+  const guest = useAppSelector(selectIsGuest);
   const dispatch = useAppDispatch();
 
+  const [query, setQuery] = useState("");
+  const [people, setPeople] = useState<string[]>([]);
+
+  const peopleQuery = peopleQueryFrom(query);
+  const hashtag = hashtagFromQuery(query);
+
   useEffect(() => {
-    (async function () {
-      if (params.q) {
-        const result = await search.searchUser(params.q, account);
-        setData(result);
-      } else {
-        setData([]);
+    let cancelled = false;
+    if (!peopleQuery) {
+      setPeople([]);
+      return;
+    }
+    (async () => {
+      try {
+        const result = await search.searchUser(peopleQuery, guest ? undefined : account);
+        if (!cancelled) setPeople(result);
+      } catch (error) {
+        console.error("searchUser", error);
+        if (!cancelled) setPeople([]);
       }
     })();
-  }, [params.q]);
+    return () => {
+      cancelled = true;
+    };
+  }, [peopleQuery]);
 
-  const onPress = async (accountName: string) => {
-    await dispatch(setProfileAccountName(accountName)); 
+  const onPressPerson = async (accountName: string) => {
+    await dispatch(setProfileAccountName(accountName));
     router.navigate({ pathname: "account" });
   };
 
+  const onPressHashtag = (tag: string) => {
+    router.push({ pathname: "/hashtag/[hashtag]", params: { hashtag: tag } });
+  };
+
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-      <Stack.Screen
-        options={{
-          title: "Search",
-					headerStyle: {
-						backgroundColor: colors.grayscale[50],
-					},
-          headerSearchBarOptions: {
-            autoCapitalize: "none",
-            inputType: "text",
-						textColor: "black",
-            onChangeText: (event) => {
-              router.setParams({
-                q: event.nativeEvent.text,
-              });
-            },
-          },
-        }}
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <View style={styles.headerRow}>
+          <HeaderBackButton />
+          <View style={styles.field}>
+            <Ionicons name="search" size={18} color={theme.colors.textMuted} />
+            <TextInput
+              style={styles.input}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="People or #hashtags"
+              placeholderTextColor={theme.colors.textMuted}
+              autoFocus
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              accessibilityLabel="Search people or #hashtags"
+            />
+            {query.length > 0 ? (
+              <Pressable onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={12}>
+                <Ionicons name="close-circle" size={20} color={theme.colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      </View>
+      <SearchResults
+        query={query}
+        people={peopleQuery ? people : []}
+        highlight={peopleQuery}
+        hashtag={hashtag}
+        onPressPerson={onPressPerson}
+        onPressHashtag={onPressHashtag}
       />
-      <SearchResults data={data} onPress={onPress} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.colors.white,
+  },
+  header: {
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
+    borderBottomColor: theme.colors.line,
+  },
+  headerRow: {
+    height: theme.headerRowHeight + 8,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: theme.space.sm,
+    paddingRight: theme.space.lg,
+    gap: 4,
+  },
+  field: {
+    flex: 1,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.fill,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    gap: 8,
+  },
+  input: {
+    flex: 1,
+    fontFamily: theme.fonts.regular,
+    fontSize: 16,
+    color: theme.colors.text,
+    paddingVertical: 0,
+  },
+});

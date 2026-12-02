@@ -6,9 +6,10 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/Khan/genqlient/graphql"
-	api_gen "github.com/gnoverse/dsocial/tools/indexer-service/api/gen/go"
 	"go.uber.org/zap"
 )
 
@@ -20,15 +21,19 @@ type indexerService struct {
 	logger     *zap.Logger
 	remoteAddr string
 	listen     string
+	realm      string
 
 	listener net.Listener
 	server   *http.Server
 
 	graphQLClient graphql.Client
-	cPostReply    chan *api_gen.StreamPostReplyResponse
+	// nil until the past transactions are indexed.
+	index   atomic.Pointer[index]
+	replies *replyHub
+	// The last transaction which was indexed, kept across reconnections (only used by run).
+	lastSeen txPosition
 
 	ctx       context.Context
-	ctxCancel context.CancelFunc
 	closeFunc func()
 
 	lock sync.Mutex
@@ -43,29 +48,30 @@ func NewIndexerService(opts ...ServiceOption) (IndexerService, error) {
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
-	c := make(chan *api_gen.StreamPostReplyResponse, 100)
 
 	s := &indexerService{
-		logger:     cfg.Logger,
-		remoteAddr: cfg.RemoteAddr,
-		listen:     cfg.Listen,
-		ctx:        ctx,
-		ctxCancel:  cancel,
-		cPostReply: c,
-		closeFunc: func() {
-			close(c)
-			cancel()
-		},
+		logger:        cfg.Logger,
+		remoteAddr:    cfg.RemoteAddr,
+		listen:        cfg.Listen,
+		realm:         cfg.Realm,
+		graphQLClient: graphql.NewClient(cfg.RemoteAddr, &http.Client{Timeout: time.Minute}),
+		replies:       newReplyHub(cfg.Logger),
+		ctx:           ctx,
+		closeFunc:     cancel,
+	}
+
+	if _, err := websocketURL(s.remoteAddr); err != nil {
+		cancel()
+		return nil, err
 	}
 
 	if err := s.createGrpcServer(); err != nil {
+		cancel()
 		return nil, err
 	}
 
-	if err := s.createGraphQLClient(); err != nil {
-		s.closeFunc()
-		return nil, err
-	}
+	// Index in the background, and keep at it if the tx-indexer is unreachable or goes away.
+	go s.run()
 
 	return s, nil
 }

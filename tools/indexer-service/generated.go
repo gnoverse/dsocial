@@ -16,6 +16,10 @@ import (
 //
 // Defines a transaction within a block, detailing its execution specifics and content.
 type CallInfo struct {
+	// The height of the Block in which this Transaction is included. Links the Transaction to its containing Block.
+	Block_height int `json:"block_height"`
+	// A sequential index representing the order of this Transaction within its Block. Unique within the context of its Block.
+	Index int `json:"index"`
 	// The payload of a message shows the contents of the messages in a transaction.
 	// A message consists of `router`, `type`, and `value` (whose form depends on the `router` and `type`).
 	Messages []CallInfoMessagesTransactionMessage `json:"messages"`
@@ -23,6 +27,12 @@ type CallInfo struct {
 	// It has `log`, `info`, `error`, and `data`.
 	Response CallInfoResponseTransactionResponse `json:"response"`
 }
+
+// GetBlock_height returns CallInfo.Block_height, and is useful for accessing the field via an interface.
+func (v *CallInfo) GetBlock_height() int { return v.Block_height }
+
+// GetIndex returns CallInfo.Index, and is useful for accessing the field via an interface.
+func (v *CallInfo) GetIndex() int { return v.Index }
 
 // GetMessages returns CallInfo.Messages, and is useful for accessing the field via an interface.
 func (v *CallInfo) GetMessages() []CallInfoMessagesTransactionMessage { return v.Messages }
@@ -253,6 +263,8 @@ func (v *CallInfoMessagesTransactionMessageValueMsgAddPackage) GetTypename() str
 // `MsgCall` is the method invocation tx message.
 type CallInfoMessagesTransactionMessageValueMsgCall struct {
 	Typename string `json:"__typename"`
+	// the gno package path.
+	Pkg_path string `json:"pkg_path"`
 	// the function name being invoked.
 	Func string `json:"func"`
 	// the bech32 address of the function caller.
@@ -264,6 +276,9 @@ type CallInfoMessagesTransactionMessageValueMsgCall struct {
 
 // GetTypename returns CallInfoMessagesTransactionMessageValueMsgCall.Typename, and is useful for accessing the field via an interface.
 func (v *CallInfoMessagesTransactionMessageValueMsgCall) GetTypename() string { return v.Typename }
+
+// GetPkg_path returns CallInfoMessagesTransactionMessageValueMsgCall.Pkg_path, and is useful for accessing the field via an interface.
+func (v *CallInfoMessagesTransactionMessageValueMsgCall) GetPkg_path() string { return v.Pkg_path }
 
 // GetFunc returns CallInfoMessagesTransactionMessageValueMsgCall.Func, and is useful for accessing the field via an interface.
 func (v *CallInfoMessagesTransactionMessageValueMsgCall) GetFunc() string { return v.Func }
@@ -312,6 +327,22 @@ type CallInfoResponseTransactionResponse struct {
 // GetData returns CallInfoResponseTransactionResponse.Data, and is useful for accessing the field via an interface.
 func (v *CallInfoResponseTransactionResponse) GetData() string { return v.Data }
 
+// __getTransactionsInput is used internally by genqlient
+type __getTransactionsInput struct {
+	Realm string `json:"realm"`
+}
+
+// GetRealm returns __getTransactionsInput.Realm, and is useful for accessing the field via an interface.
+func (v *__getTransactionsInput) GetRealm() string { return v.Realm }
+
+// __subscribeTransactionsInput is used internally by genqlient
+type __subscribeTransactionsInput struct {
+	Realm string `json:"realm"`
+}
+
+// GetRealm returns __subscribeTransactionsInput.Realm, and is useful for accessing the field via an interface.
+func (v *__subscribeTransactionsInput) GetRealm() string { return v.Realm }
+
 // getTransactionsGetTransactionsTransaction includes the requested fields of the GraphQL type Transaction.
 // The GraphQL type's documentation follows.
 //
@@ -319,6 +350,14 @@ func (v *CallInfoResponseTransactionResponse) GetData() string { return v.Data }
 type getTransactionsGetTransactionsTransaction struct {
 	CallInfo `json:"-"`
 }
+
+// GetBlock_height returns getTransactionsGetTransactionsTransaction.Block_height, and is useful for accessing the field via an interface.
+func (v *getTransactionsGetTransactionsTransaction) GetBlock_height() int {
+	return v.CallInfo.Block_height
+}
+
+// GetIndex returns getTransactionsGetTransactionsTransaction.Index, and is useful for accessing the field via an interface.
+func (v *getTransactionsGetTransactionsTransaction) GetIndex() int { return v.CallInfo.Index }
 
 // GetMessages returns getTransactionsGetTransactionsTransaction.Messages, and is useful for accessing the field via an interface.
 func (v *getTransactionsGetTransactionsTransaction) GetMessages() []CallInfoMessagesTransactionMessage {
@@ -356,6 +395,10 @@ func (v *getTransactionsGetTransactionsTransaction) UnmarshalJSON(b []byte) erro
 }
 
 type __premarshalgetTransactionsGetTransactionsTransaction struct {
+	Block_height int `json:"block_height"`
+
+	Index int `json:"index"`
+
 	Messages []CallInfoMessagesTransactionMessage `json:"messages"`
 
 	Response CallInfoResponseTransactionResponse `json:"response"`
@@ -372,6 +415,8 @@ func (v *getTransactionsGetTransactionsTransaction) MarshalJSON() ([]byte, error
 func (v *getTransactionsGetTransactionsTransaction) __premarshalJSON() (*__premarshalgetTransactionsGetTransactionsTransaction, error) {
 	var retval __premarshalgetTransactionsGetTransactionsTransaction
 
+	retval.Block_height = v.CallInfo.Block_height
+	retval.Index = v.CallInfo.Index
 	retval.Messages = v.CallInfo.Messages
 	retval.Response = v.CallInfo.Response
 	return &retval, nil
@@ -390,6 +435,15 @@ func (v *getTransactionsResponse) GetGetTransactions() []getTransactionsGetTrans
 	return v.GetTransactions
 }
 
+// latestBlockHeightResponse is returned by latestBlockHeight on success.
+type latestBlockHeightResponse struct {
+	// Returns the height of the most recently processed Block by the blockchain indexer, indicating the current length of the blockchain.
+	LatestBlockHeight int `json:"latestBlockHeight"`
+}
+
+// GetLatestBlockHeight returns latestBlockHeightResponse.LatestBlockHeight, and is useful for accessing the field via an interface.
+func (v *latestBlockHeightResponse) GetLatestBlockHeight() int { return v.LatestBlockHeight }
+
 // subscribeTransactionsGetTransactionsTransaction includes the requested fields of the GraphQL type Transaction.
 // The GraphQL type's documentation follows.
 //
@@ -397,6 +451,14 @@ func (v *getTransactionsResponse) GetGetTransactions() []getTransactionsGetTrans
 type subscribeTransactionsGetTransactionsTransaction struct {
 	CallInfo `json:"-"`
 }
+
+// GetBlock_height returns subscribeTransactionsGetTransactionsTransaction.Block_height, and is useful for accessing the field via an interface.
+func (v *subscribeTransactionsGetTransactionsTransaction) GetBlock_height() int {
+	return v.CallInfo.Block_height
+}
+
+// GetIndex returns subscribeTransactionsGetTransactionsTransaction.Index, and is useful for accessing the field via an interface.
+func (v *subscribeTransactionsGetTransactionsTransaction) GetIndex() int { return v.CallInfo.Index }
 
 // GetMessages returns subscribeTransactionsGetTransactionsTransaction.Messages, and is useful for accessing the field via an interface.
 func (v *subscribeTransactionsGetTransactionsTransaction) GetMessages() []CallInfoMessagesTransactionMessage {
@@ -434,6 +496,10 @@ func (v *subscribeTransactionsGetTransactionsTransaction) UnmarshalJSON(b []byte
 }
 
 type __premarshalsubscribeTransactionsGetTransactionsTransaction struct {
+	Block_height int `json:"block_height"`
+
+	Index int `json:"index"`
+
 	Messages []CallInfoMessagesTransactionMessage `json:"messages"`
 
 	Response CallInfoResponseTransactionResponse `json:"response"`
@@ -450,6 +516,8 @@ func (v *subscribeTransactionsGetTransactionsTransaction) MarshalJSON() ([]byte,
 func (v *subscribeTransactionsGetTransactionsTransaction) __premarshalJSON() (*__premarshalsubscribeTransactionsGetTransactionsTransaction, error) {
 	var retval __premarshalsubscribeTransactionsGetTransactionsTransaction
 
+	retval.Block_height = v.CallInfo.Block_height
+	retval.Index = v.CallInfo.Index
 	retval.Messages = v.CallInfo.Messages
 	retval.Response = v.CallInfo.Response
 	return &retval, nil
@@ -479,16 +547,19 @@ func (v *subscribeTransactionsResponse) GetGetTransactions() subscribeTransactio
 
 // The query executed by getTransactions.
 const getTransactions_Operation = `
-query getTransactions {
-	getTransactions(where: {messages:{value:{MsgCall:{pkg_path:{eq:"gno.land/r/berty/social"}}}},success:{eq:true}}) {
+query getTransactions ($realm: String!) {
+	getTransactions(where: {messages:{value:{MsgCall:{pkg_path:{eq:$realm}}}},success:{eq:true}}) {
 		... CallInfo
 	}
 }
 fragment CallInfo on Transaction {
+	block_height
+	index
 	messages {
 		value {
 			__typename
 			... on MsgCall {
+				pkg_path
 				func
 				caller
 				args
@@ -501,13 +572,18 @@ fragment CallInfo on Transaction {
 }
 `
 
+// realm: the dSocial realm's path, e.g. "gno.land/r/berty/social".
 func getTransactions(
 	ctx_ context.Context,
 	client_ graphql.Client,
+	realm string,
 ) (data_ *getTransactionsResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "getTransactions",
 		Query:  getTransactions_Operation,
+		Variables: &__getTransactionsInput{
+			Realm: realm,
+		},
 	}
 
 	data_ = &getTransactionsResponse{}
@@ -522,18 +598,49 @@ func getTransactions(
 	return data_, err_
 }
 
+// The query executed by latestBlockHeight.
+const latestBlockHeight_Operation = `
+query latestBlockHeight {
+	latestBlockHeight
+}
+`
+
+func latestBlockHeight(
+	ctx_ context.Context,
+	client_ graphql.Client,
+) (data_ *latestBlockHeightResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "latestBlockHeight",
+		Query:  latestBlockHeight_Operation,
+	}
+
+	data_ = &latestBlockHeightResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The subscription executed by subscribeTransactions.
 const subscribeTransactions_Operation = `
-subscription subscribeTransactions {
-	getTransactions(where: {messages:{value:{MsgCall:{pkg_path:{eq:"gno.land/r/berty/social"}}}},success:{eq:true}}) {
+subscription subscribeTransactions ($realm: String!) {
+	getTransactions(where: {messages:{value:{MsgCall:{pkg_path:{eq:$realm}}}},success:{eq:true}}) {
 		... CallInfo
 	}
 }
 fragment CallInfo on Transaction {
+	block_height
+	index
 	messages {
 		value {
 			__typename
 			... on MsgCall {
+				pkg_path
 				func
 				caller
 				args
@@ -550,10 +657,14 @@ fragment CallInfo on Transaction {
 func subscribeTransactions(
 	ctx_ context.Context,
 	client_ graphql.WebSocketClient,
+	realm string,
 ) (dataChan_ chan subscribeTransactionsWsResponse, subscriptionID_ string, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "subscribeTransactions",
 		Query:  subscribeTransactions_Operation,
+		Variables: &__subscribeTransactionsInput{
+			Realm: realm,
+		},
 	}
 
 	dataChan_ = make(chan subscribeTransactionsWsResponse)

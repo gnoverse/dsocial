@@ -1,13 +1,9 @@
-import { formatDistanceToNow } from "date-fns";
-import { colors } from "@gno/styles/colors";
-import Text from "../text";
+import { Text } from "react-native";
+import { shortTimeAgo } from "@gno/utils/format";
+import { theme } from "@gno/styles/theme";
 
 function TimeStampLabel({ timestamp }: { timestamp: string }) {
-  return (
-    <Text.Caption1 style={{ color: colors.text.secondary }}>
-      {formatDistanceToNow(new Date(timestamp), { addSuffix: false })}
-    </Text.Caption1>
-  );
+  return <Text style={{ ...theme.type.meta, color: theme.colors.textMuted }}>· {shortTimeAgo(new Date(timestamp), new Date())}</Text>;
 }
 
 export default TimeStampLabel;

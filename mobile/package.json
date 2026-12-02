@@ -8,14 +8,15 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "prebuild": "expo prebuild",
-    "ts:check": "tsc"
+    "ts:check": "tsc",
+    "test": "node --experimental-strip-types --test \"src/**/__tests__/*.test.ts\"",
+    "grpc:gen": "buf generate"
   },
   "dependencies": {
-    "@buf/gnolang_dsocial-indexer.bufbuild_es": "^2.6.2-20241114144551-3a1c1a1274a4.1",
-    "@buf/gnolang_dsocial-notification.bufbuild_es": "^2.6.2-20241114144543-8b63b3b42be1.1",
     "@bufbuild/protobuf": "^2.6.2",
     "@connectrpc/connect": "^2.0.3",
     "@connectrpc/connect-web": "^2.0.3",
+    "@expo-google-fonts/inter": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
     "@gnolang/gnonative": "^5.4.2",
     "@reduxjs/toolkit": "^2.1.0",

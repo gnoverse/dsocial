@@ -1,3 +1,3 @@
-import { AccountBalance } from "./account/account-balance";
+import { BalanceCard } from "./account/account-balance";
 
-export { AccountBalance };
+export { BalanceCard };
