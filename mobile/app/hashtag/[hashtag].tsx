@@ -16,10 +16,13 @@ import ErrorView from "@gno/components/view/account/no-account-view";
 import { StyleSheet, View } from "react-native";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { theme } from "@gno/styles/theme";
+import { demoStore } from "@gno/demo/use-demo";
 
 // Show the posts with the hashtag. Navigate here with
 // router.navigate({ pathname: "/hashtag/[hashtag]", params: { hashtag } }) where hashtag is without the '#'.
 export default function Page() {
+  // Demo mode's guide: the user opened a hashtag (a no-op outside demo mode).
+  useEffect(() => demoStore.emit("hashtag.opened"), []);
   const { hashtag } = useLocalSearchParams<{ hashtag: string }>();
 
   const [error, setError] = useState<string | undefined>(undefined);

@@ -12,6 +12,7 @@ import RepostButton from "./repost-button";
 import RepostLabel from "./repost-label";
 import GnodLabel from "./gnod-label";
 import PostContentLabel from "./post-content-label";
+import { GuideTarget } from "@gno/components/demo/guide-target";
 
 const noop = () => {};
 
@@ -45,14 +46,16 @@ type PostCardProps = {
   onPress?: (post: Post) => void;
   onGnod?: (post: Post) => void;
   showActions?: boolean;
+  /** Demo mode's guide targets in this card (see guidePostTargets). */
+  guide?: { card?: string; gnod?: string; replies?: string };
 };
 
-export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop, showActions = true }: PostCardProps) {
+export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop, showActions = true, guide }: PostCardProps) {
   const { openAccount, openHashtag, openRepost } = usePostNavigation();
   const reply = variant === "reply";
   const avatarSize = reply ? 36 : 42;
 
-  return (
+  const card = (
     <Pressable onPress={() => onPress(post)} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <RepostLabel post={post} />
       <View style={styles.body}>
@@ -74,15 +77,28 @@ export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop
           {post.repost_parent ? <QuotedPost post={post.repost_parent} onPress={onPress} /> : null}
           {showActions ? (
             <View style={styles.actions}>
-              <RepliesLabel replyCount={post.n_replies} />
+              {guide?.replies ? (
+                <GuideTarget id={guide.replies}>
+                  <RepliesLabel replyCount={post.n_replies} />
+                </GuideTarget>
+              ) : (
+                <RepliesLabel replyCount={post.n_replies} />
+              )}
               {isReply(post) ? null : <RepostButton post={post} onPressRepost={openRepost} />}
-              <GnodLabel post={post} onGnod={onGnod} />
+              {guide?.gnod ? (
+                <GuideTarget id={guide.gnod}>
+                  <GnodLabel post={post} onGnod={onGnod} />
+                </GuideTarget>
+              ) : (
+                <GnodLabel post={post} onGnod={onGnod} />
+              )}
             </View>
           ) : null}
         </View>
       </View>
     </Pressable>
   );
+  return guide?.card ? <GuideTarget id={guide.card}>{card}</GuideTarget> : card;
 }
 
 type QuotedPostProps = {

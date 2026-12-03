@@ -13,6 +13,7 @@ import FeedbackSnackbar from "@gno/components/feedback/feedback-snackbar";
 import { WalletSheet } from "@gno/components/demo/wallet-sheet";
 import { DemoBanner, DemoEffects } from "@gno/components/demo/demo-banner";
 import { DemoBadge } from "@gno/components/demo/demo-badge";
+import { GuideBubble } from "@gno/components/demo/guide-bubble";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -78,6 +79,7 @@ export default function AppLayout() {
                       <DemoEffects />
                       <DemoBanner />
                       <DemoBadge />
+                      <GuideBubble />
                     </NotificationProvider>
                     <FeedbackSnackbar />
                     <WalletSheet />

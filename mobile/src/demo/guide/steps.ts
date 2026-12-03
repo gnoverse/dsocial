@@ -1,7 +1,8 @@
 // The guide's steps, in order: what each says, what it points at (the first of its targets on screen) and the action
 // that moves it on by itself. Next always moves on too. See the spec §5. Imports nothing, for Node's test runner.
 
-export type GuideEvent = "post.gnoded" | "thread.replied" | "post.posted" | "reply.opened" | "account.followed" | "hashtag.opened";
+export type GuideEvent =
+  "post.gnoded" | "thread.replied" | "post.posted" | "reply.opened" | "account.followed" | "hashtag.opened";
 
 export interface GuideStep {
   title: string;
@@ -73,3 +74,9 @@ export const STEPS: GuideStep[] = [
     targets: ["demo.badge"],
   },
 ];
+
+/** The guide event a signed call is. */
+export const eventOfCall = (fnc: string): GuideEvent | undefined =>
+  (
+    ({ AddReaction: "post.gnoded", PostReply: "thread.replied", PostMessage: "post.posted", Follow: "account.followed" }) as const
+  )[fnc as "AddReaction"];

@@ -151,7 +151,14 @@ test("demoPushState", () => {
 });
 
 test("steps are well formed", () => {
-  const events: GuideEvent[] = ["post.gnoded", "thread.replied", "post.posted", "reply.opened", "account.followed", "hashtag.opened"];
+  const events: GuideEvent[] = [
+    "post.gnoded",
+    "thread.replied",
+    "post.posted",
+    "reply.opened",
+    "account.followed",
+    "hashtag.opened",
+  ];
   assert.equal(STEPS.length, 9);
   for (const s of STEPS) if (s.waitFor) assert.ok(events.includes(s.waitFor), s.waitFor);
   assert.deepEqual(STEPS[0].targets, []);

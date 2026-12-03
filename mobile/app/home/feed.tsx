@@ -11,6 +11,7 @@ import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { useDemo } from "@gno/demo/use-demo";
 import { useWorldChanged } from "@gno/demo/demo-provider";
+import { GuideTarget } from "@gno/components/demo/guide-target";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScreenHeader } from "@gno/components/ui/screen-header";
@@ -70,20 +71,22 @@ export default function Page() {
     <View style={styles.screen}>
       <ScreenHeader
         left={
-          <Pressable
-            onPress={() => router.navigate("/home/profile")}
-            accessibilityRole="button"
-            accessibilityLabel={guest ? "Guest" : "My profile"}
-            style={styles.headerButton}
-          >
-            {guest ? (
-              <View style={styles.searchCircle}>
-                <Ionicons name="person-outline" size={18} color={theme.colors.text} />
-              </View>
-            ) : (
-              <UserAvatar name={account.name} uri={account.avatar} size={34} />
-            )}
-          </Pressable>
+          <GuideTarget id="feed.profile">
+            <Pressable
+              onPress={() => router.navigate("/home/profile")}
+              accessibilityRole="button"
+              accessibilityLabel={guest ? "Guest" : "My profile"}
+              style={styles.headerButton}
+            >
+              {guest ? (
+                <View style={styles.searchCircle}>
+                  <Ionicons name="person-outline" size={18} color={theme.colors.text} />
+                </View>
+              ) : (
+                <UserAvatar name={account.name} uri={account.avatar} size={34} />
+              )}
+            </Pressable>
+          </GuideTarget>
         }
         center={
           <Pressable
@@ -99,16 +102,18 @@ export default function Page() {
           </Pressable>
         }
         right={
-          <Pressable
-            onPress={() => router.navigate("/home/search")}
-            accessibilityRole="button"
-            accessibilityLabel="Search"
-            style={styles.headerButton}
-          >
-            <View style={styles.searchCircle}>
-              <Ionicons name="search" size={18} color={theme.colors.text} />
-            </View>
-          </Pressable>
+          <GuideTarget id="feed.search">
+            <Pressable
+              onPress={() => router.navigate("/home/search")}
+              accessibilityRole="button"
+              accessibilityLabel="Search"
+              style={styles.headerButton}
+            >
+              <View style={styles.searchCircle}>
+                <Ionicons name="search" size={18} color={theme.colors.text} />
+              </View>
+            </Pressable>
+          </GuideTarget>
         }
       />
       {network.indexer || demo ? (
@@ -126,7 +131,7 @@ export default function Page() {
           <PillButton title="Network settings" onPress={() => router.navigate("/network")} variant="primary" />
         </View>
       )}
-      {guest ? null : <Fab onPress={onPressPost} accessibilityLabel="New post" />}
+      {guest ? null : <Fab onPress={onPressPost} accessibilityLabel="New post" guideId="feed.newPost" />}
     </View>
   );
 }

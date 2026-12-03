@@ -8,6 +8,7 @@ import { demoStore, useDemo } from "@gno/demo/use-demo";
 import type { Banner } from "@gno/demo/store";
 import { DemoPill } from "./demo-pill";
 import { TopOverlay } from "./top-overlay";
+import { GuideTarget } from "./guide-target";
 
 /** How long the banner stays (spec §6.4). */
 const BANNER_MS = 6000;
@@ -88,29 +89,28 @@ export function DemoBanner() {
 
   return (
     <TopOverlay>
-      <Animated.View
-        style={[styles.wrap, { top: insets.top + 4, transform: [{ translateY: y }] }]}
-        {...pan.panHandlers}
-      >
-        <Pressable
-          onPress={onPress}
-          accessibilityRole="button"
-          accessibilityLabel={`${banner.from} replied: ${banner.body} Opens the thread.`}
-          style={styles.banner}
-        >
-          <View style={styles.logo}>
-            <Text style={styles.logoLetter}>d</Text>
-          </View>
-          <View style={styles.texts}>
-            <View style={styles.head}>
-              <Text style={styles.app}>dSocial · now</Text>
-              <DemoPill />
+      <Animated.View style={[styles.wrap, { top: insets.top + 4, transform: [{ translateY: y }] }]} {...pan.panHandlers}>
+        <GuideTarget id="demo.banner">
+          <Pressable
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={`${banner.from} replied: ${banner.body} Opens the thread.`}
+            style={styles.banner}
+          >
+            <View style={styles.logo}>
+              <Text style={styles.logoLetter}>d</Text>
             </View>
-            <Text style={styles.body} numberOfLines={2}>
-              <Text style={styles.from}>{banner.from}</Text> replied: {banner.body}
-            </Text>
-          </View>
-        </Pressable>
+            <View style={styles.texts}>
+              <View style={styles.head}>
+                <Text style={styles.app}>dSocial · now</Text>
+                <DemoPill />
+              </View>
+              <Text style={styles.body} numberOfLines={2}>
+                <Text style={styles.from}>{banner.from}</Text> replied: {banner.body}
+              </Text>
+            </View>
+          </Pressable>
+        </GuideTarget>
       </Animated.View>
     </TopOverlay>
   );

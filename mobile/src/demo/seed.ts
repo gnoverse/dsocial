@@ -10,7 +10,10 @@ const NAMES = [DEMO_NAME, "maya_lin", "theo_dev", "nadia_r", "kenji_m", "gnome_l
 /** The user first. Valid bech32 addresses made from fixed bytes: they are nobody's on any chain. */
 export const SEED_ACCOUNTS: { name: string; address: string }[] = NAMES.map((name, i) => ({
   name,
-  address: bech32Encode("g", Uint8Array.from({ length: 20 }, (_, j) => (0xd0 + i * 37 + j * 11) & 0xff)),
+  address: bech32Encode(
+    "g",
+    Uint8Array.from({ length: 20 }, (_, j) => (0xd0 + i * 37 + j * 11) & 0xff)
+  ),
 }));
 
 /** [follower, followed], by name. demo_you follows 3 and is followed by 2. */
@@ -41,23 +44,64 @@ export type SeedPost = {
 };
 
 export const SEED_POSTS: SeedPost[] = [
-  { key: "t3", author: "theo_dev", minutesAgo: 3500, body: "My #gnoland reading list: Effective Gno, the realm cookbook and the gnodev README." },
+  {
+    key: "t3",
+    author: "theo_dev",
+    minutesAgo: 3500,
+    body: "My #gnoland reading list: Effective Gno, the realm cookbook and the gnodev README.",
+  },
   { key: "g2", author: "gnome_lab", minutesAgo: 3000, body: "New docs on testing realms are up." },
   { key: "k2", author: "kenji_m", minutesAgo: 2880, body: "Anyone else running gnodev on a Raspberry Pi?" },
   { key: "y1", author: DEMO_NAME, minutesAgo: 2600, body: "Trying out dSocial. Hello, gno.land!", gnodBy: ["maya_lin"] },
-  { key: "th2", author: "theo_dev", minutesAgo: 2000, body: "Hot take: on-chain posts make you think twice before posting. That's a feature.", gnodBy: ["nadia_r", "maya_lin"] },
+  {
+    key: "th2",
+    author: "theo_dev",
+    minutesAgo: 2000,
+    body: "Hot take: on-chain posts make you think twice before posting. That's a feature.",
+    gnodBy: ["nadia_r", "maya_lin"],
+  },
   { key: "m2", author: "maya_lin", minutesAgo: 1800, body: "Coffee + code. ☕️" },
-  { key: "n1", author: "nadia_r", minutesAgo: 1440, body: "Reading realm code on a Sunday. Gno makes smart contracts feel like plain Go. #gnoland", gnodBy: ["maya_lin"] },
+  {
+    key: "n1",
+    author: "nadia_r",
+    minutesAgo: 1440,
+    body: "Reading realm code on a Sunday. Gno makes smart contracts feel like plain Go. #gnoland",
+    gnodBy: ["maya_lin"],
+  },
   { key: "n1r1", author: "theo_dev", minutesAgo: 1400, replyTo: "n1", body: "Gno on Sundays is the best kind of Gno." },
-  { key: "g1", author: "gnome_lab", minutesAgo: 900, body: "Weekly tip: your realm's Render() is its homepage. Make it nice. #gnoland", gnodBy: ["kenji_m", "nadia_r"] },
-  { key: "k1", author: "kenji_m", minutesAgo: 600, body: "Shipped my first realm today: a tiny guestbook. #gnoland #buildinpublic", gnodBy: ["gnome_lab", "maya_lin", "theo_dev"] },
+  {
+    key: "g1",
+    author: "gnome_lab",
+    minutesAgo: 900,
+    body: "Weekly tip: your realm's Render() is its homepage. Make it nice. #gnoland",
+    gnodBy: ["kenji_m", "nadia_r"],
+  },
+  {
+    key: "k1",
+    author: "kenji_m",
+    minutesAgo: 600,
+    body: "Shipped my first realm today: a tiny guestbook. #gnoland #buildinpublic",
+    gnodBy: ["gnome_lab", "maya_lin", "theo_dev"],
+  },
   { key: "k1r1", author: "maya_lin", minutesAgo: 580, replyTo: "k1", body: "Congrats! Where can I sign it?" },
-  { key: "t1", author: "theo_dev", minutesAgo: 300, body: "Who's coming to the meetup on Friday? @nadia_r @demo_you", gnodBy: ["maya_lin", "nadia_r"] },
+  {
+    key: "t1",
+    author: "theo_dev",
+    minutesAgo: 300,
+    body: "Who's coming to the meetup on Friday? @nadia_r @demo_you",
+    gnodBy: ["maya_lin", "nadia_r"],
+  },
   { key: "t1r1", author: "nadia_r", minutesAgo: 280, replyTo: "t1", body: "Count me in! I'll bring stickers." },
   { key: "t1r2", author: "maya_lin", minutesAgo: 250, replyTo: "t1", body: "Same here. Is there a livestream?" },
   { key: "t1r3", author: "theo_dev", minutesAgo: 240, replyTo: "t1r2", body: "Yes, the link will be on the event page." },
   { key: "t1r4", author: "gnome_lab", minutesAgo: 200, replyTo: "t1", body: "We'll demo a new realm there 👀" },
-  { key: "m1", author: "maya_lin", minutesAgo: 120, body: "First week on gno.land and my posts are already on chain. Feels good. #gnoland", gnodBy: ["theo_dev", "nadia_r", "kenji_m", "gnome_lab"] },
+  {
+    key: "m1",
+    author: "maya_lin",
+    minutesAgo: 120,
+    body: "First week on gno.land and my posts are already on chain. Feels good. #gnoland",
+    gnodBy: ["theo_dev", "nadia_r", "kenji_m", "gnome_lab"],
+  },
   { key: "n2", author: "nadia_r", minutesAgo: 60, repostOf: "g1", body: "This tip saved me hours." },
   { key: "m3", author: "maya_lin", minutesAgo: 30, body: "Good morning, dSocial 🌞" },
 ];

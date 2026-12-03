@@ -10,6 +10,8 @@ import { Post } from "@gno/types";
 import { theme } from "@gno/styles/theme";
 import EmptyFeedList from "@gno/components/feed/empty-feed-list";
 import { PostCard } from "@gno/components/feed/post-card";
+import { useDemo } from "@gno/demo/use-demo";
+import { guidePostTargets } from "@gno/demo/guide/targets";
 
 /** What a screen can ask of its feed. */
 export type FeedController = {
@@ -38,6 +40,8 @@ const PAGE_SIZE = 9;
  */
 export default function FeedView({ onPress, onGnod, bech32 = "", hashtag = "", type, listRef, controllerRef }: Props) {
   const feed = useFeed();
+  // In demo mode, the cards the guide points at.
+  const world = useDemo((s) => s.world);
   const dispatch = useAppDispatch();
   const ownRef = useRef<FlatList<Post>>(null);
   const ref = listRef ?? ownRef;
@@ -188,7 +192,9 @@ export default function FeedView({ onPress, onGnod, bech32 = "", hashtag = "", t
       ListEmptyComponent={<EmptyFeedList />}
       keyExtractor={postKey}
       contentContainerStyle={styles.flatListContent}
-      renderItem={({ item }) => <PostCard post={item} onPress={onPress} onGnod={onGnod} />}
+      renderItem={({ item }) => (
+        <PostCard post={item} onPress={onPress} onGnod={onGnod} guide={world ? guidePostTargets(item, world) : undefined} />
+      )}
       onEndReached={onEndReached}
       onEndReachedThreshold={0.1}
       // Posts added on top leave the ones being read where they are; at the top, the new ones show.

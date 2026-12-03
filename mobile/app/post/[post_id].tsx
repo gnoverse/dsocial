@@ -13,6 +13,8 @@ import { Post } from "@gno/types";
 import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { useWorldChanged } from "@gno/demo/demo-provider";
+import { demoStore } from "@gno/demo/use-demo";
+import { GuideTarget } from "@gno/components/demo/guide-target";
 import { theme } from "@gno/styles/theme";
 import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -42,6 +44,11 @@ function Page() {
 
   useEffect(() => {
     fetchData();
+    // Demo mode's guide: the user opened their first post, which someone replied to.
+    const world = demoStore.get().world;
+    if (post && world && post.user_posts_addr === world.me && String(post.id) === String(world.firstThreadId())) {
+      demoStore.emit("reply.opened");
+    }
   }, [post]);
 
   const fetchData = async () => {
@@ -124,15 +131,17 @@ function Page() {
           </View>
         ) : null}
         {guest ? null : (
-          <ReplyComposer
-            replyToName={post.user.name}
-            value={replyContent}
-            onChangeText={setReplyContent}
-            onSend={onPressReply}
-            sending={replyTx.pending}
-            author={account}
-            inputRef={replyInputRef}
-          />
+          <GuideTarget id="thread.composer">
+            <ReplyComposer
+              replyToName={post.user.name}
+              value={replyContent}
+              onChangeText={setReplyContent}
+              onSend={onPressReply}
+              sending={replyTx.pending}
+              author={account}
+              inputRef={replyInputRef}
+            />
+          </GuideTarget>
         )}
       </KeyboardAvoidingView>
     </View>

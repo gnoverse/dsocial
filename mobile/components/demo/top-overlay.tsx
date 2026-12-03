@@ -8,7 +8,8 @@ import { FullWindowOverlay } from "react-native-screens";
  * `modal`: VoiceOver reaches only what is in it (the wallet sheet); else the app under it stays reachable too.
  */
 export function TopOverlay({ children, modal = false }: { children: React.ReactNode; modal?: boolean }) {
-  if (Platform.OS === "ios") return <FullWindowOverlay unstable_accessibilityContainerViewIsModal={modal}>{children}</FullWindowOverlay>;
+  if (Platform.OS === "ios")
+    return <FullWindowOverlay unstable_accessibilityContainerViewIsModal={modal}>{children}</FullWindowOverlay>;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {children}

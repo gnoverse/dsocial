@@ -41,18 +41,10 @@ test("home feed via the indexer then TopPostsByID", async () => {
   const posts = parseQEvalJson(await gno.qEval(REALM, `GetJsonTopPostsByID(${ids})`));
   assert.equal(posts.length, 3);
   for (const p of posts) {
-    assert.deepEqual(Object.keys(p).filter((k) => k !== "repost_user"), [
-      "id",
-      "createdAt",
-      "creator",
-      "user_posts_addr",
-      "thread_id",
-      "n_gnods",
-      "n_replies",
-      "n_replies_all",
-      "parent_id",
-      "body",
-    ]);
+    assert.deepEqual(
+      Object.keys(p).filter((k) => k !== "repost_user"),
+      ["id", "createdAt", "creator", "user_posts_addr", "thread_id", "n_gnods", "n_replies", "n_replies_all", "parent_id", "body"]
+    );
   }
 });
 
@@ -71,7 +63,9 @@ test("users", async () => {
     parseQEvalString(await gno.qEval(USERS_REALM, buildQuery({ fn: "ResolveAddressName", address: world.me }))),
     "demo_you"
   );
-  const followers = parseQEvalJson(await gno.qEval(REALM, buildQuery({ fn: "GetJsonFollowers", address: world.me, start: 0, end: 1000 })));
+  const followers = parseQEvalJson(
+    await gno.qEval(REALM, buildQuery({ fn: "GetJsonFollowers", address: world.me, start: 0, end: 1000 }))
+  );
   assert.equal(followers.n_followers, 2);
   assert.deepEqual([...(await gno.addressFromBech32(world.me))].length, 20);
   assert.equal(await gno.getChainID(), "demo");
@@ -80,7 +74,17 @@ test("users", async () => {
 test("avatar query returns the stored data URI", async () => {
   const { world, gno } = setup();
   const uri = "data:image/webp;base64," + "A".repeat(100);
-  world.apply({ packagePath: PROFILE_REALM, fnc: "SetStringField", args: [["field", "Avatar"], ["value", uri]] }, world.me);
+  world.apply(
+    {
+      packagePath: PROFILE_REALM,
+      fnc: "SetStringField",
+      args: [
+        ["field", "Avatar"],
+        ["value", uri],
+      ],
+    },
+    world.me
+  );
   const q = (address: string) => buildQuery({ fn: "GetAvatar", address, fallback: DEFAULT_AVATAR });
   assert.equal(parseQEvalString(await gno.qEval(PROFILE_REALM, q(world.me))), uri);
   assert.equal(parseQEvalString(await gno.qEval(PROFILE_REALM, q(addr("maya_lin")))), DEFAULT_AVATAR);
@@ -99,7 +103,10 @@ test("bodies with quotes and newlines survive", async () => {
 test("balance", async () => {
   const { world, gno } = setup();
   const r = await gno.queryAccount(new Uint8Array(20));
-  assert.deepEqual(r.accountInfo?.coins?.map((c) => [c.denom, String(c.amount)]), [["ugnot", "100000000"]]);
+  assert.deepEqual(
+    r.accountInfo?.coins?.map((c) => [c.denom, String(c.amount)]),
+    [["ugnot", "100000000"]]
+  );
   assert.ok(world);
 });
 

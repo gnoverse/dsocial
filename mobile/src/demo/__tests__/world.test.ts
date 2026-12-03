@@ -54,7 +54,11 @@ test("seed is coherent", () => {
   const threadsOf = (name: string) => SEED_POSTS.filter((p) => p.author === name && !p.replyTo).length;
   const expected = threadsOf(DEMO_NAME) + followed.reduce((n, name) => n + threadsOf(name), 0);
   assert.equal(world.homePosts(world.me, 0, 0).n, expected);
-  for (const key of Object.values(GUIDE_POSTS)) assert.ok(SEED_POSTS.some((p) => p.key === key), key);
+  for (const key of Object.values(GUIDE_POSTS))
+    assert.ok(
+      SEED_POSTS.some((p) => p.key === key),
+      key
+    );
   assert.ok(SEED_POSTS.length >= 18);
 });
 
@@ -75,15 +79,28 @@ test("a reply to a reply nests and counts", () => {
   const theo = addr("theo_dev");
   const thread = lastThread(world, theo);
   world.apply(
-    call("PostReply", [["userPostsAddr", theo], ["threadid", String(thread.id)], ["postid", String(thread.id)], ["body", "one"]]),
+    call("PostReply", [
+      ["userPostsAddr", theo],
+      ["threadid", String(thread.id)],
+      ["postid", String(thread.id)],
+      ["body", "one"],
+    ]),
     world.me
   );
-  const first = world.threadPosts(theo, thread.id, 0, 0, 1000).posts.map((p) => p.post).find((p) => p.body === "one")!;
+  const first = world
+    .threadPosts(theo, thread.id, 0, 0, 1000)
+    .posts.map((p) => p.post)
+    .find((p) => p.body === "one")!;
   assert.equal(first.user_posts_addr, theo);
   assert.equal(first.thread_id, thread.id);
   assert.equal(first.creator, world.me);
   world.apply(
-    call("PostReply", [["userPostsAddr", theo], ["threadid", String(thread.id)], ["postid", String(first.id)], ["body", "two"]]),
+    call("PostReply", [
+      ["userPostsAddr", theo],
+      ["threadid", String(thread.id)],
+      ["postid", String(first.id)],
+      ["body", "two"],
+    ]),
     world.me
   );
   const nested = world.threadPosts(theo, thread.id, first.id, 0, 10).posts.map((p) => p.post);
@@ -91,7 +108,10 @@ test("a reply to a reply nests and counts", () => {
     nested.map((p) => [p.body, p.parent_id]),
     [["two", first.id]]
   );
-  const updated = world.topPostsById([{ userPostAddr: theo, postID: thread.id }])[0] as { n_replies: number; n_replies_all: number };
+  const updated = world.topPostsById([{ userPostAddr: theo, postID: thread.id }])[0] as {
+    n_replies: number;
+    n_replies_all: number;
+  };
   assert.equal(updated.n_replies, thread.n_replies + 1);
   assert.equal(updated.n_replies_all, thread.n_replies_all + 2);
 });
@@ -102,7 +122,12 @@ test("gnod counts once per user", () => {
   const thread = lastThread(world, maya);
   const gnod = () =>
     world.apply(
-      call("AddReaction", [["userPostsAddr", maya], ["threadid", String(thread.id)], ["postid", String(thread.id)], ["reaction", "0"]]),
+      call("AddReaction", [
+        ["userPostsAddr", maya],
+        ["threadid", String(thread.id)],
+        ["postid", String(thread.id)],
+        ["reaction", "0"],
+      ]),
       world.me
     );
   gnod();
@@ -131,7 +156,10 @@ test("home posts keep their indexes: the seed oldest first, then what arrives", 
   const { n, items } = world.homePosts(world.me, 0, 1000);
   assert.equal(items.length, n);
   const dates = world.topPostsById(items).map((p) => Date.parse((p as { createdAt: string }).createdAt));
-  assert.deepEqual(dates, [...dates].sort((a, b) => a - b));
+  assert.deepEqual(
+    dates,
+    [...dates].sort((a, b) => a - b)
+  );
   // The feed pages by index (see feed-pages.ts): what was there keeps its index, newcomers go after it.
   const kenji = addr("kenji_m");
   world.apply(call("Follow", [["followedAddr", kenji]]), world.me);
@@ -179,7 +207,12 @@ test("a reply in someone else's thread gets gnodded", () => {
   const thread = lastThread(world, nadia);
   const reply = (body: string) =>
     world.apply(
-      call("PostReply", [["userPostsAddr", nadia], ["threadid", String(thread.id)], ["postid", String(thread.id)], ["body", body]]),
+      call("PostReply", [
+        ["userPostsAddr", nadia],
+        ["threadid", String(thread.id)],
+        ["postid", String(thread.id)],
+        ["body", body],
+      ]),
       world.me
     );
   reply("nice");
@@ -188,7 +221,10 @@ test("a reply in someone else's thread gets gnodded", () => {
     [3000]
   );
   clock.run();
-  const mine = world.threadPosts(nadia, thread.id, 0, 0, 100).posts.map((p) => p.post).find((p) => p.body === "nice")!;
+  const mine = world
+    .threadPosts(nadia, thread.id, 0, 0, 100)
+    .posts.map((p) => p.post)
+    .find((p) => p.body === "nice")!;
   assert.equal(mine.n_gnods, 1);
   reply("again");
   assert.equal(clock.tasks.length, 0);
@@ -209,7 +245,17 @@ test("avatar is stored", () => {
   const { world } = setup();
   assert.equal(world.avatar(world.me), undefined);
   const uri = "data:image/webp;base64,AAAA";
-  world.apply(call("SetStringField", [["field", "Avatar"], ["value", uri]], PROFILE_REALM), world.me);
+  world.apply(
+    call(
+      "SetStringField",
+      [
+        ["field", "Avatar"],
+        ["value", uri],
+      ],
+      PROFILE_REALM
+    ),
+    world.me
+  );
   assert.equal(world.avatar(world.me), uri);
 });
 
@@ -217,7 +263,14 @@ test("repost keeps the realm's fields", () => {
   const { world } = setup();
   const kenji = addr("kenji_m");
   const thread = lastThread(world, kenji);
-  world.apply(call("RepostThread", [["userPostsAddr", kenji], ["threadid", String(thread.id)], ["comment", "look"]]), world.me);
+  world.apply(
+    call("RepostThread", [
+      ["userPostsAddr", kenji],
+      ["threadid", String(thread.id)],
+      ["comment", "look"],
+    ]),
+    world.me
+  );
   const repost = lastThread(world, world.me);
   assert.equal(repost.body, "look");
   assert.equal(repost.repost_user, kenji);

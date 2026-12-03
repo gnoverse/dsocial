@@ -127,10 +127,30 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     }
   };
 
-  const newPost = (owner: string, creator: string, body: string, at: Date, threadId: number | undefined, parentId: number, repostUser?: string): Post => {
+  const newPost = (
+    owner: string,
+    creator: string,
+    body: string,
+    at: Date,
+    threadId: number | undefined,
+    parentId: number,
+    repostUser?: string
+  ): Post => {
     const u = postsOf(owner);
     const id = ++u.counter;
-    const post: Post = { id, owner, creator, threadId: threadId ?? id, parentId, body, createdAt: at, gnods: new Set(), replies: [], repliesAll: [], repostUser };
+    const post: Post = {
+      id,
+      owner,
+      creator,
+      threadId: threadId ?? id,
+      parentId,
+      body,
+      createdAt: at,
+      gnods: new Set(),
+      replies: [],
+      repliesAll: [],
+      repostUser,
+    };
     index(post);
     return post;
   };
@@ -195,7 +215,11 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     postsOf(from).following.delete(to);
     userPosts.get(to)?.followers.delete(from);
     const log = homeLogs.get(from);
-    if (log) homeLogs.set(from, log.filter((p) => p.owner !== to));
+    if (log)
+      homeLogs.set(
+        from,
+        log.filter((p) => p.owner !== to)
+      );
   };
 
   // The seed, oldest first, so that ids grow with time as on a chain.
@@ -218,7 +242,10 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
   }
   const byTime = (a: Post, b: Post) => a.createdAt.getTime() - b.createdAt.getTime();
   for (const [address, u] of userPosts) {
-    homeLogs.set(address, [...u.threads, ...[...u.following.keys()].flatMap((a) => userPosts.get(a)?.threads ?? [])].sort(byTime));
+    homeLogs.set(
+      address,
+      [...u.threads, ...[...u.following.keys()].flatMap((a) => userPosts.get(a)?.threads ?? [])].sort(byTime)
+    );
   }
   seeded = true;
 
@@ -280,7 +307,12 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
           scheduler.after(WELCOME_REPLY_MS, () => {
             const from = addresses.get(WELCOME_REPLY.from)!;
             addReply(thread, thread, from, WELCOME_REPLY.body, now());
-            emit({ kind: "replied", from: WELCOME_REPLY.from, body: WELCOME_REPLY.body, thread: { address: me, threadId: thread.id } });
+            emit({
+              kind: "replied",
+              from: WELCOME_REPLY.from,
+              body: WELCOME_REPLY.body,
+              thread: { address: me, threadId: thread.id },
+            });
             emit({ kind: "changed" });
           });
         }
@@ -364,7 +396,10 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
       return address ? user(address) : undefined;
     },
     usersByPrefix: (prefix: string, max: number): string[] =>
-      [...addresses.keys()].filter((n) => n.startsWith(prefix)).sort().slice(0, max),
+      [...addresses.keys()]
+        .filter((n) => n.startsWith(prefix))
+        .sort()
+        .slice(0, max),
 
     followers(address: string, startIndex: number, endIndex: number) {
       const u = userPosts.get(address);
@@ -379,7 +414,9 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
       const all = [...u.following];
       return {
         n_following: all.length,
-        following: all.slice(startIndex, endIndex).map(([a, since]) => ({ address: a, started_following_at: since.toISOString() })),
+        following: all
+          .slice(startIndex, endIndex)
+          .map(([a, since]) => ({ address: a, started_following_at: since.toISOString() })),
       };
     },
 

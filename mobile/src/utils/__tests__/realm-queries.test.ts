@@ -1,13 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  buildQuery,
-  parseQEvalJson,
-  parseQEvalString,
-  parseQuery,
-  DEFAULT_AVATAR,
-  type RealmQuery,
-} from "../realm-queries.ts";
+import { buildQuery, parseQEvalJson, parseQEvalString, parseQuery, DEFAULT_AVATAR, type RealmQuery } from "../realm-queries.ts";
 
 const ADDR = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
 

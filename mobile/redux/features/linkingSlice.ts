@@ -9,6 +9,7 @@ import { getActiveNetwork } from "@gno/utils/network-store";
 import { broadcastSignedTx } from "@gno/utils/tm2-rpc";
 import { demoStore } from "@gno/demo/use-demo";
 import { isCurrentEpoch, walletRequests, type SignRequest } from "@gno/demo/wallet";
+import { eventOfCall } from "@gno/demo/guide/steps";
 
 /** How long the simulated wallet's "Sending…" lasts. */
 const DEMO_SEND_MS = 1000;
@@ -128,6 +129,8 @@ export const demoSigned = createAppAsyncThunk<void, SignRequest, ThunkExtra>("tx
   // Left or restarted meanwhile: the request belongs to a world which is gone.
   if (!demo.world || !isCurrentEpoch(request, demo.epoch)) throw new Error("The demo was left.");
   demo.world.apply(request.call, request.signer);
+  const event = eventOfCall(request.call.fnc);
+  if (event) demoStore.emit(event);
 });
 
 /**

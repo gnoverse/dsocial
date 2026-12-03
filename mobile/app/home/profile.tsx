@@ -29,6 +29,7 @@ import { usePostsCount } from "@gno/hooks/use-posts-count";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
 import { OfferSheet } from "@gno/components/demo/offer-sheet";
+import { GuideTarget } from "@gno/components/demo/guide-target";
 import { confirmLeave, confirmRestart } from "@gno/components/demo/confirm";
 import { useWorldChanged } from "@gno/demo/demo-provider";
 import { shortAddress } from "@gno/utils/format";
@@ -181,7 +182,9 @@ export default function Page() {
             <>
               <View style={styles.card}>
                 <View style={styles.identity}>
-                  <AvatarPicker onChanged={onAvatarChanged} />
+                  <GuideTarget id="profile.avatar">
+                    <AvatarPicker onChanged={onAvatarChanged} />
+                  </GuideTarget>
                   <View style={styles.identityTexts}>
                     <Text style={styles.name} numberOfLines={1}>
                       {account?.name}

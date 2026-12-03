@@ -5,6 +5,7 @@ import { theme } from "@gno/styles/theme";
 import { confirmLeave } from "./confirm";
 import { DEMO_AMBER } from "./demo-pill";
 import { TopOverlay } from "./top-overlay";
+import { GuideTarget } from "./guide-target";
 
 /** The badge's height: small enough for the strip between the Dynamic Island (or the notch) and the header. */
 const H = 14;
@@ -23,19 +24,21 @@ export function DemoBadge() {
   return (
     <TopOverlay>
       <View style={[styles.row, { top: badgeTop(insets.top) }]} pointerEvents="box-none">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Demo mode. Tap to leave"
-          hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }}
-          style={styles.badge}
-          onPress={async () => {
-            if (await confirmLeave()) demoStore.leave();
-          }}
-        >
-          <Text style={styles.text} allowFontScaling={false}>
-            DEMO
-          </Text>
-        </Pressable>
+        <GuideTarget id="demo.badge">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Demo mode. Tap to leave"
+            hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }}
+            style={styles.badge}
+            onPress={async () => {
+              if (await confirmLeave()) demoStore.leave();
+            }}
+          >
+            <Text style={styles.text} allowFontScaling={false}>
+              DEMO
+            </Text>
+          </Pressable>
+        </GuideTarget>
       </View>
     </TopOverlay>
   );

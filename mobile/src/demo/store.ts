@@ -68,7 +68,15 @@ export function createDemoStore(makeWorld: () => World) {
       state.world?.dispose();
       unsubscribeWorld?.();
       unsubscribeWorld = undefined;
-      set({ on: false, epoch: state.epoch + 1, guideStep: null, world: undefined, pushChoice: undefined, banner: undefined, postedOnce: false });
+      set({
+        on: false,
+        epoch: state.epoch + 1,
+        guideStep: null,
+        world: undefined,
+        pushChoice: undefined,
+        banner: undefined,
+        postedOnce: false,
+      });
     },
 
     /** Who the user was before the demo, once, after leaving it. */
