@@ -136,6 +136,19 @@ make android
 make start
 ```
 
+## Demo mode
+
+The demo lets anyone, App Store and Play reviewers included, use every feature without Gnokey Mobile, a key or tokens.
+It is offline and nothing is kept. See the [design](../docs/superpowers/specs/2026-12-03-demo-mode-design.md).
+
+- **How to reach it:** on first launch, tap **Try the demo**; or, any time, **Profile › Demo mode › Try demo mode**.
+  The DEMO badge at the top, or Profile › Demo mode › Leave demo mode, leaves it.
+- **Notes for the store reviewers:** "No account is needed: on first launch tap *Try the demo* (or Profile › Demo mode).
+  A guide shows each feature; every action is simulated, including the wallet that signs it."
+- **The code:** `src/demo/` (the in-memory world, the gnonative and indexer fakes, the store, the guide's steps — pure
+  modules with Node tests), `components/demo/` (badge, offer, wallet sheet, notification banner, guide bubble). The
+  app's realm queries are built and parsed in `src/utils/realm-queries.ts`, shared with the fake gnonative.
+
 ## Manual release to Google Play Store and Apple App Store
 
 The manual release process uses the [`eas`](https://docs.expo.dev/build/setup/#install-the-latest-eas-cli) CLI to submit the app to the stores.
