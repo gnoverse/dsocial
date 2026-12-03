@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { broadcastTx, setLinkingData, useAppDispatch, walletFailed } from "@gno/redux";
 import { consumeState } from "@gno/utils/callback-state";
 import { isWalletCallback, parseCallback } from "@gno/utils/gnoconnect";
+import { isDemo } from "@gno/demo/use-demo";
 
 /** Handle the answers of the GnoConnect wallet. */
 const LinkingProvider = ({ children }: { children: React.ReactNode }) => {
@@ -14,6 +15,9 @@ const LinkingProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (!url || !isWalletCallback(url)) return;
+    // A real wallet's answer isn't for the demo: left unconsumed, it is handled when the demo is left (the tree
+    // remounts and reads the URL again).
+    if (isDemo()) return;
 
     const { state, status, code, address, chainid, signedtx } = parseCallback(url);
     if (!state || !consumeState(state)) {

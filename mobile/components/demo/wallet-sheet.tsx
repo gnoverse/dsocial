@@ -39,7 +39,9 @@ export function WalletSheet() {
   const signer = request.signer === demoStore.get().world?.me ? DEMO_NAME : request.signer;
 
   const onReject = () => dispatch(walletFailed({ state: request.state, status: "cancelled" }));
-  const onSign = () => dispatch(demoSigned(request));
+  const onSign = () => {
+    if (walletRequests.startSigning(request.state)) dispatch(demoSigned(request));
+  };
 
   return (
     <TopOverlay modal>

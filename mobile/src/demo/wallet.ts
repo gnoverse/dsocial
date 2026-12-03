@@ -7,6 +7,7 @@ export type SignRequest = { state: string; epoch: number; call: WorldCall; signe
 export function createWalletRequests() {
   let queue: SignRequest[] = [];
   let counter = 0;
+  const signing = new Set<string>();
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach((f) => f());
 
@@ -19,12 +20,20 @@ export function createWalletRequests() {
       return state;
     },
     current: (): SignRequest | undefined => queue[0],
+    /** True the first time only: Sign tapped twice signs once. */
+    startSigning(state: string): boolean {
+      if (signing.has(state) || !queue.some((r) => r.state === state)) return false;
+      signing.add(state);
+      return true;
+    },
     done(state: string) {
       queue = queue.filter((r) => r.state !== state);
+      signing.delete(state);
       changed();
     },
     clear() {
       queue = [];
+      signing.clear();
       changed();
     },
     subscribe(f: () => void): () => void {

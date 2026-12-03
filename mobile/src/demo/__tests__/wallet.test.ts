@@ -56,3 +56,11 @@ test("clear drops every request", () => {
   w.clear();
   assert.equal(w.current(), undefined);
 });
+
+test("a request is signed once, however many taps", () => {
+  const w = createWalletRequests();
+  const state = w.open(call("PostMessage"), "g1me", 1);
+  assert.equal(w.startSigning(state), true);
+  assert.equal(w.startSigning(state), false);
+  assert.equal(w.startSigning("demo-404"), false);
+});

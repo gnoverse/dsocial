@@ -68,3 +68,12 @@ test("demo modules import no network client", async () => {
     assert.doesNotMatch(text, /fetch\(|tm2-rpc|@connectrpc|grpc\/client|Linking\.openURL|requestPermissionsAsync|scheduleNotificationAsync/, f);
   }
 });
+
+test("providers under DemoProvider that reach the network stand down in demo mode", async () => {
+  const { readFileSync } = await import("node:fs");
+  // They remount on each switch (DemoProvider's key): their mount effects run inside the demo too.
+  for (const f of ["network-provider.tsx", "linking-provider.tsx", "notification-provider.tsx"]) {
+    const text = readFileSync(new URL(`../../provider/${f}`, import.meta.url), "utf8");
+    assert.match(text, /isDemo\(\)/, f);
+  }
+});
