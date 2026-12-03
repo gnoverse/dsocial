@@ -1,0 +1,390 @@
+// Demo mode's world: an in-memory dSocial realm (posts, replies, reposts, gnods, follows, names, avatars) built from
+// the seed, which answers the app's queries with the realm's JSON and applies the calls the simulated wallet signs.
+// Nothing moves by itself: only the scripted reactions to the user's own actions (spec §6.3). Imports nothing from
+// React Native, for Node's test runner.
+import { DEMO_NAME, SEED_ACCOUNTS, SEED_FOLLOWS, SEED_POSTS, WELCOME_REPLY } from "./seed.ts";
+import { PROFILE_REALM, type UserAndPostID } from "../utils/realm-queries.ts";
+
+/** The same as HASHTAG_PATTERN in src/utils/rich-text.ts (which a test checks), itself the realm's parseHashtags. */
+export const HASHTAG_PATTERN = /(?<![\p{L}\p{M}\p{Nd}_&\/#])#([\p{L}\p{M}\p{Nd}_]*\p{L}[\p{L}\p{M}\p{Nd}_]*)/gu;
+
+/** The realm's Post.MarshalJSON. */
+export type PostJson = {
+  id: number;
+  createdAt: string;
+  creator: string;
+  user_posts_addr: string;
+  thread_id: number;
+  n_gnods: number;
+  n_replies: number;
+  n_replies_all: number;
+  parent_id: number;
+  repost_user?: string;
+  body: string;
+};
+
+export type ThreadPostsJson = { n_threads: number; posts: { index: number; post: PostJson }[] };
+
+export type WorldCall = { packagePath: string; fnc: string; args: [string, string][] };
+
+export type WorldEvent =
+  | { kind: "changed" }
+  | { kind: "firstPost"; threadId: number }
+  | { kind: "replied"; from: string; body: string; thread: { address: string; threadId: number } };
+
+export interface Scheduler {
+  after(ms: number, f: () => void): void;
+  cancelAll(): void;
+}
+
+/** A Scheduler on setTimeout. */
+export const timeoutScheduler = (): Scheduler => {
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  return {
+    after: (ms, f) => {
+      const t = setTimeout(() => {
+        timers.delete(t);
+        f();
+      }, ms);
+      timers.add(t);
+    },
+    cancelAll: () => {
+      timers.forEach(clearTimeout);
+      timers.clear();
+    },
+  };
+};
+
+/** When the scripted reactions happen after the action (spec §6.3). */
+export const WELCOME_REPLY_MS = 5000;
+export const REPLY_GNOD_MS = 3000;
+
+type Post = {
+  id: number;
+  owner: string;
+  creator: string;
+  threadId: number;
+  parentId: number;
+  body: string;
+  createdAt: Date;
+  gnods: Set<string>;
+  replies: Post[];
+  /** For a thread: every reply in it. */
+  repliesAll: Post[];
+  repostUser?: string;
+};
+
+type UserPosts = {
+  counter: number;
+  threads: Post[];
+  followers: Set<string>;
+  following: Map<string, Date>;
+};
+
+export type World = ReturnType<typeof createWorld>;
+
+export function createWorld({ now, scheduler, realm }: { now: () => Date; scheduler: Scheduler; realm: string }) {
+  const names = new Map<string, string>(); // address → name
+  const addresses = new Map<string, string>(); // name → address
+  for (const a of SEED_ACCOUNTS) {
+    names.set(a.address, a.name);
+    addresses.set(a.name, a.address);
+  }
+  const me = addresses.get(DEMO_NAME)!;
+  const userPosts = new Map<string, UserPosts>();
+  const hashtags = new Map<string, Post[]>();
+  const avatars = new Map<string, string>();
+  const listeners = new Set<(e: WorldEvent) => void>();
+  const seedRefs = new Map<string, Post>();
+  let disposed = false;
+  let firstThread: number | undefined;
+  const followedBack = new Set<string>();
+  const gnoddedThreads = new Set<string>();
+
+  const emit = (e: WorldEvent) => listeners.forEach((f) => f(e));
+
+  const postsOf = (address: string): UserPosts => {
+    let u = userPosts.get(address);
+    if (!u) {
+      u = { counter: 0, threads: [], followers: new Set(), following: new Map() };
+      userPosts.set(address, u);
+    }
+    return u;
+  };
+
+  const index = (post: Post) => {
+    const seen = new Set<string>();
+    for (const m of post.body.matchAll(HASHTAG_PATTERN)) {
+      const tag = m[1].toLowerCase();
+      if (seen.has(tag)) continue;
+      seen.add(tag);
+      const list = hashtags.get(tag) ?? [];
+      list.push(post);
+      hashtags.set(tag, list);
+    }
+  };
+
+  const newPost = (owner: string, creator: string, body: string, at: Date, threadId: number | undefined, parentId: number, repostUser?: string): Post => {
+    const u = postsOf(owner);
+    const id = ++u.counter;
+    const post: Post = { id, owner, creator, threadId: threadId ?? id, parentId, body, createdAt: at, gnods: new Set(), replies: [], repliesAll: [], repostUser };
+    index(post);
+    return post;
+  };
+
+  const getThread = (owner: string, threadId: number): Post => {
+    const thread = userPosts.get(owner)?.threads.find((p) => p.id === threadId);
+    if (!thread) throw new Error(`thread does not exist with id ${threadId}`);
+    return thread;
+  };
+
+  const getReply = (thread: Post, replyId: number): Post => {
+    const reply = thread.repliesAll.find((p) => p.id === replyId);
+    if (!reply) throw new Error(`reply does not exist with id ${replyId} in thread with id ${thread.id}`);
+    return reply;
+  };
+
+  const addThread = (author: string, body: string, at: Date): Post => {
+    const thread = newPost(author, author, body, at, undefined, 0);
+    postsOf(author).threads.push(thread);
+    return thread;
+  };
+
+  const addReply = (thread: Post, parent: Post, creator: string, body: string, at: Date): Post => {
+    const reply = newPost(thread.owner, creator, body, at, thread.id, parent.id);
+    parent.replies.push(reply);
+    thread.repliesAll.push(reply);
+    return reply;
+  };
+
+  const addRepost = (thread: Post, creator: string, comment: string, at: Date): Post => {
+    if (thread.parentId !== 0) throw new Error("cannot repost non-thread post");
+    const repost = newPost(creator, creator, comment, at, undefined, thread.id, thread.owner);
+    postsOf(creator).threads.push(repost);
+    return repost;
+  };
+
+  const gnod = (post: Post, by: string) => {
+    // The realm ignores a reaction to one's own post.
+    if (post.creator !== by) post.gnods.add(by);
+  };
+
+  const follow = (from: string, to: string, at: Date) => {
+    const f = postsOf(from);
+    if (f.following.has(to)) return;
+    f.following.set(to, at);
+    postsOf(to).followers.add(from);
+  };
+
+  // The seed, oldest first, so that ids grow with time as on a chain.
+  const start = now().getTime();
+  const at = (minutesAgo: number) => new Date(start - minutesAgo * 60_000);
+  for (const [from, to] of SEED_FOLLOWS) follow(addresses.get(from)!, addresses.get(to)!, at(10_000));
+  for (const s of [...SEED_POSTS].sort((a, b) => b.minutesAgo - a.minutesAgo)) {
+    const author = addresses.get(s.author)!;
+    let post: Post;
+    if (s.replyTo) {
+      const parent = seedRefs.get(s.replyTo)!;
+      post = addReply(getThread(parent.owner, parent.threadId), parent, author, s.body, at(s.minutesAgo));
+    } else if (s.repostOf) {
+      post = addRepost(seedRefs.get(s.repostOf)!, author, s.body, at(s.minutesAgo));
+    } else {
+      post = addThread(author, s.body, at(s.minutesAgo));
+    }
+    for (const name of s.gnodBy ?? []) gnod(post, addresses.get(name)!);
+    seedRefs.set(s.key, post);
+  }
+
+  const toJson = (p: Post): PostJson => ({
+    id: p.id,
+    createdAt: p.createdAt.toISOString(),
+    creator: p.creator,
+    user_posts_addr: p.owner,
+    thread_id: p.threadId,
+    n_gnods: p.gnods.size,
+    n_replies: p.replies.length,
+    n_replies_all: p.repliesAll.length,
+    parent_id: p.parentId,
+    ...(p.repostUser ? { repost_user: p.repostUser } : {}),
+    body: p.body,
+  });
+
+  const page = (posts: Post[], startIndex: number, endIndex: number): ThreadPostsJson => {
+    const out: ThreadPostsJson = { n_threads: posts.length, posts: [] };
+    for (let i = startIndex; i < endIndex && i < posts.length; i++) out.posts.push({ index: i, post: toJson(posts[i]) });
+    return out;
+  };
+
+  const byTime = (a: Post, b: Post) => a.createdAt.getTime() - b.createdAt.getTime();
+
+  const homeOf = (address: string): Post[] => {
+    const u = userPosts.get(address);
+    if (!u) throw new Error("posts for userPostsAddr do not exist");
+    const followed = [...u.following.keys()].flatMap((a) => userPosts.get(a)?.threads ?? []);
+    return [...u.threads, ...followed].sort(byTime);
+  };
+
+  const arg = (call: WorldCall, name: string): string => {
+    const found = call.args.find(([n]) => n === name);
+    if (!found) throw new Error(`missing argument ${name} of ${call.fnc}`);
+    return found[1];
+  };
+
+  const target = (call: WorldCall): { thread: Post; post: Post } => {
+    const thread = getThread(arg(call, "userPostsAddr"), Number(arg(call, "threadid")));
+    const postId = Number(arg(call, "postid"));
+    return { thread, post: postId === thread.id ? thread : getReply(thread, postId) };
+  };
+
+  const apply = (call: WorldCall, signer: string): void => {
+    if (disposed) throw new Error("the demo is over");
+    const time = now();
+    if (call.packagePath === PROFILE_REALM) {
+      if (call.fnc !== "SetStringField" || arg(call, "field") !== "Avatar") throw new Error(`unknown function ${call.fnc}`);
+      avatars.set(signer, arg(call, "value"));
+      emit({ kind: "changed" });
+      return;
+    }
+    if (call.packagePath !== realm) throw new Error(`unknown realm ${call.packagePath}`);
+
+    switch (call.fnc) {
+      case "PostMessage": {
+        const thread = addThread(signer, arg(call, "body"), time);
+        if (signer === me && firstThread === undefined) {
+          firstThread = thread.id;
+          emit({ kind: "firstPost", threadId: thread.id });
+          scheduler.after(WELCOME_REPLY_MS, () => {
+            const from = addresses.get(WELCOME_REPLY.from)!;
+            addReply(thread, thread, from, WELCOME_REPLY.body, now());
+            emit({ kind: "replied", from: WELCOME_REPLY.from, body: WELCOME_REPLY.body, thread: { address: me, threadId: thread.id } });
+            emit({ kind: "changed" });
+          });
+        }
+        break;
+      }
+      case "PostReply": {
+        const { thread, post } = target(call);
+        const reply = addReply(thread, post, signer, arg(call, "body"), time);
+        const key = `${thread.owner}:${thread.id}`;
+        if (signer === me && thread.owner !== me && !gnoddedThreads.has(key)) {
+          gnoddedThreads.add(key);
+          scheduler.after(REPLY_GNOD_MS, () => {
+            gnod(reply, thread.owner);
+            emit({ kind: "changed" });
+          });
+        }
+        break;
+      }
+      case "RepostThread":
+        addRepost(getThread(arg(call, "userPostsAddr"), Number(arg(call, "threadid"))), signer, arg(call, "comment"), time);
+        break;
+      case "AddReaction":
+        gnod(target(call).post, signer);
+        break;
+      case "Follow": {
+        const followed = arg(call, "followedAddr");
+        if (!userPosts.has(followed)) throw new Error("posts for followedAddr do not exist");
+        follow(signer, followed, time);
+        if (signer === me && !followedBack.has(followed)) {
+          followedBack.add(followed);
+          follow(followed, me, time);
+        }
+        break;
+      }
+      case "Unfollow": {
+        const followed = arg(call, "followedAddr");
+        postsOf(signer).following.delete(followed);
+        userPosts.get(followed)?.followers.delete(signer);
+        break;
+      }
+      default:
+        throw new Error(`unknown function ${call.fnc}`);
+    }
+    emit({ kind: "changed" });
+  };
+
+  const user = (address: string) => {
+    const name = names.get(address);
+    return name ? { address, name, deleted: false as const } : undefined;
+  };
+
+  return {
+    me,
+    meName: DEMO_NAME,
+    realm,
+
+    threadPosts(address: string, threadId: number, replyId: number, startIndex: number, endIndex: number): ThreadPostsJson {
+      const u = userPosts.get(address);
+      if (!u) throw new Error("posts for userPostsAddr do not exist");
+      if (threadId === 0) return page(u.threads, startIndex, endIndex);
+      const thread = getThread(address, threadId);
+      return page(replyId === 0 ? thread.replies : getReply(thread, replyId).replies, startIndex, endIndex);
+    },
+
+    hashtagPosts(tag: string, startIndex: number, endIndex: number): ThreadPostsJson {
+      return page(hashtags.get(tag.toLowerCase()) ?? [], startIndex, endIndex);
+    },
+
+    topPostsById(items: UserAndPostID[]): (PostJson | Record<string, never>)[] {
+      return items.map(({ userPostAddr, postID }) => {
+        const thread = userPosts.get(userPostAddr)?.threads.find((p) => p.id === postID);
+        return thread ? toJson(thread) : {};
+      });
+    },
+
+    homePosts(address: string, startIndex: number, endIndex: number): { n: number; items: UserAndPostID[] } {
+      const home = homeOf(address);
+      return { n: home.length, items: home.slice(startIndex, endIndex).map((p) => ({ userPostAddr: p.owner, postID: p.id })) };
+    },
+
+    userByAddress: user,
+    userByName: (name: string) => {
+      const address = addresses.get(name);
+      return address ? user(address) : undefined;
+    },
+    usersByPrefix: (prefix: string, max: number): string[] =>
+      [...addresses.keys()].filter((n) => n.startsWith(prefix)).sort().slice(0, max),
+
+    followers(address: string, startIndex: number, endIndex: number) {
+      const u = userPosts.get(address);
+      if (!u) return undefined;
+      const all = [...u.followers];
+      return { n_followers: all.length, followers: all.slice(startIndex, endIndex).map((a) => ({ address: a })) };
+    },
+
+    following(address: string, startIndex: number, endIndex: number) {
+      const u = userPosts.get(address);
+      if (!u) return undefined;
+      const all = [...u.following];
+      return {
+        n_following: all.length,
+        following: all.slice(startIndex, endIndex).map(([a, since]) => ({ address: a, started_following_at: since.toISOString() })),
+      };
+    },
+
+    avatar: (address: string): string | undefined => avatars.get(address),
+
+    /** The id of the first thread the user posted in the demo. */
+    firstThreadId: (): number | undefined => firstThread,
+
+    /** Where a seed post is (for the guide). */
+    seedPost(key: string): UserAndPostID | undefined {
+      const p = seedRefs.get(key);
+      return p ? { userPostAddr: p.owner, postID: p.id } : undefined;
+    },
+
+    apply,
+
+    subscribe(f: (e: WorldEvent) => void): () => void {
+      if (disposed) return () => {};
+      listeners.add(f);
+      return () => listeners.delete(f);
+    },
+
+    dispose() {
+      disposed = true;
+      scheduler.cancelAll();
+      listeners.clear();
+    },
+  };
+}
