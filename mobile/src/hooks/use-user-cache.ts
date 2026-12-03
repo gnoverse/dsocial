@@ -1,12 +1,15 @@
 import { User } from "@gno/types";
 import { getActiveNetwork } from "@gno/utils/network-store";
-import { useGnoNativeContext } from "@gnolang/gnonative";
+import { useGno } from "@gno/provider/gno-provider";
 import { buildQuery, DEFAULT_AVATAR, parseQEvalJson, parseQEvalString, PROFILE_REALM } from "@gno/utils/realm-queries";
 
 const usersCache = new Map<string, User>();
 
+/** Forget every user: demo mode does it on entering and leaving, so that no user crosses worlds. */
+export const clearUserCache = () => usersCache.clear();
+
 export const useUserCache = () => {
-  const { gnonative } = useGnoNativeContext();
+  const { gnonative } = useGno();
 
   async function getUser(bech32: string): Promise<User> {
     if (usersCache.has(bech32)) {

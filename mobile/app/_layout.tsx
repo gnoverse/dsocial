@@ -3,6 +3,8 @@ import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { Guard } from "@gno/components/auth/guard";
 import { GnoNativeProvider } from "@gnolang/gnonative";
 import { IndexerProvider } from "@gno/provider/indexer-provider";
+import { DemoProvider } from "@gno/demo/demo-provider";
+import { demoStore } from "@gno/demo/use-demo";
 import { NotificationProvider } from "@gno/provider/notification-provider";
 import { ReduxProvider } from "redux/redux-provider";
 import { LinkingProvider } from "@gno/provider/linking-provider";
@@ -23,6 +25,9 @@ import {
 
 // Keep the splash screen until the fonts are loaded, to avoid a flash of the system font.
 SplashScreen.preventAutoHideAsync();
+
+// TEMPORARY (demo mode, before its UI exists): enter and leave it from the debugger console.
+if (__DEV__) (globalThis as any).__demo = demoStore;
 
 // The network is also set in gnonative by switchNetwork.
 const activeNetwork = getActiveNetwork();
@@ -52,34 +57,36 @@ export default function AppLayout() {
 
   return (
     <GnoNativeProvider config={gnoDefaultConfig}>
-      <IndexerProvider>
-        <ReduxProvider>
-          <NetworkProvider>
-            <LinkingProvider>
-              <ThemeProvider value={DefaultTheme}>
-                <Guard>
-                  <NotificationProvider>
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        headerLargeTitle: true,
-                        headerBackVisible: false,
-                      }}
-                    >
-                      <Stack.Screen name="post/index" options={{ presentation: "modal" }} />
-                      <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
-                      <Stack.Screen name="push-notifications" options={{ presentation: "modal" }} />
-                    </Stack>
-                  </NotificationProvider>
-                  <FeedbackSnackbar />
-                  {/* Dark icons on the app's light screens; the welcome screen sets light ones while it is shown. */}
-                  <StatusBar style="dark" />
-                </Guard>
-              </ThemeProvider>
-            </LinkingProvider>
-          </NetworkProvider>
-        </ReduxProvider>
-      </IndexerProvider>
+      <DemoProvider>
+        <IndexerProvider>
+          <ReduxProvider>
+            <NetworkProvider>
+              <LinkingProvider>
+                <ThemeProvider value={DefaultTheme}>
+                  <Guard>
+                    <NotificationProvider>
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          headerLargeTitle: true,
+                          headerBackVisible: false,
+                        }}
+                      >
+                        <Stack.Screen name="post/index" options={{ presentation: "modal" }} />
+                        <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
+                        <Stack.Screen name="push-notifications" options={{ presentation: "modal" }} />
+                      </Stack>
+                    </NotificationProvider>
+                    <FeedbackSnackbar />
+                    {/* Dark icons on the app's light screens; the welcome screen sets light ones while it is shown. */}
+                    <StatusBar style="dark" />
+                  </Guard>
+                </ThemeProvider>
+              </LinkingProvider>
+            </NetworkProvider>
+          </ReduxProvider>
+        </IndexerProvider>
+      </DemoProvider>
     </GnoNativeProvider>
   );
 }

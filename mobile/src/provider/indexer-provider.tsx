@@ -2,6 +2,8 @@ import { createContext, useContext, useMemo } from "react";
 import * as Grpc from "@gno/grpc/client";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { formatUserAndPostIDs } from "@gno/utils/realm-queries";
+import { useDemo } from "@gno/demo/use-demo";
+import { createFakeIndexer } from "@gno/demo/fake-indexer";
 
 import { Client } from "@connectrpc/connect";
 import { HelloResponse, HelloStreamResponse } from "@gno/grpc/gen/indexerservice_pb";
@@ -22,6 +24,8 @@ const IndexerContext = createContext<IndexerContextProps | null>(null);
 
 const IndexerProvider: React.FC<IndexerProviderProps> = ({ children }) => {
   const { indexer, label } = useActiveNetwork();
+  const world = useDemo((s) => s.world);
+  const demoIndexer = useMemo(() => (world ? createFakeIndexer(world) : undefined), [world]);
   const clientInstance = useMemo(() => (indexer ? Grpc.createIndexerClient(indexer) : undefined), [indexer]);
 
   const getClient = () => {
@@ -36,6 +40,7 @@ const IndexerProvider: React.FC<IndexerProviderProps> = ({ children }) => {
   // total number of home posts and addrAndIDs is a Go string of the slice of
   // UserAndPostID which to use in qEval `GetJsonTopPostsByID(${addrAndIDs})`.
   const getHomePosts = async (userPostAddr: string, startIndex: bigint, endIndex: bigint): Promise<[number, string]> => {
+    if (demoIndexer) return demoIndexer.getHomePosts(userPostAddr, startIndex, endIndex);
     const client = getClient();
 
     const homePostsResult = await client.getHomePosts({

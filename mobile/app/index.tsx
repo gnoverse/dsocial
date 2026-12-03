@@ -108,7 +108,8 @@ export default function Root() {
             </RNText>
             <Ionicons name="chevron-down" size={14} color={theme.colors.onBrandMuted} />
           </Pressable>
-          <RNText style={styles.version}>v{appVersion}</RNText>
+          {/* TEMPORARY (demo mode, before its UI exists) */}
+          <RNText style={styles.version} onLongPress={__DEV__ ? () => (globalThis as any).__demo?.enter(undefined) : undefined}>v{appVersion}</RNText>
         </View>
       </View>
     </View>

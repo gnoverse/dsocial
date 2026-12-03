@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
-import { useGnoNativeContext } from "@gnolang/gnonative";
+import { useGno } from "@gno/provider/gno-provider";
 import {
   avatarTxAndRedirectToSign,
   clearLinking,
@@ -27,6 +27,7 @@ import { useUserCache } from "@gno/hooks/use-user-cache";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
 import { useActiveNetwork } from "@gno/utils/network-store";
+import { useDemo } from "@gno/demo/use-demo";
 import { shortAddress } from "@gno/utils/format";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { SettingsGroup, SettingsRow } from "@gno/components/ui/settings";
@@ -46,7 +47,7 @@ export default function Page() {
 
   const account = useAppSelector(selectAccount);
   const guest = useAppSelector(selectIsGuest);
-  const { gnonative } = useGnoNativeContext();
+  const { gnonative } = useGno();
   const search = useSearch();
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
@@ -55,6 +56,7 @@ export default function Page() {
   const userCache = useUserCache();
   const postsCount = usePostsCount();
   const network = useActiveNetwork();
+  const demo = useDemo((s) => s.on);
   const insets = useSafeAreaInsets();
 
   const avatarTx = useWalletTx(() => {
@@ -217,8 +219,8 @@ export default function Page() {
               icon={<Ionicons name="globe-outline" size={18} color={theme.colors.action} />}
               tint={{ background: theme.colors.actionTint, foreground: theme.colors.action }}
               title="Network"
-              subtitle={`${network.label} · chain ${chainID}`}
-              onPress={() => router.navigate("/network")}
+              subtitle={demo ? "Demo · simulated" : `${network.label} · chain ${chainID}`}
+              onPress={demo ? undefined : () => router.navigate("/network")}
             />
             <PushNotificationsRow
               state={push.state}
@@ -235,10 +237,17 @@ export default function Page() {
           </SettingsGroup>
 
           <SettingsGroup>
-            <SettingsRow title={guest ? "Leave guest mode" : "Log out"} onPress={onPressLogout} />
+            {/* In demo mode, the way out is Leave demo mode. */}
+            <SettingsRow title={guest ? "Leave guest mode" : "Log out"} onPress={onPressLogout} disabled={demo} />
           </SettingsGroup>
 
-          <Text style={styles.version}>dSocial v{Application.nativeApplicationVersion}</Text>
+          {/* TEMPORARY (demo mode, before its UI exists) */}
+          <Text
+            style={styles.version}
+            onLongPress={__DEV__ ? () => (globalThis as any).__demo?.[demo ? "leave" : "enter"](demo ? undefined : { account, guest }) : undefined}
+          >
+            dSocial v{Application.nativeApplicationVersion}
+          </Text>
         </ScrollView>
       </View>
       <ProgressViewModal visible={modalVisible} onRequestClose={() => setModalVisible(false)} />

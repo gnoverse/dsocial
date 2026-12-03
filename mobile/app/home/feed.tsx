@@ -9,6 +9,7 @@ import Text from "@gno/components/text";
 import { FeedView } from "@gno/components/view";
 import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
+import { useDemo } from "@gno/demo/use-demo";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScreenHeader } from "@gno/components/ui/screen-header";
@@ -33,6 +34,7 @@ export default function Page() {
     if (account) push.onFeedShown();
   }, [account?.bech32]);
   const network = useActiveNetwork();
+  const demo = useDemo((s) => s.on);
 
   // The gnod shows on the post where it is, without moving the feed.
   const gnodTx = useWalletTx(() => feedController.current?.refresh());
@@ -106,7 +108,7 @@ export default function Page() {
           </Pressable>
         }
       />
-      {network.indexer ? (
+      {network.indexer || demo ? (
         <FeedView
           onPress={onPress}
           onGnod={onGnod}

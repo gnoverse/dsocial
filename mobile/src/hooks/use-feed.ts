@@ -1,6 +1,7 @@
 import { ParentPost, Post, User } from "@gno/types";
 import { getActiveNetwork } from "@gno/utils/network-store";
-import { ErrCode, errDetailOf, useGnoNativeContext } from "@gnolang/gnonative";
+import { ErrCode, errDetailOf } from "@gnolang/gnonative";
+import { useGno } from "@gno/provider/gno-provider";
 import { useUserCache } from "./use-user-cache";
 import useGnoJsonParser from "./use-gno-json-parser";
 import { useIndexerContext } from "@gno/provider/indexer-provider";
@@ -19,7 +20,7 @@ const isNoUserPosts = (error: unknown): boolean => {
 };
 
 export const useFeed = () => {
-  const { gnonative } = useGnoNativeContext();
+  const { gnonative } = useGno();
   const cache = useUserCache();
   const parser = useGnoJsonParser();
   const indexer = useIndexerContext();

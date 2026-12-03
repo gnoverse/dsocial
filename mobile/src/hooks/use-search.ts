@@ -1,12 +1,12 @@
 import { GetJsonFollowersResult, GetJsonFollowingResult, User } from "@gno/types";
 import { getActiveNetwork } from "@gno/utils/network-store";
-import { useGnoNativeContext } from "@gnolang/gnonative";
+import { useGno } from "@gno/provider/gno-provider";
 import { buildQuery, parseQEvalJson } from "@gno/utils/realm-queries";
 
 const MAX_RESULT = 10;
 
 export const useSearch = () => {
-  const { gnonative } = useGnoNativeContext();
+  const { gnonative } = useGno();
 
   async function GetJsonFollowersCount(address: string) {
 
