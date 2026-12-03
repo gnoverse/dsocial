@@ -2,9 +2,12 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { theme } from "@gno/styles/theme";
+import { useDemo } from "@gno/demo/use-demo";
 
 // Tells the user that Gnokey Mobile signs what they send, and on which network.
 export function SigningNote({ networkLabel }: { networkLabel: string }) {
+  // In demo mode nothing goes to a network.
+  const demo = useDemo((s) => s.on);
   return (
     <View style={styles.box}>
       <View style={styles.tile}>
@@ -14,7 +17,7 @@ export function SigningNote({ networkLabel }: { networkLabel: string }) {
       <View style={styles.network}>
         <View style={styles.dot} />
         <Text style={styles.networkText} numberOfLines={1}>
-          {networkLabel}
+          {demo ? "Demo" : networkLabel}
         </Text>
       </View>
     </View>

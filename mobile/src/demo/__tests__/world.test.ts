@@ -126,12 +126,24 @@ test("following brings earlier posts", () => {
   assert.equal(world.followers(world.me, 0, 1000)!.n_followers, followers + 1);
 });
 
-test("home posts are oldest first", () => {
+test("home posts keep their indexes: the seed oldest first, then what arrives", () => {
   const { world } = setup();
   const { n, items } = world.homePosts(world.me, 0, 1000);
   assert.equal(items.length, n);
   const dates = world.topPostsById(items).map((p) => Date.parse((p as { createdAt: string }).createdAt));
   assert.deepEqual(dates, [...dates].sort((a, b) => a - b));
+  // The feed pages by index (see feed-pages.ts): what was there keeps its index, newcomers go after it.
+  const kenji = addr("kenji_m");
+  world.apply(call("Follow", [["followedAddr", kenji]]), world.me);
+  post(world, "mine");
+  const after = world.homePosts(world.me, 0, 1000).items;
+  assert.deepEqual(after.slice(0, n), items);
+  const added = world.topPostsById(after.slice(n)) as { creator: string; body: string }[];
+  assert.deepEqual(
+    added.map((p) => p.creator),
+    [kenji, kenji, world.me]
+  );
+  assert.equal(added[2].body, "mine");
 });
 
 test("first post triggers one scripted reply", () => {

@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef } from "react";
 import { router } from "expo-router";
 import { clearUserCache } from "@gno/hooks/use-user-cache";
-import { demoStore, useDemo } from "./use-demo";
+import { useDemo } from "./use-demo";
+import { walletRequests } from "./wallet";
 
 /**
  * Remounts everything under it when demo mode is entered, restarted or left (each bumps the epoch): no screen state,
@@ -18,6 +19,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     clearUserCache();
+    walletRequests.clear();
     // The remount already reset the navigation to the root stack's first screen.
     router.replace("/");
   }, [epoch]);

@@ -1,6 +1,6 @@
 import { isRejected } from "@reduxjs/toolkit";
 import { reportFeedback } from "../features/feedbackSlice";
-import { broadcastTx, walletFailed } from "../features/linkingSlice";
+import { broadcastTx, demoSigned, walletFailed } from "../features/linkingSlice";
 import { reloadAvatar } from "../features/accountSlice";
 import { describeError, describeWalletFailure } from "@gno/utils/describe-error";
 
@@ -24,7 +24,7 @@ export const feedbackReporter =
 
     if (walletFailed.match(action)) {
       store.dispatch(reportFeedback("error", describeWalletFailure(action.payload)));
-    } else if (broadcastTx.fulfilled.match(action)) {
+    } else if (broadcastTx.fulfilled.match(action) || demoSigned.fulfilled.match(action)) {
       store.dispatch(reportFeedback("success", "Transaction confirmed."));
     } else if (isRejected(action) && !action.meta.condition) {
       if (!SILENT.some((prefix) => action.type.startsWith(prefix))) {

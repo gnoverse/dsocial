@@ -96,6 +96,9 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
   const avatars = new Map<string, string>();
   const listeners = new Set<(e: WorldEvent) => void>();
   const seedRefs = new Map<string, Post>();
+  /** Each user's home feed, in the order posts arrived in it, like the indexer's: an index never moves. */
+  const homeLogs = new Map<string, Post[]>();
+  let seeded = false;
   let disposed = false;
   let firstThread: number | undefined;
   const followedBack = new Set<string>();
@@ -144,9 +147,16 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     return reply;
   };
 
+  /** A new thread or repost reaches its author's home feed and their followers'. */
+  const toHomes = (thread: Post) => {
+    if (!seeded) return;
+    for (const a of [thread.owner, ...postsOf(thread.owner).followers]) homeLogs.get(a)?.push(thread);
+  };
+
   const addThread = (author: string, body: string, at: Date): Post => {
     const thread = newPost(author, author, body, at, undefined, 0);
     postsOf(author).threads.push(thread);
+    toHomes(thread);
     return thread;
   };
 
@@ -161,6 +171,7 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     if (thread.parentId !== 0) throw new Error("cannot repost non-thread post");
     const repost = newPost(creator, creator, comment, at, undefined, thread.id, thread.owner);
     postsOf(creator).threads.push(repost);
+    toHomes(repost);
     return repost;
   };
 
@@ -174,6 +185,17 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     if (f.following.has(to)) return;
     f.following.set(to, at);
     postsOf(to).followers.add(from);
+    // Unlike the real indexer, the followed account's earlier posts come too (after what is there), so that following
+    // shows something in the demo.
+    const log = homeLogs.get(from);
+    if (log) log.push(...postsOf(to).threads.filter((p) => !log.includes(p)));
+  };
+
+  const unfollow = (from: string, to: string) => {
+    postsOf(from).following.delete(to);
+    userPosts.get(to)?.followers.delete(from);
+    const log = homeLogs.get(from);
+    if (log) homeLogs.set(from, log.filter((p) => p.owner !== to));
   };
 
   // The seed, oldest first, so that ids grow with time as on a chain.
@@ -194,6 +216,11 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     for (const name of s.gnodBy ?? []) gnod(post, addresses.get(name)!);
     seedRefs.set(s.key, post);
   }
+  const byTime = (a: Post, b: Post) => a.createdAt.getTime() - b.createdAt.getTime();
+  for (const [address, u] of userPosts) {
+    homeLogs.set(address, [...u.threads, ...[...u.following.keys()].flatMap((a) => userPosts.get(a)?.threads ?? [])].sort(byTime));
+  }
+  seeded = true;
 
   const toJson = (p: Post): PostJson => ({
     id: p.id,
@@ -215,13 +242,10 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     return out;
   };
 
-  const byTime = (a: Post, b: Post) => a.createdAt.getTime() - b.createdAt.getTime();
-
   const homeOf = (address: string): Post[] => {
-    const u = userPosts.get(address);
-    if (!u) throw new Error("posts for userPostsAddr do not exist");
-    const followed = [...u.following.keys()].flatMap((a) => userPosts.get(a)?.threads ?? []);
-    return [...u.threads, ...followed].sort(byTime);
+    const log = homeLogs.get(address);
+    if (!log) throw new Error("posts for userPostsAddr do not exist");
+    return log;
   };
 
   const arg = (call: WorldCall, name: string): string => {
@@ -291,12 +315,9 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
         }
         break;
       }
-      case "Unfollow": {
-        const followed = arg(call, "followedAddr");
-        postsOf(signer).following.delete(followed);
-        userPosts.get(followed)?.followers.delete(signer);
+      case "Unfollow":
+        unfollow(signer, arg(call, "followedAddr"));
         break;
-      }
       default:
         throw new Error(`unknown function ${call.fnc}`);
     }
