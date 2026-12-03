@@ -42,7 +42,7 @@ export function WalletSheet() {
   const onSign = () => dispatch(demoSigned(request));
 
   return (
-    <TopOverlay>
+    <TopOverlay modal>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={sending ? undefined : onReject} accessibilityLabel="Reject" />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>

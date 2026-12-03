@@ -16,7 +16,10 @@ import {
   useAppSelector,
 } from "@gno/redux";
 import * as Application from "expo-application";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { OfferSheet } from "@gno/components/demo/offer-sheet";
+import { demoStore, useDemo } from "@gno/demo/use-demo";
+import { markOffered, wasOffered } from "@gno/demo/offered";
 import { useRouter } from "expo-router";
 import { useActiveNetwork } from "@gno/utils/network-store";
 
@@ -31,6 +34,19 @@ export default function Root() {
   const insets = useSafeAreaInsets();
 
   const appVersion = Application.nativeApplicationVersion;
+
+  // Demo mode is offered once, at first launch (see the demo mode spec §3).
+  const demo = useDemo((s) => s.on);
+  const [offer, setOffer] = useState(() => !wasOffered());
+  const showOffer = offer && !demo && !account && !loading;
+  useEffect(() => {
+    if (showOffer) markOffered();
+  }, [showOffer]);
+
+  const tryDemo = () => {
+    setOffer(false);
+    demoStore.enter(undefined);
+  };
 
   useEffect(() => {
     if (loading || !bech32AddressSelected) return;
@@ -108,10 +124,10 @@ export default function Root() {
             </RNText>
             <Ionicons name="chevron-down" size={14} color={theme.colors.onBrandMuted} />
           </Pressable>
-          {/* TEMPORARY (demo mode, before its UI exists) */}
-          <RNText style={styles.version} onLongPress={__DEV__ ? () => (globalThis as any).__demo?.enter(undefined) : undefined}>v{appVersion}</RNText>
+          <RNText style={styles.version}>v{appVersion}</RNText>
         </View>
       </View>
+      <OfferSheet visible={showOffer} onTry={tryDemo} onClose={() => setOffer(false)} />
     </View>
   );
 }

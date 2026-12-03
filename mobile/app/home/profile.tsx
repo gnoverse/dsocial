@@ -27,7 +27,9 @@ import { useUserCache } from "@gno/hooks/use-user-cache";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
 import { useActiveNetwork } from "@gno/utils/network-store";
-import { useDemo } from "@gno/demo/use-demo";
+import { demoStore, useDemo } from "@gno/demo/use-demo";
+import { OfferSheet } from "@gno/components/demo/offer-sheet";
+import { confirmLeave, confirmRestart } from "@gno/components/demo/confirm";
 import { useWorldChanged } from "@gno/demo/demo-provider";
 import { shortAddress } from "@gno/utils/format";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
@@ -42,6 +44,7 @@ import * as Application from "expo-application";
 export default function Page() {
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [demoOffer, setDemoOffer] = useState(false);
   const [chainID, setChainID] = useState("");
   const [followersCount, setFollowersCount] = useState({ n_followers: 0, n_following: 0 });
   const [postsTotal, setPostsTotal] = useState<number | undefined>(undefined);
@@ -239,22 +242,55 @@ export default function Page() {
             />
           </SettingsGroup>
 
+          <SettingsGroup title="Demo mode">
+            {demo ? (
+              <>
+                <SettingsRow
+                  icon={<Ionicons name="refresh" size={18} color={theme.colors.action} />}
+                  tint={{ background: theme.colors.actionTint, foreground: theme.colors.action }}
+                  title="Restart the guide"
+                  subtitle="The demo starts over"
+                  onPress={async () => {
+                    if (await confirmRestart()) demoStore.restart();
+                  }}
+                />
+                <SettingsRow
+                  title="Leave demo mode"
+                  destructive
+                  onPress={async () => {
+                    if (await confirmLeave()) demoStore.leave();
+                  }}
+                />
+              </>
+            ) : (
+              <SettingsRow
+                icon={<Ionicons name="flask-outline" size={18} color={theme.colors.action} />}
+                tint={{ background: theme.colors.actionTint, foreground: theme.colors.action }}
+                title="Try demo mode"
+                subtitle="Everything simulated, nothing kept"
+                onPress={() => setDemoOffer(true)}
+              />
+            )}
+          </SettingsGroup>
+
           <SettingsGroup>
             {/* In demo mode, the way out is Leave demo mode. */}
             <SettingsRow title={guest ? "Leave guest mode" : "Log out"} onPress={onPressLogout} disabled={demo} />
           </SettingsGroup>
 
-          {/* TEMPORARY (demo mode, before its UI exists) */}
-          <Text
-            style={styles.version}
-            onLongPress={__DEV__ ? () => (globalThis as any).__demo?.[demo ? "leave" : "enter"](demo ? undefined : { account, guest }) : undefined}
-          >
-            dSocial v{Application.nativeApplicationVersion}
-          </Text>
+          <Text style={styles.version}>dSocial v{Application.nativeApplicationVersion}</Text>
         </ScrollView>
       </View>
       <ProgressViewModal visible={modalVisible} onRequestClose={() => setModalVisible(false)} />
       <LoadingModal visible={avatarTx.pending} />
+      <OfferSheet
+        visible={demoOffer}
+        onClose={() => setDemoOffer(false)}
+        onTry={() => {
+          setDemoOffer(false);
+          demoStore.enter(account ? { account, guest } : undefined);
+        }}
+      />
     </>
   );
 }

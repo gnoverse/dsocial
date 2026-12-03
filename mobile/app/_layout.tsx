@@ -4,7 +4,6 @@ import { Guard } from "@gno/components/auth/guard";
 import { GnoNativeProvider } from "@gnolang/gnonative";
 import { IndexerProvider } from "@gno/provider/indexer-provider";
 import { DemoProvider } from "@gno/demo/demo-provider";
-import { demoStore } from "@gno/demo/use-demo";
 import { NotificationProvider } from "@gno/provider/notification-provider";
 import { ReduxProvider } from "redux/redux-provider";
 import { LinkingProvider } from "@gno/provider/linking-provider";
@@ -13,6 +12,7 @@ import { getActiveNetwork } from "@gno/utils/network-store";
 import FeedbackSnackbar from "@gno/components/feedback/feedback-snackbar";
 import { WalletSheet } from "@gno/components/demo/wallet-sheet";
 import { DemoBanner, DemoEffects } from "@gno/components/demo/demo-banner";
+import { DemoBadge } from "@gno/components/demo/demo-badge";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -27,9 +27,6 @@ import {
 
 // Keep the splash screen until the fonts are loaded, to avoid a flash of the system font.
 SplashScreen.preventAutoHideAsync();
-
-// TEMPORARY (demo mode, before its UI exists): enter and leave it from the debugger console.
-if (__DEV__) (globalThis as any).__demo = demoStore;
 
 // The network is also set in gnonative by switchNetwork.
 const activeNetwork = getActiveNetwork();
@@ -80,6 +77,7 @@ export default function AppLayout() {
                       </Stack>
                       <DemoEffects />
                       <DemoBanner />
+                      <DemoBadge />
                     </NotificationProvider>
                     <FeedbackSnackbar />
                     <WalletSheet />
