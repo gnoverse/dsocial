@@ -28,6 +28,7 @@ import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { useDemo } from "@gno/demo/use-demo";
+import { useWorldChanged } from "@gno/demo/demo-provider";
 import { shortAddress } from "@gno/utils/format";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { SettingsGroup, SettingsRow } from "@gno/components/ui/settings";
@@ -74,6 +75,8 @@ export default function Page() {
     });
     return unsubscribe;
   }, [navigation]);
+
+  useWorldChanged(() => fetchAccountData().catch(console.log));
 
   // Turning on or off may ask the OS, then call the notification service.
   const onPushAction = async (action: () => Promise<void>) => {

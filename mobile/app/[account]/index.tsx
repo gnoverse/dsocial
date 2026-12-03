@@ -13,6 +13,7 @@ import ErrorView from "@gno/components/view/account/no-account-view";
 import { StyleSheet, View } from "react-native";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { theme } from "@gno/styles/theme";
+import { useWorldChanged } from "@gno/demo/demo-provider";
 
 export default function Page() {
   const accountName = useAppSelector(selectProfileAccountName)
@@ -82,6 +83,8 @@ export default function Page() {
       console.log(error);
     }
   }, [accountName]);
+
+  useWorldChanged(() => fetchData());
 
   const walletTx = useWalletTx(() => {
     fetchData();

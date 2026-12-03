@@ -12,6 +12,7 @@ import { NetworkProvider } from "@gno/provider/network-provider";
 import { getActiveNetwork } from "@gno/utils/network-store";
 import FeedbackSnackbar from "@gno/components/feedback/feedback-snackbar";
 import { WalletSheet } from "@gno/components/demo/wallet-sheet";
+import { DemoBanner, DemoEffects } from "@gno/components/demo/demo-banner";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -77,6 +78,8 @@ export default function AppLayout() {
                         <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
                         <Stack.Screen name="push-notifications" options={{ presentation: "modal" }} />
                       </Stack>
+                      <DemoEffects />
+                      <DemoBanner />
                     </NotificationProvider>
                     <FeedbackSnackbar />
                     <WalletSheet />

@@ -12,6 +12,7 @@ import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header
 import { Post } from "@gno/types";
 import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
+import { useWorldChanged } from "@gno/demo/demo-provider";
 import { theme } from "@gno/styles/theme";
 import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -58,6 +59,8 @@ function Page() {
       setLoading(false);
     }
   };
+
+  useWorldChanged(() => fetchData());
 
   const replyTx = useWalletTx(() => {
     setReplyContent("");

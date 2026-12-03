@@ -10,6 +10,7 @@ import { FeedView } from "@gno/components/view";
 import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { useDemo } from "@gno/demo/use-demo";
+import { useWorldChanged } from "@gno/demo/demo-provider";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ScreenHeader } from "@gno/components/ui/screen-header";
@@ -38,6 +39,8 @@ export default function Page() {
 
   // The gnod shows on the post where it is, without moving the feed.
   const gnodTx = useWalletTx(() => feedController.current?.refresh());
+  // In demo mode, what changes by itself (a scripted reply, a gnod) shows without pulling.
+  useWorldChanged(() => feedController.current?.refresh());
 
   const onPressPost = () => {
     router.navigate({ pathname: "/post" });
