@@ -10,6 +10,7 @@ import { SheetHeader } from "@gno/components/ui/sheet-header";
 import { RichTextInput } from "@gno/components/ui/rich-text-input";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { SigningNote } from "@gno/components/feed/signing-note";
+import { GuideTarget } from "@gno/components/demo/guide-target";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
 
@@ -71,18 +72,20 @@ export default function Search() {
             <Text style={styles.postingAs}>
               Posting as <Text style={styles.postingAsName}>{account?.name}</Text>
             </Text>
-            <RichTextInput
-              value={postContent}
-              onChangeText={setPostContent}
-              placeholder="What's happening?"
-              placeholderTextColor={theme.colors.textMuted}
-              multiline
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoFocus
-              accessibilityLabel="Post"
-              style={styles.input}
-            />
+            <GuideTarget id="post.input">
+              <RichTextInput
+                value={postContent}
+                onChangeText={setPostContent}
+                placeholder="What's happening?"
+                placeholderTextColor={theme.colors.textMuted}
+                multiline
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoFocus
+                accessibilityLabel="Post"
+                style={styles.input}
+              />
+            </GuideTarget>
           </View>
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: keyboardVisible ? 12 : insets.bottom + 12 }]}>

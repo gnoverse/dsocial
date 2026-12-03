@@ -1,41 +1,40 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname } from "expo-router";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
 import { STEPS } from "@gno/demo/guide/steps";
-import { pickAnchor, targetsStore } from "@gno/demo/guide/targets";
+import { pickAnchor, targetsStore, type Rect } from "@gno/demo/guide/targets";
+import { ARROW, DOT, placeBubble } from "@gno/demo/guide/place";
+import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { theme } from "@gno/styles/theme";
 import { confirmLeave } from "./confirm";
 import { TopOverlay } from "./top-overlay";
+import { useGuideControls } from "./use-guide-controls";
 
-const DOT = 14;
-const ARROW = 12;
-const GAP = 10;
 const MAX_WIDTH = 360;
-/** Room kept for the bubble when its target sits near an edge. */
-const ROOM = 170;
 const YELLOW = "#ffcc00";
-
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
 
 /**
  * The guide's step in a white bubble with an arrow at what it is about and a pulsing yellow dot on it; the app around
- * stays usable. Skip asks whether to leave the demo (Stay closes the guide). Nothing outside demo mode or once the
- * guide is over.
+ * stays usable, and the bubble keeps clear of the keyboard and of the field it points at. Next does the step (see
+ * useGuideControls), Back goes to the previous one, Skip asks whether to leave the demo (Stay closes the guide).
+ * Nothing outside demo mode or once the guide is over.
  */
 export function GuideBubble() {
   const on = useDemo((s) => s.on);
   const stepIndex = useDemo((s) => s.guideStep);
-  const postedOnce = useDemo((s) => s.postedOnce);
   const rects = useSyncExternalStore(targetsStore.subscribe, targetsStore.get);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const focused = useFocusedField(keyboard > 0);
+  const controls = useGuideControls();
   // The notification opt-in is a decision of its own: the guide waits until it's answered.
   const hidden = usePathname() === "/push-notifications";
 
   const step = on && stepIndex !== null && !hidden ? STEPS[stepIndex] : undefined;
-  const anchor = step ? pickAnchor(step, rects, postedOnce) : undefined;
+  const anchor = step ? pickAnchor(step, rects) : undefined;
 
   // VoiceOver hears a new step, or new words for it (Android's live region on the body speaks there).
   const spoken = step && anchor ? `${step.title}. ${anchor.body}` : "";
@@ -60,29 +59,16 @@ export function GuideBubble() {
   const last = stepIndex === STEPS.length - 1;
   const bw = Math.min(width - 32, MAX_WIDTH);
 
-  let place: { left: number; top?: number; bottom?: number };
-  let arrow: { left: number; top?: number; bottom?: number } | null = null;
-  let dot: { left: number; top: number } | null = null;
-  if (rect) {
-    const cx = rect.x + rect.w / 2;
-    const cy = rect.y + rect.h / 2;
-    const left = clamp(cx - bw / 2, 16, width - 16 - bw);
-    const below = cy < height / 2;
-    place = below
-      ? { left, top: clamp(rect.y + rect.h + GAP, insets.top + 8, height - insets.bottom - ROOM) }
-      : { left, bottom: clamp(height - rect.y + GAP, insets.bottom + 8, height - insets.top - ROOM) };
-    const ax = clamp(cx - left - ARROW / 2, 14, bw - 14 - ARROW);
-    arrow = below ? { left: ax, top: -ARROW / 2 } : { left: ax, bottom: -ARROW / 2 };
-    // On a big target (a post card), the dot goes near its right edge: its centre may be a link (a mention).
-    const dx = rect.h > 90 ? rect.x + rect.w - 36 : cx;
-    dot = { left: dx - DOT / 2, top: cy - DOT / 2 };
-  } else if (step.targets.length === 0 || belowView) {
-    // Above the feed's + button.
-    place = { left: (width - bw) / 2, bottom: insets.bottom + 96 };
-  } else {
-    // "Go back to the feed": at the top, clear of the buttons screens and sheets have at the bottom.
-    place = { left: (width - bw) / 2, top: insets.top + 52 };
-  }
+  const { bubble: place, arrow, dot } = placeBubble({
+    rect,
+    centred: step.targets.length === 0 || belowView,
+    width,
+    height,
+    insets,
+    keyboard,
+    focused,
+    bubbleWidth: bw,
+  });
 
   const onSkip = async () => {
     if (await confirmLeave()) demoStore.leave();
@@ -92,7 +78,8 @@ export function GuideBubble() {
   return (
     <TopOverlay>
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        {dot ? <Pulse at={dot} /> : null}
+        {/* On a text field the dot would sit on what is typed. */}
+        {dot && !anchor.id?.endsWith(".input") ? <Pulse at={dot} /> : null}
         <View style={[styles.bubble, { width: bw }, place]}>
           {arrow ? <View style={[styles.arrow, arrow]} /> : null}
           <Text style={styles.title}>{step.title}</Text>
@@ -108,20 +95,60 @@ export function GuideBubble() {
                 <View key={i} style={[styles.dotStep, i === stepIndex && styles.dotNow]} />
               ))}
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={last ? "Done" : "Next"}
-              hitSlop={8}
-              style={styles.next}
-              onPress={() => demoStore.next()}
-            >
-              <Text style={styles.nextText}>{last ? "Done" : "Next"}</Text>
-            </Pressable>
+            <View style={styles.moves}>
+              {stepIndex > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Back"
+                  accessibilityState={{ disabled: controls.busy }}
+                  disabled={controls.busy}
+                  hitSlop={8}
+                  onPress={controls.back}
+                >
+                  <Text style={styles.skip}>Back</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={last ? "Done" : "Next"}
+                accessibilityState={{ disabled: controls.busy }}
+                disabled={controls.busy}
+                hitSlop={8}
+                style={[styles.next, controls.busy && styles.nextBusy]}
+                onPress={controls.next}
+              >
+                <Text style={styles.nextText}>{last ? "Done" : "Next"}</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </View>
     </TopOverlay>
   );
+}
+
+/** Where the text field being typed in is, while `active` (the keyboard is up), measured again as it moves. */
+function useFocusedField(active: boolean): Rect | undefined {
+  const [rect, setRect] = useState<Rect>();
+  useEffect(() => {
+    if (!active) {
+      setRect(undefined);
+      return;
+    }
+    let live = true;
+    const measure = () =>
+      TextInput.State.currentlyFocusedInput()?.measureInWindow((x, y, w, h) => {
+        if (!live) return;
+        setRect((r) => (r && r.x === x && r.y === y && r.w === w && r.h === h ? r : { x, y, w, h }));
+      });
+    measure();
+    const timer = setInterval(measure, 300);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [active]);
+  return rect;
 }
 
 /** The yellow dot on the target, a ring growing out of it; taps go through to the target. */
@@ -173,6 +200,8 @@ const styles = StyleSheet.create({
   dots: { flexDirection: "row", gap: 4, flexShrink: 1 },
   dotStep: { width: 5, height: 5, borderRadius: 3, backgroundColor: theme.colors.line },
   dotNow: { backgroundColor: theme.colors.action },
+  moves: { flexDirection: "row", alignItems: "center", gap: 14 },
+  nextBusy: { opacity: 0.5 },
   next: { backgroundColor: theme.colors.action, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
   nextText: { ...theme.type.button, fontSize: 14, color: theme.colors.white },
 });

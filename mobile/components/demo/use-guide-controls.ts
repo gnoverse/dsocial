@@ -1,0 +1,82 @@
+import { useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import { setPostToReply, setProfileAccountName, useAppDispatch } from "@gno/redux";
+import { useFeed } from "@gno/hooks/use-feed";
+import { demoStore } from "@gno/demo/use-demo";
+import { STEPS } from "@gno/demo/guide/steps";
+import { nextAction, type GuideShow } from "@gno/demo/guide/autopilot";
+
+/**
+ * The guide bubble's Next and Back. Next applies the step's action to the demo world (no wallet sheet), moves the guide
+ * on, then shows where the result is; Back shows the previous step from the feed, undoing nothing. See the spec,
+ * 2026-12-03-demo-guide-next-back-design.md.
+ */
+export function useGuideControls(): { next: () => void; back: () => void; busy: boolean } {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const feed = useFeed();
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  const show = async (where: GuideShow) => {
+    switch (where.kind) {
+      case "feed":
+        router.dismissTo("/home/feed");
+        return;
+      case "thread": {
+        const post = await feed.fetchPost(where.address, where.postId);
+        await dispatch(setPostToReply(post));
+        router.navigate("/post/[post_id]");
+        return;
+      }
+      case "account":
+        await dispatch(setProfileAccountName(where.name));
+        router.navigate({ pathname: "account" });
+        return;
+      case "hashtag":
+        router.push({ pathname: "/hashtag/[hashtag]", params: { hashtag: where.tag } });
+        return;
+      case "profile":
+        router.navigate("/home/profile");
+        return;
+      case "stay":
+        return;
+    }
+  };
+
+  const next = async () => {
+    // A second tap while one runs would post or reply twice.
+    if (running.current) return;
+    const { guideStep, world } = demoStore.get();
+    if (guideStep === null || !world) return;
+    const step = STEPS[guideStep];
+    if (step.id === "end") {
+      demoStore.next();
+      return;
+    }
+    running.current = true;
+    setBusy(true);
+    try {
+      const { call, show: where } = nextAction(step, world);
+      if (call) world.apply(call, world.me);
+      // Before showing: a screen that moves the guide on when it opens (step 5's thread, step 7's hashtag) must find
+      // the guide already on the following step.
+      demoStore.next();
+      await show(where);
+    } catch (e) {
+      // The demo left or restarted meanwhile, or the world refused the call (then the guide stayed where it was).
+      console.error("demo guide Next", e);
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
+
+  const back = () => {
+    if (running.current) return;
+    demoStore.back();
+    router.dismissTo("/home/feed");
+  };
+
+  return { next, back, busy };
+}

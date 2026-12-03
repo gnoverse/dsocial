@@ -32,6 +32,15 @@ test("no target with the keyboard up: just above the keyboard", () => {
   assert.deepEqual(placeBubble({ ...base, centred: false, keyboard: 336 }).bubble, { left: 16, bottom: 336 + 8 });
 });
 
+test("no target with the keyboard up: clear of the field being typed in", () => {
+  // The thread's reply field, right above the keyboard: the bubble above it.
+  const composer = { x: 0, y: 450, w: 402, h: 56 };
+  assert.deepEqual(placeBubble({ ...base, centred: false, keyboard: 336, focused: composer }).bubble, { left: 16, bottom: H - 450 + 10 });
+  // A field at the top: the bubble below it.
+  const top = { x: 60, y: 55, w: 310, h: 40 };
+  assert.deepEqual(placeBubble({ ...base, centred: false, keyboard: 336, focused: top }).bubble, { left: 16, top: 105 });
+});
+
 test("no keyboard: as before", () => {
   // A target in the lower half (the + button): above it.
   const fab = placeBubble({ ...base, rect: { x: 318, y: 740, w: 56, h: 56 }, centred: false, keyboard: 0 });

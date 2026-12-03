@@ -28,7 +28,7 @@ export function GuideTarget({ id, children, style }: { id: string; children: Rea
   const on = useDemo((s) => s.on);
   const wanted = useDemo((s) => {
     const step = s.on && s.guideStep !== null ? STEPS[s.guideStep] : undefined;
-    return !!step && (step.targets.includes(id) || !!step.noPostTargets?.includes(id));
+    return !!step && step.targets.includes(id);
   });
   const shown = useShown();
   const view = useRef<ViewInstance>(null);
