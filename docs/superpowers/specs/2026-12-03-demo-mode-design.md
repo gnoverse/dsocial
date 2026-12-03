@@ -23,8 +23,9 @@ A demo mode, reached in one tap without credentials, lets reviewers (and curious
 4. A **frozen, invented world**: nothing moves by itself. **Everything that reacts is scripted** and triggered by the
    user's actions (§6).
 5. A **simulated wallet**: every action shows a "Gnokey Mobile · DEMO" sheet with the transaction, Reject / Sign (§7).
-6. A **step-by-step guide in pointed bubbles** (gno.world's style B). **Next** on every step goes on without doing
-   the action; doing the action goes on too. **Skip** at any step asks for confirmation to leave the demo (§5).
+6. A **step-by-step guide in pointed bubbles** (gno.world's style B). **Next** on every step does the step's action
+   and shows its result; doing the action by hand goes on too; **Back** returns to the previous step. **Skip** at any
+   step asks for confirmation to leave the demo (§5).
 7. A **DEMO badge** on every screen.
 8. In Profile, while in demo, **Log out** stays visible but **greyed out (disabled)**.
 
@@ -75,14 +76,20 @@ welcome screen in between.
 ## 5. The guide
 
 Pointed bubbles, style B (mockup 2): a white bubble with an arrow to the element, a yellow dot pulsing on it, a step
-label, **Skip** / progress dots / **Next** (**Done** on the last step). The rest of the screen stays usable; no dimming.
+label, **Skip** / progress dots / **Back** (from step 2) / **Next** (**Done** on the last step). The rest of the
+screen stays usable; no dimming. The bubble never covers a text field being typed in (it keeps clear of the keyboard
+and of the focused field).
 Texts in English, like the rest of the app.
 
-- **Next** goes to the next step without doing the action. Doing the step's action also goes to the next step.
+- **Next** applies the step's action to the demo world directly (no wallet sheet), goes to the next step, and opens
+  the screen that shows the result; it never undoes an action already done (a gnod, a follow). Doing the step's
+  action by hand also goes to the next step. See `2026-12-03-demo-guide-next-back-design.md` for what each Next does.
+- **Back** (from step 2) returns to the previous step's text and to the feed. It undoes nothing.
 - **Skip** (any step) → the leave confirmation (§8, mockup 5): **Leave the demo** / **Stay in the demo**. "Stay"
   closes the guide; the user stays in demo and explores freely; the guide restarts from Profile › Demo mode.
-- The guide never changes screen by itself: when the target is on another screen, the bubble points at what to tap to
-  get there (e.g. the search magnifier, the avatar for Profile), or says where to go if nothing on screen leads there.
+- Only Next and Back change screen: otherwise, when the target is on another screen, the bubble points at what to
+  tap to get there (e.g. the search magnifier, the avatar for Profile), or says where to go if nothing on screen
+  leads there. On the New post and search screens it points at the field, with words of its own.
 
 **Steps:**
 
@@ -93,8 +100,8 @@ Texts in English, like the rest of the app.
    reaction 3.
 4. **Write a post with a hashtag** (action): points at the + button. → wallet sheet → scripted reaction 1.
 5. **Someone replied** (action, mockup 4): points at the in-app notification banner (§6.4) while it is shown, else at
-   the reply count (💬 1) of the user's post. Tapping either opens the thread. If the user pressed Next at step 4 without posting,
-   the bubble instead says that a reply arrives as a notification when they post, and points at the + button.
+   the reply count (💬 1) of the user's post. Tapping either opens the thread. (Step 4 can't be passed without
+   posting: Next posts.)
 6. **Search and follow** (action): points at the magnifier, then at `kenji_m` in the results, then at Follow. →
    scripted reaction 2; kenji's posts now show in the feed.
 7. **Hashtags** (action): points at `#gnoland` in a post → the hashtag screen.
@@ -237,7 +244,8 @@ Unfollow, profile SetStringField Avatar) shows instead a bottom sheet (mockup 3)
 - **Zero trace**: no call to `requestPermissionsAsync`, `getPermissionsAsync` or `scheduleNotificationAsync` in
   demo; after a demo run and leaving, `dsocial-network.json` and `dsocial-push.json` are unchanged and
   only `dsocial-demo.json` (the "offered" flag) was written; the user cache is empty.
-- **Guide**: the step machine (Next, action advances, Skip → confirmation, Stay closes, Restart resets).
+- **Guide**: the step machine (Next does the step, action advances, Back, Skip → confirmation, Stay closes, Restart
+  resets).
 - **Manual, on device, airplane mode on**: the whole guide, the free exploration, leave, and the app back as before.
 - `npx tsc` and the lint clean.
 
@@ -249,7 +257,8 @@ Unfollow, profile SetStringField Avatar) shows instead a bottom sheet (mockup 3)
 | Offline; nothing kept | user |
 | Frozen invented world; every reaction scripted | user |
 | Simulated wallet; guide in pointed bubbles; DEMO badge | user |
-| Next on every step without doing the action; action also advances | user |
+| ~~Next on every step without doing the action~~ → Next does the step's action and shows it; action also advances (2026-12-03) | user |
+| Back returns to the previous step's text, undoing nothing (2026-12-03) | user |
 | Skip → confirmation to leave the demo | user |
 | Log out visible but greyed out (disabled) in demo | user |
 | Approach A (fake channels) | user |
