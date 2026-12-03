@@ -84,7 +84,10 @@ without the wallet sheet and its delay), then shows where the result is, then go
   keyboard. The bubble goes on the side of its target with the most room in that area, never over the target itself;
   when it has no target, it goes the same way around the field being typed in (so right above the thread's reply
   field, which sits on the keyboard), and just above the keyboard if no field is found. On a field target there is no
-  pulsing dot: it would sit on the text being typed.
+  pulsing dot: it would sit on the text being typed. Where the full bubble doesn't fit (a small phone), it goes
+  compact (no title, tighter). A field still under the keyboard is placed as if right above it, where the screen's
+  KeyboardAvoidingView is lifting it. In an iOS modal sheet (New post), what the guide measures is moved down by the
+  sheet's top: measureInWindow there counts from the sheet, not the window.
 
 ## Constraints
 

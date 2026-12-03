@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname } from "expo-router";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
@@ -10,6 +10,7 @@ import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { theme } from "@gno/styles/theme";
 import { confirmLeave } from "./confirm";
 import { TopOverlay } from "./top-overlay";
+import { sheetTopNow } from "./guide-sheet";
 import { useGuideControls } from "./use-guide-controls";
 
 const MAX_WIDTH = 360;
@@ -60,7 +61,7 @@ export function GuideBubble() {
   const last = stepIndex === STEPS.length - 1;
   const bw = Math.min(width - 32, MAX_WIDTH);
 
-  const { bubble: place, arrow, dot } = placeBubble({
+  const { bubble: place, arrow, dot, compact } = placeBubble({
     rect,
     centred: step.targets.length === 0 || belowView,
     width,
@@ -81,13 +82,14 @@ export function GuideBubble() {
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
         {/* On a text field the dot would sit on what is typed. */}
         {dot && !anchor.id?.endsWith(".input") ? <Pulse at={dot} /> : null}
-        <View style={[styles.bubble, { width: bw }, place]}>
+        <View style={[styles.bubble, compact && styles.compact, { width: bw }, place]}>
           {arrow ? <View style={[styles.arrow, arrow]} /> : null}
-          <Text style={styles.title}>{step.title}</Text>
+          {/* Compact where the full bubble would cover the field being typed in (a small phone). */}
+          {compact ? null : <Text style={styles.title}>{step.title}</Text>}
           <Text style={styles.body} accessibilityLiveRegion="polite">
             {body}
           </Text>
-          <View style={styles.foot}>
+          <View style={[styles.foot, compact && styles.footCompact]}>
             <Pressable accessibilityRole="button" accessibilityLabel="Skip" hitSlop={8} onPress={onSkip}>
               <Text style={styles.skip}>Skip</Text>
             </Pressable>
@@ -106,7 +108,7 @@ export function GuideBubble() {
                   hitSlop={8}
                   onPress={controls.back}
                 >
-                  <Text style={styles.skip}>Back</Text>
+                  <Text style={[styles.skip, controls.busy && styles.busy]}>Back</Text>
                 </Pressable>
               ) : null}
               <Pressable
@@ -115,7 +117,7 @@ export function GuideBubble() {
                 accessibilityState={{ disabled: controls.busy }}
                 disabled={controls.busy}
                 hitSlop={8}
-                style={[styles.next, controls.busy && styles.nextBusy]}
+                style={[styles.next, controls.busy && styles.busy]}
                 onPress={controls.next}
               >
                 <Text style={styles.nextText}>{last ? "Done" : "Next"}</Text>
@@ -140,13 +142,17 @@ function useFocusedField(active: boolean): Rect | undefined {
     const measure = () =>
       TextInput.State.currentlyFocusedInput()?.measureInWindow((x, y, w, h) => {
         if (!live) return;
+        y += sheetTopNow();
         setRect((r) => (r && r.x === x && r.y === y && r.w === w && r.h === h ? r : { x, y, w, h }));
       });
     measure();
     const timer = setInterval(measure, 300);
+    // Once the keyboard is in place, where a KeyboardAvoidingView has put the field.
+    const shown = Keyboard.addListener("keyboardDidShow", measure);
     return () => {
       live = false;
       clearInterval(timer);
+      shown.remove();
     };
   }, [active]);
   return rect;
@@ -196,13 +202,15 @@ const styles = StyleSheet.create({
   },
   title: { ...theme.type.sectionLabel, fontSize: 11, color: theme.colors.textMuted },
   body: { ...theme.type.body, fontSize: 14, lineHeight: 20, color: theme.colors.text },
+  compact: { paddingVertical: 10 },
   foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, gap: 8 },
+  footCompact: { marginTop: 4 },
   skip: { ...theme.type.button, fontSize: 14, color: theme.colors.textMuted },
   dots: { flexDirection: "row", gap: 4, flexShrink: 1 },
   dotStep: { width: 5, height: 5, borderRadius: 3, backgroundColor: theme.colors.line },
   dotNow: { backgroundColor: theme.colors.action },
   moves: { flexDirection: "row", alignItems: "center", gap: 14 },
-  nextBusy: { opacity: 0.5 },
+  busy: { opacity: 0.5 },
   next: { backgroundColor: theme.colors.action, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
   nextText: { ...theme.type.button, fontSize: 14, color: theme.colors.white },
 });

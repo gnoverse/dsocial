@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeBubble } from "../guide/place.ts";
+import { COMPACT_HEIGHT, placeBubble } from "../guide/place.ts";
 
 // An iPhone 15's window.
 const W = 390;
@@ -39,6 +39,30 @@ test("no target with the keyboard up: clear of the field being typed in", () => 
   // A field at the top: the bubble below it.
   const top = { x: 60, y: 55, w: 310, h: 40 };
   assert.deepEqual(placeBubble({ ...base, centred: false, keyboard: 336, focused: top }).bubble, { left: 16, top: 105 });
+});
+
+test("a tall field on a small phone with the keyboard up: a compact bubble between the field and the keyboard", () => {
+  // An iPhone SE's window, the New post field (min 160 tall) and the keyboard: 111 points free under the field.
+  const se = { width: 375, height: 667, insets: { top: 20, bottom: 0 }, bubbleWidth: 343, keyboard: 260 };
+  const p = placeBubble({ ...se, rect: { x: 72, y: 126, w: 287, h: 160 }, centred: false });
+  assert.equal(p.compact, true);
+  assert.ok(p.bubble.top! >= 126 + 160, `top ${p.bubble.top} on the field`);
+  assert.ok(p.bubble.top! + COMPACT_HEIGHT <= 667 - 260, `top ${p.bubble.top} under the keyboard`);
+});
+
+test("with room, the bubble is not compact", () => {
+  assert.equal(placeBubble({ ...base, rect: { x: 60, y: 55, w: 310, h: 40 }, centred: false, keyboard: 336 }).compact, false);
+  assert.equal(placeBubble({ ...base, centred: true, keyboard: 0 }).compact, false);
+});
+
+test("a field still under the keyboard is placed as if right above it (a KeyboardAvoidingView is lifting it)", () => {
+  // The thread's reply field at the bottom of the screen, the keyboard just announced.
+  const composer = { x: 0, y: 788, w: 402, h: 56 };
+  const lifted = H - 336 - 56;
+  assert.equal(placeBubble({ ...base, centred: false, keyboard: 336, focused: composer }).bubble.bottom, H - lifted + 10);
+  const target = placeBubble({ ...base, rect: composer, centred: false, keyboard: 336 });
+  assert.equal(target.bubble.bottom, H - lifted + 10);
+  assert.equal(target.dot?.top, lifted + 28 - 7);
 });
 
 test("no keyboard: as before", () => {

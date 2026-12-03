@@ -11,6 +11,7 @@ import { RichTextInput } from "@gno/components/ui/rich-text-input";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { GuideTarget } from "@gno/components/demo/guide-target";
+import { GuideSheet } from "@gno/components/demo/guide-sheet";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
 
@@ -51,7 +52,7 @@ export default function Search() {
   const canPost = postContent.trim() !== "";
 
   return (
-    <View style={styles.screen}>
+    <GuideSheet style={styles.screen}>
       <SheetHeader
         title="New post"
         onCancel={() => router.back()}
@@ -93,7 +94,7 @@ export default function Search() {
           <SigningNote networkLabel={network.label} />
         </View>
       </KeyboardAvoidingView>
-    </View>
+    </GuideSheet>
   );
 }
 

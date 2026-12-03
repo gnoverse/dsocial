@@ -4,6 +4,7 @@ import { View, type StyleProp, type ViewInstance, type ViewStyle } from "react-n
 import { useDemo } from "@gno/demo/use-demo";
 import { STEPS } from "@gno/demo/guide/steps";
 import { dropTarget, placeTarget, type Rect } from "@gno/demo/guide/targets";
+import { useSheetTop } from "./guide-sheet";
 
 /** Whether the screen this sits in is the one shown (true outside a navigator), read on focus and blur. */
 function useShown() {
@@ -31,6 +32,7 @@ export function GuideTarget({ id, children, style }: { id: string; children: Rea
     return !!step && step.targets.includes(id);
   });
   const shown = useShown();
+  const sheetTop = useSheetTop();
   const view = useRef<ViewInstance>(null);
   const remeasure = useRef<(() => void) | null>(null);
 
@@ -41,7 +43,7 @@ export function GuideTarget({ id, children, style }: { id: string; children: Rea
     const measure = () =>
       view.current?.measureInWindow((x, y, w, h) => {
         if (!live || (!w && !h)) return;
-        placed = { x, y, w, h };
+        placed = { x, y: y + sheetTop, w, h };
         placeTarget(id, placed);
       });
     remeasure.current = measure;
@@ -53,7 +55,7 @@ export function GuideTarget({ id, children, style }: { id: string; children: Rea
       clearInterval(timer);
       dropTarget(id, placed);
     };
-  }, [wanted, shown, id]);
+  }, [wanted, shown, id, sheetTop]);
 
   // Outside demo mode only its style stays (some targets carry their place, see Fab).
   if (!on) return style ? <View style={style}>{children}</View> : <>{children}</>;
