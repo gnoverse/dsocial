@@ -436,6 +436,10 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
       return p ? { userPostAddr: p.owner, postID: p.id } : undefined;
     },
 
+    /** Whether `by` gnodded the top-level post `ref`. */
+    gnodded: (ref: UserAndPostID, by: string): boolean => getThread(ref.userPostAddr, ref.postID).gnods.has(by),
+    follows: (from: string, to: string): boolean => postsOf(from).following.has(to),
+
     apply,
 
     subscribe(f: (e: WorldEvent) => void): () => void {
