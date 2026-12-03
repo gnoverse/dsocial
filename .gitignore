@@ -1,2 +1,4 @@
 # VSCode
 *.code-workspace
+# Brainstorming mockups
+.superpowers/
