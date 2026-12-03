@@ -80,14 +80,18 @@ without the wallet sheet and its delay), then shows where the result is, then go
   field (`search.input`) for step 6, each with words of its own for when the bubble points at it ("Write something
   with a hashtag, like #gnoland, then tap Post." / "Type kenji to find kenji_m."). "Go back to the feed to continue"
   is shown only when the user is truly off the step's path.
-- **Placement with the keyboard**: while the keyboard is up, the bubble's free area is the window minus the
-  keyboard. The bubble goes on the side of its target with the most room in that area, never over the target itself;
-  when it has no target, it goes the same way around the field being typed in (so right above the thread's reply
-  field, which sits on the keyboard), and just above the keyboard if no field is found. On a field target there is no
-  pulsing dot: it would sit on the text being typed. Where the full bubble doesn't fit (a small phone), it goes
-  compact (no title, tighter). A field still under the keyboard is placed as if right above it, where the screen's
-  KeyboardAvoidingView is lifting it. In an iOS modal sheet (New post), what the guide measures is moved down by the
-  sheet's top: measureInWindow there counts from the sheet, not the window.
+- **Placement**: the bubble rests at the bottom of the screen, above the feed's + button and the buttons screens have
+  at the bottom, so it doesn't hide what the screen shows at the top; while the keyboard is up it rests right above
+  the keyboard. When its target is up the screen, it stays there, centred and without an arrow: a blinking yellow
+  frame around the target, with a soft halo, alone shows it. The frame covers nothing of the target (a gnod button
+  keeps its icon and count in view) and stays within the window's sides. Only when the target is down where the
+  bubble rests does it move, right against it, never over it, its arrow pointing at it: under it when the full bubble
+  fits there, else on its side with the most room in the free area (the window minus the keyboard). With no target,
+  it does the same around the field being typed in (so right above the thread's reply field, which sits on the
+  keyboard). Where the full bubble doesn't fit (a small phone), it goes compact (no title, tighter). A field still
+  under the keyboard is placed as if right above it, where the screen's KeyboardAvoidingView is lifting it. In an iOS
+  modal sheet (New post), what the guide measures is moved down by the sheet's top: measureInWindow there counts from
+  the sheet, not the window.
 
 ## Constraints
 

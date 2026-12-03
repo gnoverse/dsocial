@@ -1,11 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, Animated, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname } from "expo-router";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
 import { STEPS } from "@gno/demo/guide/steps";
 import { pickAnchor, targetsStore, type Rect } from "@gno/demo/guide/targets";
-import { ARROW, DOT, placeBubble } from "@gno/demo/guide/place";
+import { ARROW, FRAME_HALO, placeBubble } from "@gno/demo/guide/place";
 import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { theme } from "@gno/styles/theme";
 import { confirmLeave } from "./confirm";
@@ -17,7 +17,7 @@ const MAX_WIDTH = 360;
 const YELLOW = "#ffcc00";
 
 /**
- * The guide's step in a white bubble with an arrow at what it is about and a pulsing yellow dot on it; the app around
+ * The guide's step in a white bubble with an arrow at what it is about and a blinking yellow frame around it; the app around
  * stays usable, and the bubble keeps clear of the keyboard and of the field it points at. Next does the step (see
  * useGuideControls), Back goes to the previous one, Skip asks whether to leave the demo (Stay closes the guide).
  * Nothing outside demo mode or once the guide is over.
@@ -61,9 +61,8 @@ export function GuideBubble() {
   const last = stepIndex === STEPS.length - 1;
   const bw = Math.min(width - 32, MAX_WIDTH);
 
-  const { bubble: place, arrow, dot, compact } = placeBubble({
+  const { bubble: place, arrow, frame, compact } = placeBubble({
     rect,
-    centred: step.targets.length === 0 || belowView,
     width,
     height,
     insets,
@@ -80,8 +79,7 @@ export function GuideBubble() {
   return (
     <TopOverlay>
       <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        {/* On a text field the dot would sit on what is typed. */}
-        {dot && !anchor.id?.endsWith(".input") ? <Pulse at={dot} /> : null}
+        {frame ? <Frame at={frame} /> : null}
         <View style={[styles.bubble, compact && styles.compact, { width: bw }, place]}>
           {arrow ? <View style={[styles.arrow, arrow]} /> : null}
           {/* Compact where the full bubble would cover the field being typed in (a small phone). */}
@@ -158,29 +156,51 @@ function useFocusedField(active: boolean): Rect | undefined {
   return rect;
 }
 
-/** The yellow dot on the target, a ring growing out of it; taps go through to the target. */
-function Pulse({ at }: { at: { left: number; top: number } }) {
-  const [{ t, ring }] = useState(() => {
+/**
+ * A yellow frame around the target, over nothing of it: it blinks, shadowed dark to stand out on white screens too, and
+ * a soft halo around it brightens as it fades. Taps go through to the target.
+ */
+function Frame({ at }: { at: Rect }) {
+  const [{ t, frame, halo }] = useState(() => {
     const v = new Animated.Value(0);
-    const opacity = v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] });
-    const scale = v.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] });
-    return { t: v, ring: { opacity, transform: [{ scale }] } };
+    return {
+      t: v,
+      frame: { opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.3, 1] }) },
+      halo: { opacity: v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.15, 0.6, 0.15] }) },
+    };
   });
   useEffect(() => {
-    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1200, useNativeDriver: true }));
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
   }, [t]);
+  // Rounded like the controls it surrounds, a pill on small ones, never more than its half height.
+  const radius = Math.min(16, at.h / 2);
   return (
-    <View style={[styles.dot, at]} pointerEvents="none">
-      <Animated.View style={[styles.ring, ring]} />
+    <View style={[styles.frameBox, { left: at.x, top: at.y, width: at.w, height: at.h }]} pointerEvents="none">
+      <Animated.View style={[styles.halo, { borderRadius: radius }, halo]} />
+      <Animated.View style={[styles.frame, { borderRadius: radius - FRAME_HALO }, frame]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  dot: { position: "absolute", width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: YELLOW },
-  ring: { ...StyleSheet.absoluteFill, borderRadius: DOT / 2, backgroundColor: YELLOW },
+  frameBox: { position: "absolute" },
+  halo: { ...StyleSheet.absoluteFill, borderWidth: FRAME_HALO, borderColor: YELLOW },
+  frame: {
+    position: "absolute",
+    left: FRAME_HALO,
+    top: FRAME_HALO,
+    right: FRAME_HALO,
+    bottom: FRAME_HALO,
+    borderWidth: 3,
+    borderColor: YELLOW,
+    // A dark shadow: the yellow reads on white screens too.
+    shadowColor: "#040D20",
+    shadowOpacity: 0.35,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 0 },
+  },
   bubble: {
     position: "absolute",
     backgroundColor: theme.colors.white,

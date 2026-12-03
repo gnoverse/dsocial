@@ -75,7 +75,7 @@ welcome screen in between.
 
 ## 5. The guide
 
-Pointed bubbles, style B (mockup 2): a white bubble with an arrow to the element, a yellow dot pulsing on it, a step
+Pointed bubbles, style B (mockup 2): a white bubble resting at the bottom of the screen (an arrow to the element when it sits against it), a blinking yellow frame around the element, a step
 label, **Skip** / progress dots / **Back** (from step 2) / **Next** (**Done** on the last step). The rest of the
 screen stays usable; no dimming. The bubble never covers a text field being typed in (it keeps clear of the keyboard
 and of the focused field).

@@ -1,10 +1,15 @@
-// Where the guide's bubble goes, with its arrow and its dot, for a target's rect, the window and the keyboard. The
-// bubble never sits on its target nor under the keyboard. Imports nothing from React Native, for Node's test runner.
+// Where the guide's bubble goes, with its arrow and the frame around its target, for a target's rect, the window and the keyboard. The
+// bubble rests at the bottom, and never sits on its target nor under the keyboard. Imports nothing from React Native, for Node's test runner.
 import type { Rect } from "./targets.ts";
 
-export const DOT = 14;
+/** How far the blinking frame stands out around its target, its halo included (FRAME_HALO of it). */
+export const FRAME_PAD = 9;
+export const FRAME_HALO = 4;
+/** The frame's least distance from the window's sides. */
+export const EDGE = 2;
 export const ARROW = 12;
-const GAP = 10;
+/** Between a target and the bubble against it: the frame and its halo, then the arrow's tip. */
+export const GAP = 16;
 /** Room kept for the bubble when its target sits near an edge of the free area: about its height, generously. */
 const ROOM = 170;
 /** The same for the compact bubble (no title, tighter padding), used where the full one doesn't fit. */
@@ -15,16 +20,18 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Ma
 type At = { left: number; top?: number; bottom?: number };
 
 /** `compact`: the bubble drops its title and tightens, to fit where the full one wouldn't. */
-export type Placement = { bubble: At; arrow: At | null; dot: { left: number; top: number } | null; compact: boolean };
+export type Placement = { bubble: At; arrow: At | null; frame: Rect | null; compact: boolean };
 
 /**
- * `rect`: the target in view, if any. `centred`: no target to point at (the step has none, or it is below the view),
- * as opposed to the user being off the step's path. `keyboard`: its height, 0 when hidden. `focused`: the field being
- * typed in, while the keyboard is up.
+ * The bubble rests at the bottom: above the feed's + button and the buttons screens have at the bottom, or right above
+ * the keyboard while it is up. It leaves that spot only when its target (or, with no target, the field being typed in)
+ * is down there: it goes then right against it, under it if it fits there, else on its roomier side.
+ *
+ * `rect`: the target in view, if any. `keyboard`: its height, 0 when hidden. `focused`: the field being typed in, while
+ * the keyboard is up.
  */
 export function placeBubble(p: {
   rect?: Rect;
-  centred: boolean;
   width: number;
   height: number;
   insets: { top: number; bottom: number };
@@ -42,11 +49,12 @@ export function placeBubble(p: {
   // is announced): place the bubble where it will be, rather than jump when it gets there.
   const lift = (r: Rect): Rect => (keyboard > 0 && r.y + r.h > height - keyboard ? { ...r, y: height - keyboard - r.h } : r);
 
-  // On the roomier side of r, compact when the full bubble doesn't fit there.
+  // Under r when the full bubble fits there (the bubble belongs low on the screen), else on its roomier side; compact
+  // when the full bubble fits on neither.
   const side = (r: Rect, left: number): { below: boolean; at: At; compact: boolean } => {
     const roomBelow = height - freeBottom - (r.y + r.h) - GAP;
     const roomAbove = r.y - insets.top - GAP;
-    const below = roomBelow >= roomAbove;
+    const below = roomBelow >= ROOM || roomBelow >= roomAbove;
     const compact = Math.max(roomBelow, roomAbove) < ROOM;
     const size = compact ? COMPACT_HEIGHT : ROOM;
     const at = below
@@ -55,29 +63,33 @@ export function placeBubble(p: {
     return { below, at, compact };
   };
 
+  // The resting spot, measured from the window's bottom, and whether r is clear above the bubble there.
+  const rest = keyboard > 0 ? keyboard + 8 : insets.bottom + 96;
+  const clearAbove = (r: Rect) => r.y + r.h + GAP <= height - rest - ROOM;
+
   if (!rect) {
-    // With the keyboard up: on the roomier side of the field being typed in, else just above the keyboard.
-    if (keyboard > 0) {
-      if (p.focused) {
-        const { at, compact } = side(lift(p.focused), centredLeft);
-        return { bubble: at, arrow: null, dot: null, compact };
-      }
-      return { bubble: { left: centredLeft, bottom: keyboard + 8 }, arrow: null, dot: null, compact: false };
+    // With the keyboard up, the field being typed in may be down there (the thread's reply field sits on the keyboard).
+    const field = keyboard > 0 && p.focused ? lift(p.focused) : undefined;
+    if (field && !clearAbove(field)) {
+      const { at, compact } = side(field, centredLeft);
+      return { bubble: at, arrow: null, frame: null, compact };
     }
-    // Centred: above the feed's + button. Off the path ("Go back to the feed"): at the top, clear of the buttons
-    // screens and sheets have at the bottom.
-    const bubble = p.centred ? { left: centredLeft, bottom: insets.bottom + 96 } : { left: centredLeft, top: insets.top + 52 };
-    return { bubble, arrow: null, dot: null, compact: false };
+    return { bubble: { left: centredLeft, bottom: rest }, arrow: null, frame: null, compact: false };
   }
 
   rect = lift(rect);
   const cx = rect.x + rect.w / 2;
-  const cy = rect.y + rect.h / 2;
+  // Around the target, over nothing of it: taps go through, and what it shows stays readable.
+  // Within the window's sides: a full-width card keeps its frame's sides on screen.
+  const fx = Math.max(EDGE, rect.x - FRAME_PAD);
+  const fw = Math.min(width - EDGE, rect.x + rect.w + FRAME_PAD) - fx;
+  const frame = { x: fx, y: rect.y - FRAME_PAD, w: fw, h: rect.h + 2 * FRAME_PAD };
+  // At rest, away from the target: centred and without an arrow, the frame alone shows the target.
+  if (clearAbove(rect)) return { bubble: { left: centredLeft, bottom: rest }, arrow: null, frame, compact: false };
+  // Against the target: shifted toward it, the arrow pointing at it.
   const left = clamp(cx - bw / 2, 16, width - 16 - bw);
   const { below, at: bubble, compact } = side(rect, left);
   const ax = clamp(cx - left - ARROW / 2, 14, bw - 14 - ARROW);
   const arrow = below ? { left: ax, top: -ARROW / 2 } : { left: ax, bottom: -ARROW / 2 };
-  // On a big target (a post card), the dot goes near its right edge: its centre may be a link (a mention).
-  const dx = rect.h > 90 ? rect.x + rect.w - 36 : cx;
-  return { bubble, arrow, dot: { left: dx - DOT / 2, top: cy - DOT / 2 }, compact };
+  return { bubble, arrow, frame, compact };
 }
