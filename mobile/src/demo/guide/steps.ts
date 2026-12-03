@@ -1,5 +1,6 @@
 // The guide's steps, in order: what each says, what it points at (the first of its targets on screen) and the action
-// that moves it on by itself. Next always moves on too. See the spec §5. Imports nothing, for Node's test runner.
+// that moves it on by itself. Next does that action and moves on too (guide/autopilot.ts). See the spec §5 and
+// 2026-12-03-demo-guide-next-back-design.md. Imports nothing, for Node's test runner.
 
 export type GuideEvent =
   "post.gnoded" | "thread.replied" | "post.posted" | "reply.opened" | "account.followed" | "hashtag.opened";
@@ -12,11 +13,10 @@ export interface GuideStep {
   body: string;
   /** GuideTarget ids, most specific first: the bubble points at the first one on screen. None: a centred bubble. */
   targets: string[];
+  /** The body when the bubble points at one of these targets instead of the step's. */
+  targetBodies?: Record<string, string>;
   /** The action that ends the step. */
   waitFor?: GuideEvent;
-  /** Instead of targets and body when the user hasn't posted yet in this demo. */
-  noPostTargets?: string[];
-  noPostBody?: string;
 }
 
 /** The body when none of the step's targets is on screen. */
@@ -47,7 +47,8 @@ export const STEPS: GuideStep[] = [
     id: "post",
     title: "Write a post",
     body: "Tap + and write something. Add a hashtag, like #gnoland.",
-    targets: ["feed.newPost"],
+    targets: ["post.input", "feed.newPost"],
+    targetBodies: { "post.input": "Write something with a hashtag, like #gnoland, then tap Post." },
     waitFor: "post.posted",
   },
   {
@@ -56,14 +57,13 @@ export const STEPS: GuideStep[] = [
     body: "maya_lin replied to your post. Tap to read it.",
     targets: ["demo.banner", "feed.myReplies"],
     waitFor: "reply.opened",
-    noPostTargets: ["feed.newPost"],
-    noPostBody: "When you post, replies arrive as notifications. Write one with +.",
   },
   {
     id: "follow",
     title: "Follow someone",
     body: "Search for kenji_m, open the profile and follow. Their posts join your feed.",
-    targets: ["account.follow", "search.kenji", "feed.search"],
+    targets: ["account.follow", "search.kenji", "search.input", "feed.search"],
+    targetBodies: { "search.input": "Type kenji to find kenji_m." },
     waitFor: "account.followed",
   },
   {

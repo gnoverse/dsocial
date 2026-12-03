@@ -35,13 +35,10 @@ export function dropTarget(id: string, r: Rect | undefined) {
 }
 
 /** What the bubble points at (none: centred) and says, for a step and the targets on screen. */
-export function pickAnchor(step: GuideStep, onScreen: Record<string, Rect>, postedOnce: boolean): { id?: string; body: string } {
-  const noPost = !postedOnce && step.noPostTargets;
-  const targets = noPost ? step.noPostTargets! : step.targets;
-  const body = noPost ? (step.noPostBody ?? step.body) : step.body;
-  if (targets.length === 0) return { body };
-  const id = targets.find((t) => onScreen[t]);
-  return id ? { id, body } : { body: OFF_SCREEN_BODY };
+export function pickAnchor(step: GuideStep, onScreen: Record<string, Rect>): { id?: string; body: string } {
+  if (step.targets.length === 0) return { body: step.body };
+  const id = step.targets.find((t) => onScreen[t]);
+  return id ? { id, body: step.targetBodies?.[id] ?? step.body } : { body: OFF_SCREEN_BODY };
 }
 
 /** The guide targets a post card holds: parts of the guide's seed posts, and the replies of the user's first post. */

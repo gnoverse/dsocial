@@ -21,16 +21,13 @@ export interface DemoState {
   previous: Previous;
   pushChoice: DemoPushChoice;
   banner?: Banner;
-  /** The user posted in this demo. */
-  postedOnce: boolean;
 }
 
 export type DemoStore = ReturnType<typeof createDemoStore>;
 
 export function createDemoStore(makeWorld: () => World) {
-  let state: DemoState = { on: false, epoch: 0, guideStep: null, previous: undefined, pushChoice: undefined, postedOnce: false };
+  let state: DemoState = { on: false, epoch: 0, guideStep: null, previous: undefined, pushChoice: undefined };
   const listeners = new Set<() => void>();
-  let unsubscribeWorld: (() => void) | undefined;
   /** The scripted reply, while the notification opt-in is still open. */
   let waitingBanner: Banner | undefined;
 
@@ -42,12 +39,7 @@ export function createDemoStore(makeWorld: () => World) {
   const freshWorld = (): Partial<DemoState> => {
     waitingBanner = undefined;
     state.world?.dispose();
-    unsubscribeWorld?.();
-    const world = makeWorld();
-    unsubscribeWorld = world.subscribe((e) => {
-      if (e.kind === "firstPost" && state.world === world) set({ postedOnce: true });
-    });
-    return { world, guideStep: 0, pushChoice: undefined, banner: undefined, postedOnce: false, epoch: state.epoch + 1 };
+    return { world: makeWorld(), guideStep: 0, pushChoice: undefined, banner: undefined, epoch: state.epoch + 1 };
   };
 
   /** The demo's notifications on or off. Answering the opt-in shows the reply that waited for it, or drops it. */
@@ -77,8 +69,6 @@ export function createDemoStore(makeWorld: () => World) {
       if (!state.on) return;
       waitingBanner = undefined;
       state.world?.dispose();
-      unsubscribeWorld?.();
-      unsubscribeWorld = undefined;
       set({
         on: false,
         epoch: state.epoch + 1,
@@ -86,7 +76,6 @@ export function createDemoStore(makeWorld: () => World) {
         world: undefined,
         pushChoice: undefined,
         banner: undefined,
-        postedOnce: false,
       });
     },
 
@@ -104,6 +93,11 @@ export function createDemoStore(makeWorld: () => World) {
     },
 
     next,
+
+    /** The previous step's text; nothing it did is undone. */
+    back() {
+      if (state.guideStep !== null && state.guideStep > 0) set({ guideStep: state.guideStep - 1 });
+    },
 
     closeGuide() {
       set({ guideStep: null });

@@ -35,7 +35,6 @@ test("enter starts the guide on a fresh world", () => {
   assert.equal(s.epoch, epoch + 1);
   assert.equal(s.world, worlds[0]);
   assert.equal(s.pushChoice, undefined);
-  assert.equal(s.postedOnce, false);
 });
 
 test("next walks the 9 steps then ends", () => {
@@ -80,12 +79,21 @@ test("closeGuide keeps the demo on", () => {
   assert.equal(store.get().on, true);
 });
 
-test("the user's first post is noted", () => {
+test("back returns to the previous step, not before the first, not when closed", () => {
   const { store } = setup();
   store.enter(undefined);
-  const w = store.get().world!;
-  w.apply({ packagePath: REALM, fnc: "PostMessage", args: [["body", "hi"]] }, w.me);
-  assert.equal(store.get().postedOnce, true);
+  store.next();
+  store.next();
+  store.next();
+  store.back();
+  assert.equal(store.get().guideStep, 2);
+  store.back();
+  store.back();
+  store.back();
+  assert.equal(store.get().guideStep, 0);
+  store.closeGuide();
+  store.back();
+  assert.equal(store.get().guideStep, null);
 });
 
 test("leave and restart dispose the world", () => {
@@ -106,7 +114,6 @@ test("leave and restart dispose the world", () => {
   assert.equal(store.get().guideStep, 0);
   assert.equal(store.get().pushChoice, undefined);
   assert.equal(store.get().banner, undefined);
-  assert.equal(store.get().postedOnce, false);
 
   store.leave();
   assert.deepEqual(cancelled, [first, worlds[1]]);
@@ -162,7 +169,7 @@ test("steps are well formed", () => {
   assert.equal(STEPS.length, 9);
   for (const s of STEPS) if (s.waitFor) assert.ok(events.includes(s.waitFor), s.waitFor);
   assert.deepEqual(STEPS[0].targets, []);
-  assert.deepEqual(STEPS[4].noPostTargets, ["feed.newPost"]);
+  for (const s of STEPS) for (const id of Object.keys(s.targetBodies ?? {})) assert.ok(s.targets.includes(id), id);
   assert.deepEqual(
     STEPS.map((s) => s.waitFor ?? null),
     [null, "post.gnoded", "thread.replied", "post.posted", "reply.opened", "account.followed", "hashtag.opened", null, null]

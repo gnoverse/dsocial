@@ -10,26 +10,32 @@ const rects = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, R]))
 const step = (title: string) => STEPS.find((s) => s.title === title)!;
 
 test("the first target on screen wins", () => {
-  assert.deepEqual(pickAnchor(step("Reply"), rects("feed.thread", "thread.composer"), false), {
+  assert.deepEqual(pickAnchor(step("Reply"), rects("feed.thread", "thread.composer")), {
     id: "thread.composer",
     body: step("Reply").body,
   });
-  assert.deepEqual(pickAnchor(step("Reply"), rects("feed.thread"), false).id, "feed.thread");
+  assert.deepEqual(pickAnchor(step("Reply"), rects("feed.thread")).id, "feed.thread");
 });
 
 test("no target on screen: go back to the feed", () => {
-  assert.deepEqual(pickAnchor(step("Reply"), rects(), false), { body: OFF_SCREEN_BODY });
+  assert.deepEqual(pickAnchor(step("Reply"), rects()), { body: OFF_SCREEN_BODY });
 });
 
 test("a step without targets is centred with its own body", () => {
-  assert.deepEqual(pickAnchor(STEPS[0], rects("feed.gnod"), false), { body: STEPS[0].body });
+  assert.deepEqual(pickAnchor(STEPS[0], rects("feed.gnod")), { body: STEPS[0].body });
 });
 
-test("step 5 before and after the first post", () => {
-  const s = STEPS[4];
-  assert.deepEqual(pickAnchor(s, rects("feed.newPost", "feed.myReplies"), false), { id: "feed.newPost", body: s.noPostBody });
-  assert.deepEqual(pickAnchor(s, rects("feed.newPost", "feed.myReplies"), true), { id: "feed.myReplies", body: s.body });
-  assert.deepEqual(pickAnchor(s, rects("demo.banner", "feed.myReplies"), true).id, "demo.banner");
+test("a target's own body", () => {
+  assert.deepEqual(pickAnchor(step("Write a post"), rects("post.input")), {
+    id: "post.input",
+    body: "Write something with a hashtag, like #gnoland, then tap Post.",
+  });
+  assert.deepEqual(pickAnchor(step("Follow someone"), rects("search.input")), {
+    id: "search.input",
+    body: "Type kenji to find kenji_m.",
+  });
+  assert.equal(pickAnchor(step("Follow someone"), rects("search.input", "search.kenji")).id, "search.kenji");
+  assert.equal(pickAnchor(step("Write a post"), rects("feed.newPost")).body, step("Write a post").body);
 });
 
 test("guidePostTargets maps the guide's posts and the user's first post", () => {
