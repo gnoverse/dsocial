@@ -6,6 +6,9 @@ import { demoStore } from "@gno/demo/use-demo";
 import { STEPS } from "@gno/demo/guide/steps";
 import { nextAction, type GuideShow } from "@gno/demo/guide/autopilot";
 
+/** The least time between two Nexts. */
+const HOLD_MS = 500;
+
 /**
  * The guide bubble's Next and Back. Next applies the step's action to the demo world (no wallet sheet), moves the guide
  * on, then shows where the result is; Back shows the previous step from the feed, undoing nothing. See the spec,
@@ -45,7 +48,7 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
   };
 
   const next = async () => {
-    // A second tap while one runs would post or reply twice.
+    // A second tap while one runs would post or reply twice; a fumbled double tap would do the next step too.
     if (running.current) return;
     const { guideStep, world } = demoStore.get();
     if (guideStep === null || !world) return;
@@ -56,6 +59,7 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
     }
     running.current = true;
     setBusy(true);
+    const started = Date.now();
     try {
       const { call, show: where } = nextAction(step, world);
       if (call) world.apply(call, world.me);
@@ -67,8 +71,14 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
       // The demo left or restarted meanwhile, or the world refused the call (then the guide stayed where it was).
       console.error("demo guide Next", e);
     } finally {
-      running.current = false;
-      setBusy(false);
+      // Held a moment even when showing is instant, so that a double tap doesn't also do the following step.
+      setTimeout(
+        () => {
+          running.current = false;
+          setBusy(false);
+        },
+        Math.max(0, HOLD_MS - (Date.now() - started))
+      );
     }
   };
 

@@ -28,10 +28,11 @@ export function GuideBubble() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
-  const focused = useFocusedField(keyboard > 0);
   const controls = useGuideControls();
   // The notification opt-in is a decision of its own: the guide waits until it's answered.
   const hidden = usePathname() === "/push-notifications";
+  // Only while the bubble shows: the bubble is mounted in the real app too.
+  const focused = useFocusedField(on && stepIndex !== null && !hidden && keyboard > 0);
 
   const step = on && stepIndex !== null && !hidden ? STEPS[stepIndex] : undefined;
   const anchor = step ? pickAnchor(step, rects) : undefined;
