@@ -62,7 +62,8 @@ export function createFakeGno(world: World): GnoNativeApi {
   };
   return new Proxy({} as GnoNativeApi, {
     get: (_, name) => {
-      if (typeof name !== "string") return undefined;
+      // Not a thenable, not serializable, not a React element: only the API's methods.
+      if (typeof name !== "string" || name === "then" || name === "toJSON" || name === "$$typeof") return undefined;
       return methods[name as keyof GnoNativeApi] ?? (async () => Promise.reject(notAvailable(name)));
     },
   });

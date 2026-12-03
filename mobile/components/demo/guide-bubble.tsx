@@ -52,7 +52,11 @@ export function GuideBubble() {
   const above = scrolls && target.y + target.h < insets.top + 44;
   const belowView = scrolls && target.y > height - insets.bottom - 40;
   const rect = above || belowView ? undefined : target;
-  const body = above ? `${anchor.body} Scroll up to find it.` : belowView ? `${anchor.body} Scroll down to find it.` : anchor.body;
+  const body = above
+    ? `${anchor.body} Scroll up to find it.`
+    : belowView
+      ? `${anchor.body} Scroll down to find it.`
+      : anchor.body;
   const last = stepIndex === STEPS.length - 1;
   const bw = Math.min(width - 32, MAX_WIDTH);
 

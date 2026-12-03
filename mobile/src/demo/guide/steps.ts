@@ -66,7 +66,7 @@ export const STEPS: GuideStep[] = [
   {
     title: "Your profile",
     body: "Your posts and who follows you. Tap your avatar to change it.",
-    targets: ["profile.avatar", "feed.profile"],
+    targets: ["profile.counts", "feed.profile"],
   },
   {
     title: "That's the tour",

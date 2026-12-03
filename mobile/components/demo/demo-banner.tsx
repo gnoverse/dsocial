@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNotificationContext } from "@gno/provider/notification-provider";
 import { theme } from "@gno/styles/theme";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
-import type { Banner } from "@gno/demo/store";
 import { DemoPill } from "./demo-pill";
 import { TopOverlay } from "./top-overlay";
 import { GuideTarget } from "./guide-target";
@@ -13,29 +12,24 @@ import { GuideTarget } from "./guide-target";
 /** How long the banner stays (spec §6.4). */
 const BANNER_MS = 6000;
 const FEED = "/home/feed";
+const OPT_IN = "/push-notifications";
 
 /**
  * The demo's scripted side effects on screen: after the first post, the notification opt-in (once the feed is back, so
- * that closing the New post screen doesn't close it too); when the scripted reply comes, the in-app banner if the
- * demo's notifications are on — or as soon as they are turned on, if the opt-in is still open.
+ * that closing the New post screen doesn't close it too); the scripted reply goes to the store, which shows the banner
+ * if the demo's notifications are on, or once the opt-in is answered.
  */
 export function DemoEffects() {
   const world = useDemo((s) => s.world);
-  const choice = useDemo((s) => s.pushChoice);
   const pathname = usePathname();
   const [offer, setOffer] = useState(false);
-  const waitingBanner = useRef<Banner | undefined>(undefined);
+  const lastPath = useRef(pathname);
 
   useEffect(() => {
     if (!world) return;
     return world.subscribe((e) => {
       if (e.kind === "firstPost" && demoStore.get().pushChoice === undefined) setOffer(true);
-      if (e.kind === "replied") {
-        const banner = { from: e.from, body: e.body, thread: e.thread };
-        const now = demoStore.get().pushChoice;
-        if (now === "on") demoStore.showBanner(banner);
-        else if (now === undefined) waitingBanner.current = banner;
-      }
+      if (e.kind === "replied") demoStore.replied({ from: e.from, body: e.body, thread: e.thread });
     });
   }, [world]);
 
@@ -44,14 +38,10 @@ export function DemoEffects() {
       setOffer(false);
       router.push("/push-notifications");
     }
+    // The opt-in closed, maybe swiped down without an answer: that is Not now.
+    if (lastPath.current === OPT_IN && pathname !== OPT_IN) demoStore.offerClosed();
+    lastPath.current = pathname;
   }, [offer, pathname]);
-
-  useEffect(() => {
-    const banner = waitingBanner.current;
-    if (!banner || choice === undefined) return;
-    waitingBanner.current = undefined;
-    if (choice === "on") demoStore.showBanner(banner);
-  }, [choice]);
 
   return null;
 }

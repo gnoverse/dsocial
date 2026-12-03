@@ -101,6 +101,7 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
   let seeded = false;
   let disposed = false;
   let firstThread: number | undefined;
+  let firstThreadReplied = false;
   const followedBack = new Set<string>();
   const gnoddedThreads = new Set<string>();
 
@@ -307,6 +308,7 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
           scheduler.after(WELCOME_REPLY_MS, () => {
             const from = addresses.get(WELCOME_REPLY.from)!;
             addReply(thread, thread, from, WELCOME_REPLY.body, now());
+            firstThreadReplied = true;
             emit({
               kind: "replied",
               from: WELCOME_REPLY.from,
@@ -424,6 +426,9 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
 
     /** The id of the first thread the user posted in the demo. */
     firstThreadId: (): number | undefined => firstThread,
+
+    /** The scripted reply to the first thread came. */
+    firstThreadReplied: (): boolean => firstThreadReplied,
 
     /** Where a seed post is (for the guide). */
     seedPost(key: string): UserAndPostID | undefined {

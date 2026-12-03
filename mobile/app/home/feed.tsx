@@ -9,7 +9,7 @@ import Text from "@gno/components/text";
 import { FeedView } from "@gno/components/view";
 import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
-import { useDemo } from "@gno/demo/use-demo";
+import { isDemo, useDemo } from "@gno/demo/use-demo";
 import { useWorldChanged } from "@gno/demo/demo-provider";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { useActiveNetwork } from "@gno/utils/network-store";
@@ -39,7 +39,10 @@ export default function Page() {
   const demo = useDemo((s) => s.on);
 
   // The gnod shows on the post where it is, without moving the feed.
-  const gnodTx = useWalletTx(() => feedController.current?.refresh());
+  // In demo mode the world's change refreshes instead, own actions included.
+  const gnodTx = useWalletTx(() => {
+    if (!isDemo()) feedController.current?.refresh();
+  });
   // In demo mode, what changes by itself (a scripted reply, a gnod) shows without pulling.
   useWorldChanged(() => feedController.current?.refresh());
 

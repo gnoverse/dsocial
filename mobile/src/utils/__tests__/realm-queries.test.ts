@@ -53,3 +53,14 @@ test("parses qEval results", () => {
 test("rejects other expressions", () => {
   assert.equal(parseQuery('Render("")'), undefined);
 });
+
+test("user input is quoted", () => {
+  for (const q of [
+    { fn: "ListJsonUsersByPrefix", prefix: 'a"b\\c', max: 10 },
+    { fn: "GetJsonUserByName", name: 'x"y' },
+  ] as RealmQuery[]) {
+    assert.deepEqual(parseQuery(buildQuery(q)), q);
+  }
+  // Plain names are written as before.
+  assert.equal(buildQuery({ fn: "ListJsonUsersByPrefix", prefix: "ke", max: 10 }), 'ListJsonUsersByPrefix("ke", 10)');
+});

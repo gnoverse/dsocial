@@ -31,6 +31,8 @@ export function createDemoStore(makeWorld: () => World) {
   let state: DemoState = { on: false, epoch: 0, guideStep: null, previous: undefined, pushChoice: undefined, postedOnce: false };
   const listeners = new Set<() => void>();
   let unsubscribeWorld: (() => void) | undefined;
+  /** The scripted reply, while the notification opt-in is still open. */
+  let waitingBanner: Banner | undefined;
 
   const set = (changes: Partial<DemoState>) => {
     state = { ...state, ...changes };
@@ -38,6 +40,7 @@ export function createDemoStore(makeWorld: () => World) {
   };
 
   const freshWorld = (): Partial<DemoState> => {
+    waitingBanner = undefined;
     state.world?.dispose();
     unsubscribeWorld?.();
     const world = makeWorld();
@@ -45,6 +48,13 @@ export function createDemoStore(makeWorld: () => World) {
       if (e.kind === "firstPost" && state.world === world) set({ postedOnce: true });
     });
     return { world, guideStep: 0, pushChoice: undefined, banner: undefined, postedOnce: false, epoch: state.epoch + 1 };
+  };
+
+  /** The demo's notifications on or off. Answering the opt-in shows the reply that waited for it, or drops it. */
+  const setPushChoice = (pushChoice: DemoPushChoice) => {
+    const banner = pushChoice === "on" ? waitingBanner : undefined;
+    if (pushChoice !== undefined) waitingBanner = undefined;
+    set(banner ? { pushChoice, banner } : { pushChoice });
   };
 
   const next = () => {
@@ -65,6 +75,7 @@ export function createDemoStore(makeWorld: () => World) {
 
     leave() {
       if (!state.on) return;
+      waitingBanner = undefined;
       state.world?.dispose();
       unsubscribeWorld?.();
       unsubscribeWorld = undefined;
@@ -103,8 +114,15 @@ export function createDemoStore(makeWorld: () => World) {
       if (state.on && state.guideStep !== null && STEPS[state.guideStep].waitFor === e) next();
     },
 
-    setPushChoice(pushChoice: DemoPushChoice) {
-      set({ pushChoice });
+    setPushChoice,
+    /** The scripted reply came: a banner if notifications are on; if the user hasn't answered yet, once they do. */
+    replied(banner: Banner) {
+      if (state.pushChoice === "on") set({ banner });
+      else if (state.pushChoice === undefined) waitingBanner = banner;
+    },
+    /** The opt-in closed (swiped down too): no answer is Not now. */
+    offerClosed() {
+      if (state.pushChoice === undefined) setPushChoice("off");
     },
     showBanner(banner: Banner) {
       set({ banner });

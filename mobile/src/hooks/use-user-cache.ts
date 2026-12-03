@@ -3,7 +3,10 @@ import { getActiveNetwork } from "@gno/utils/network-store";
 import { useGno } from "@gno/provider/gno-provider";
 import { buildQuery, DEFAULT_AVATAR, parseQEvalJson, parseQEvalString, PROFILE_REALM } from "@gno/utils/realm-queries";
 
-const usersCache = new Map<string, User>();
+import { createGenerationCache } from "@gno/utils/generation-cache";
+
+// A clear (demo mode switching worlds) also drops the users that are still being fetched.
+const usersCache = createGenerationCache<string, User>();
 
 /** Forget every user: demo mode does it on entering and leaving, so that no user crosses worlds. */
 export const clearUserCache = () => usersCache.clear();
@@ -12,6 +15,7 @@ export const useUserCache = () => {
   const { gnonative } = useGno();
 
   async function getUser(bech32: string): Promise<User> {
+    const generation = usersCache.generation();
     if (usersCache.has(bech32)) {
       // Cached user
       return usersCache.get(bech32) as User;
@@ -41,7 +45,7 @@ export const useUserCache = () => {
       bech32: "",
     };
 
-    usersCache.set(bech32, user);
+    usersCache.set(bech32, user, generation);
 
     return user;
   }

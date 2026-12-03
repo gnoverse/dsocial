@@ -37,9 +37,26 @@ test("the guide's actions run without the network", async () => {
     // The feed, a gnod, a reply, a post and its scripted reply, a follow, a hashtag, the profile, an avatar.
     const [, ids] = await indexer.getHomePosts(world.me, 0n, 9n);
     await gno.qEval(REALM, `GetJsonTopPostsByID(${ids})`);
-    sign(REALM, "AddReaction", [["userPostsAddr", gnodPost.userPostAddr], ["threadid", String(gnodPost.postID)], ["postid", String(gnodPost.postID)], ["reaction", "0"]]);
-    await q(REALM, { fn: "GetThreadPosts", address: thread.userPostAddr, threadId: thread.postID, replyId: 0, start: 0, end: 100 });
-    sign(REALM, "PostReply", [["userPostsAddr", thread.userPostAddr], ["threadid", String(thread.postID)], ["postid", String(thread.postID)], ["body", "I'll be there"]]);
+    sign(REALM, "AddReaction", [
+      ["userPostsAddr", gnodPost.userPostAddr],
+      ["threadid", String(gnodPost.postID)],
+      ["postid", String(gnodPost.postID)],
+      ["reaction", "0"],
+    ]);
+    await q(REALM, {
+      fn: "GetThreadPosts",
+      address: thread.userPostAddr,
+      threadId: thread.postID,
+      replyId: 0,
+      start: 0,
+      end: 100,
+    });
+    sign(REALM, "PostReply", [
+      ["userPostsAddr", thread.userPostAddr],
+      ["threadid", String(thread.postID)],
+      ["postid", String(thread.postID)],
+      ["body", "I'll be there"],
+    ]);
     sign(REALM, "PostMessage", [["body", "Hello #gnoland"]]);
     pending.splice(0).forEach((f) => f());
     await q(REALM, { fn: "ListJsonUsersByPrefix", prefix: "ke", max: 10 });
@@ -48,7 +65,10 @@ test("the guide's actions run without the network", async () => {
     await q(REALM, { fn: "GetHashtagPosts", hashtag: "gnoland", start: 0, end: 9 });
     await q(REALM, { fn: "GetJsonFollowers", address: world.me, start: 0, end: 1000 });
     await q(USERS_REALM, { fn: "ResolveAddressName", address: world.me });
-    sign(PROFILE_REALM, "SetStringField", [["field", "Avatar"], ["value", "data:image/webp;base64,AAAA"]]);
+    sign(PROFILE_REALM, "SetStringField", [
+      ["field", "Avatar"],
+      ["value", "data:image/webp;base64,AAAA"],
+    ]);
     await q(PROFILE_REALM, { fn: "GetAvatar", address: world.me, fallback: DEFAULT_AVATAR });
     await gno.queryAccount(new Uint8Array(20));
 
@@ -62,10 +82,16 @@ test("the guide's actions run without the network", async () => {
 test("demo modules import no network client", async () => {
   const { readdirSync, readFileSync } = await import("node:fs");
   const dir = new URL("../", import.meta.url);
-  const files = readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f) && !f.includes("__tests__"));
+  const files = readdirSync(dir, { recursive: true })
+    .map(String)
+    .filter((f) => /\.tsx?$/.test(f) && !f.includes("__tests__"));
   for (const f of files) {
     const text = readFileSync(new URL(f, dir), "utf8");
-    assert.doesNotMatch(text, /fetch\(|tm2-rpc|@connectrpc|grpc\/client|Linking\.openURL|requestPermissionsAsync|scheduleNotificationAsync/, f);
+    assert.doesNotMatch(
+      text,
+      /fetch\(|tm2-rpc|@connectrpc|grpc\/client|Linking\.openURL|requestPermissionsAsync|scheduleNotificationAsync/,
+      f
+    );
   }
 });
 

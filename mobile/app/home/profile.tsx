@@ -203,20 +203,22 @@ export default function Page() {
                     ) : null}
                   </View>
                 </View>
-                <View style={styles.tiles}>
-                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                    <Text style={styles.tileNumber}>{postsTotal ?? "–"}</Text>
-                    <Text style={styles.tileLabel}>Posts</Text>
-                  </Pressable>
-                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                    <Text style={styles.tileNumber}>{followersCount.n_followers}</Text>
-                    <Text style={styles.tileLabel}>Followers</Text>
-                  </Pressable>
-                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                    <Text style={styles.tileNumber}>{followersCount.n_following}</Text>
-                    <Text style={styles.tileLabel}>Following</Text>
-                  </Pressable>
-                </View>
+                <GuideTarget id="profile.counts">
+                  <View style={styles.tiles}>
+                    <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                      <Text style={styles.tileNumber}>{postsTotal ?? "–"}</Text>
+                      <Text style={styles.tileLabel}>Posts</Text>
+                    </Pressable>
+                    <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                      <Text style={styles.tileNumber}>{followersCount.n_followers}</Text>
+                      <Text style={styles.tileLabel}>Followers</Text>
+                    </Pressable>
+                    <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                      <Text style={styles.tileNumber}>{followersCount.n_following}</Text>
+                      <Text style={styles.tileLabel}>Following</Text>
+                    </Pressable>
+                  </View>
+                </GuideTarget>
               </View>
 
               <BalanceCard activeAccount={account} />

@@ -70,3 +70,19 @@ test("signed calls move the guide on", async () => {
   assert.equal(eventOfCall("Follow"), "account.followed");
   assert.equal(eventOfCall("Unfollow"), undefined);
 });
+
+test("opening the first post moves the guide on only once someone replied", async () => {
+  const { opensRepliedFirstPost } = await import("../guide/targets.ts");
+  const pending: (() => void)[] = [];
+  const world = createWorld({
+    now: () => new Date(),
+    scheduler: { after: (_, f) => void pending.push(f), cancelAll: () => {} },
+    realm: "r",
+  });
+  world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
+  const mine = { user_posts_addr: world.me, id: String(world.firstThreadId()) };
+  assert.equal(opensRepliedFirstPost(mine, world), false);
+  pending.splice(0).forEach((f) => f());
+  assert.equal(opensRepliedFirstPost(mine, world), true);
+  assert.equal(opensRepliedFirstPost({ user_posts_addr: world.me, id: "999" }, world), false);
+});

@@ -115,3 +115,9 @@ test("other methods reject", async () => {
   await assert.rejects(gno.render("x", ""), /not available in demo mode: render/);
   await assert.rejects(gno.qEval(REALM, 'Render("")'), /not available in demo mode: Render/);
 });
+
+test("the fake is not a thenable", async () => {
+  const { gno } = setup();
+  assert.equal((gno as any).then, undefined);
+  assert.equal(await Promise.resolve(gno), gno);
+});

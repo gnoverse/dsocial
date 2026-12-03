@@ -13,7 +13,8 @@ import { Post } from "@gno/types";
 import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { useWorldChanged } from "@gno/demo/demo-provider";
-import { demoStore } from "@gno/demo/use-demo";
+import { demoStore, isDemo } from "@gno/demo/use-demo";
+import { opensRepliedFirstPost } from "@gno/demo/guide/targets";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { theme } from "@gno/styles/theme";
 import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
@@ -44,12 +45,14 @@ function Page() {
 
   useEffect(() => {
     fetchData();
-    // Demo mode's guide: the user opened their first post, which someone replied to.
-    const world = demoStore.get().world;
-    if (post && world && post.user_posts_addr === world.me && String(post.id) === String(world.firstThreadId())) {
-      demoStore.emit("reply.opened");
-    }
+    openedRepliedFirstPost();
   }, [post]);
+
+  // Demo mode's guide: the user reads the reply to their first post (now, or when it arrives while they are here).
+  const openedRepliedFirstPost = () => {
+    const world = demoStore.get().world;
+    if (post && world && opensRepliedFirstPost(post, world)) demoStore.emit("reply.opened");
+  };
 
   const fetchData = async () => {
     if (!post) return;
@@ -67,15 +70,19 @@ function Page() {
     }
   };
 
-  useWorldChanged(() => fetchData());
+  // In demo mode the world's change refetches, own actions included (so onCommitted doesn't too).
+  useWorldChanged(() => {
+    fetchData();
+    openedRepliedFirstPost();
+  });
 
   const replyTx = useWalletTx(() => {
     setReplyContent("");
-    fetchData();
+    if (!isDemo()) fetchData();
   });
 
   const gnodTx = useWalletTx(() => {
-    fetchData();
+    if (!isDemo()) fetchData();
   });
 
   const onPressReply = async () => {

@@ -61,3 +61,10 @@ export function guidePostTargets(
     return { replies: "feed.myReplies" };
   return {};
 }
+
+/** The user opened their first post once the scripted reply is in it (guide step 5). */
+export const opensRepliedFirstPost = (
+  post: { user_posts_addr: string; id: string | number },
+  world: Pick<World, "firstThreadId" | "firstThreadReplied" | "me">
+): boolean =>
+  world.firstThreadReplied() && post.user_posts_addr === world.me && String(post.id) === String(world.firstThreadId());

@@ -168,3 +168,38 @@ test("steps are well formed", () => {
     [null, "post.gnoded", "thread.replied", "post.posted", "reply.opened", "account.followed", "hashtag.opened", null, null]
   );
 });
+
+test("the scripted reply waits for the opt-in's answer", () => {
+  const { store } = setup();
+  store.enter(undefined);
+  const banner = { from: "maya_lin", body: "hi", thread: { address: "g1me", threadId: 1 } };
+  store.replied(banner);
+  assert.equal(store.get().banner, undefined);
+  store.setPushChoice("on");
+  assert.deepEqual(store.get().banner, banner);
+});
+
+test("closing the opt-in without answering is Not now, and drops the waiting reply", () => {
+  const { store } = setup();
+  store.enter(undefined);
+  store.replied({ from: "maya_lin", body: "hi", thread: { address: "g1me", threadId: 1 } });
+  store.offerClosed();
+  assert.equal(store.get().pushChoice, "off");
+  store.setPushChoice("on");
+  assert.equal(store.get().banner, undefined);
+});
+
+test("closing the opt-in keeps an answer already given", () => {
+  const { store } = setup();
+  store.enter(undefined);
+  store.setPushChoice("on");
+  store.offerClosed();
+  assert.equal(store.get().pushChoice, "on");
+  const banner = { from: "maya_lin", body: "hi", thread: { address: "g1me", threadId: 1 } };
+  store.replied(banner);
+  assert.deepEqual(store.get().banner, banner);
+});
+
+test("step 8 points at the follower counts", () => {
+  assert.equal(STEPS[7].targets[0], "profile.counts");
+});

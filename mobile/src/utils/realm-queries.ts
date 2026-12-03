@@ -38,9 +38,10 @@ export const buildQuery = (q: RealmQuery): string => {
     case "GetJsonUserByAddress":
       return `GetJsonUserByAddress("${q.address}")`;
     case "GetJsonUserByName":
-      return `GetJsonUserByName("${q.name}")`;
+      // A name or a prefix comes from the user: quoted as a JSON string literal, also valid in Gno.
+      return `GetJsonUserByName(${JSON.stringify(q.name)})`;
     case "ListJsonUsersByPrefix":
-      return `ListJsonUsersByPrefix("${q.prefix}", ${q.max})`;
+      return `ListJsonUsersByPrefix(${JSON.stringify(q.prefix)}, ${q.max})`;
     case "GetJsonFollowers":
     case "GetJsonFollowing":
       return `${q.fn}("${q.address}", ${q.start}, ${q.end})`;
@@ -53,6 +54,8 @@ export const buildQuery = (q: RealmQuery): string => {
 
 const STR = `"([^"]*)"`;
 const INT = `\\s*(\\d+)\\s*`;
+/** A JSON string literal, quotes included. */
+const JSTR = `("(?:[^"\\\\]|\\\\.)*")`;
 const int = (s: string) => Number(s);
 
 /** The query of an expression made by buildQuery, or undefined for any other expression. */
@@ -63,7 +66,7 @@ export const parseQuery = (expression: string): RealmQuery | undefined => {
   if ((m = e.match(new RegExp(`^GetThreadPosts\\(${STR},${INT},${INT},${INT},${INT}\\)$`)))) {
     return { fn: "GetThreadPosts", address: m[1], threadId: int(m[2]), replyId: int(m[3]), start: int(m[4]), end: int(m[5]) };
   }
-  if ((m = e.match(new RegExp(`^GetHashtagPosts\\(("(?:[^"\\\\]|\\\\.)*"),${INT},${INT}\\)$`)))) {
+  if ((m = e.match(new RegExp(`^GetHashtagPosts\\(${JSTR},${INT},${INT}\\)$`)))) {
     return { fn: "GetHashtagPosts", hashtag: JSON.parse(m[1]), start: int(m[2]), end: int(m[3]) };
   }
   if ((m = e.match(/^GetJsonTopPostsByID\(\[\]UserAndPostID\{(.*)\}\)$/s))) {
@@ -71,9 +74,9 @@ export const parseQuery = (expression: string): RealmQuery | undefined => {
     return { fn: "GetJsonTopPostsByID", items };
   }
   if ((m = e.match(new RegExp(`^GetJsonUserByAddress\\(${STR}\\)$`)))) return { fn: "GetJsonUserByAddress", address: m[1] };
-  if ((m = e.match(new RegExp(`^GetJsonUserByName\\(${STR}\\)$`)))) return { fn: "GetJsonUserByName", name: m[1] };
-  if ((m = e.match(new RegExp(`^ListJsonUsersByPrefix\\(${STR},${INT}\\)$`)))) {
-    return { fn: "ListJsonUsersByPrefix", prefix: m[1], max: int(m[2]) };
+  if ((m = e.match(new RegExp(`^GetJsonUserByName\\(${JSTR}\\)$`)))) return { fn: "GetJsonUserByName", name: JSON.parse(m[1]) };
+  if ((m = e.match(new RegExp(`^ListJsonUsersByPrefix\\(${JSTR},${INT}\\)$`)))) {
+    return { fn: "ListJsonUsersByPrefix", prefix: JSON.parse(m[1]), max: int(m[2]) };
   }
   if ((m = e.match(new RegExp(`^(GetJsonFollowers|GetJsonFollowing)\\(${STR},${INT},${INT}\\)$`)))) {
     return { fn: m[1] as "GetJsonFollowers" | "GetJsonFollowing", address: m[2], start: int(m[3]), end: int(m[4]) };
