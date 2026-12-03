@@ -82,7 +82,9 @@ without the wallet sheet and its delay), then shows where the result is, then go
   is shown only when the user is truly off the step's path.
 - **Placement with the keyboard**: while the keyboard is up, the bubble's free area is the window minus the
   keyboard. The bubble goes on the side of its target with the most room in that area, never over the target itself;
-  when it has no target, it sits just above the keyboard. The thread's reply field (step 3) follows the same rule.
+  when it has no target, it goes the same way around the field being typed in (so right above the thread's reply
+  field, which sits on the keyboard), and just above the keyboard if no field is found. On a field target there is no
+  pulsing dot: it would sit on the text being typed.
 
 ## Constraints
 
