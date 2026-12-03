@@ -62,8 +62,9 @@ welcome screen in between.
 
 ## 4. While in demo
 
-- The **DEMO badge**: a small amber pill in the status bar area, top-left beside the clock (mockups 2–6), above every
-  screen, modals and sheets included, never over the headers' controls. Tapping it → the leave confirmation (§8).
+- The **DEMO badge**: a small amber pill centred at the top, just under the Dynamic Island / notch on iOS and just below
+  the status bar on Android (where gno.world's device tests put it: top-left would sit on the clock or a header's back
+  button), above every screen, modals and sheets included, never over the headers' controls. Tapping it → the leave confirmation (§8).
 - The account is `demo_you`, with a simulated balance (order of magnitude: 100 GNOT) on the Profile balance card.
 - Profile's **Network** row shows "Demo · simulated" and isn't tappable; the network screen can't be reached.
   **Logs** stays.
@@ -200,8 +201,10 @@ Unfollow, profile SetStringField Avatar) shows instead a bottom sheet (mockup 3)
   module used by the hooks. The fake's tests build their input with those same functions, so a change to a query
   breaks a test, not the demo on a reviewer's phone.
 - **Indexer.** `IndexerProvider` serves, in demo, a fake `getHomePosts`: the user's own threads plus the threads of
-  the accounts they follow, newest first. Unlike the real indexer, following someone also brings their earlier
-  posts (so that step 6 shows something).
+  the accounts they follow, in the order they arrived (the feed pages by stable index). Unlike the real indexer,
+  following someone also brings their earlier posts, appended after what is there (so that step 6 shows something,
+  at the top of the feed).
+- **Overlays.** The wallet sheet, the badge, the banner and the guide's bubble are drawn above every screen, modal screens included (react-native-screens' `FullWindowOverlay` on iOS, where a React Native `Modal` can't go over a modal screen; an absolute view after the navigator on Android). Only the wallet sheet is accessibility-modal.
 - **Wallet.** `makeCallTx` (single entry point) shows the sheet in demo instead of `Linking.openURL`; Sign applies the
   call to the world and dispatches the same outcome actions as a real broadcast.
 - **Notifications.** `NotificationProvider` in demo: no registration/unregistration, no service, no OS permission
