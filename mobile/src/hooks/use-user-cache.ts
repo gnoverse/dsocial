@@ -1,10 +1,9 @@
 import { User } from "@gno/types";
 import { getActiveNetwork } from "@gno/utils/network-store";
 import { useGnoNativeContext } from "@gnolang/gnonative";
+import { buildQuery, DEFAULT_AVATAR, parseQEvalJson, parseQEvalString, PROFILE_REALM } from "@gno/utils/realm-queries";
 
 const usersCache = new Map<string, User>();
-
-const DEFAULT_AVATAR = "https://www.gravatar.com/avatar/tmp"
 
 export const useUserCache = () => {
   const { gnonative } = useGnoNativeContext();
@@ -15,23 +14,14 @@ export const useUserCache = () => {
       return usersCache.get(bech32) as User;
     }
 
-    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonUserByAddress("${bech32}")`);
-
-    if (!result || !(result.startsWith("(") && result.endsWith(" string)")))
-      throw new Error("Malformed GetJsonUserByAddress response");
-
-    const quoted = result.substring(1, result.length - " string)".length);
-    const jsonString = JSON.parse(quoted);
-    let username = bech32;
-    if (jsonString != "") {
-      const userJson = JSON.parse(jsonString);
-      username = userJson.name;
-    }
+    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonUserByAddress", address: bech32 }));
+    const userJson = parseQEvalJson(result);
+    const username: string = userJson ? userJson.name : bech32;
 
     let bech32Image = DEFAULT_AVATAR;
     try {
-      const response = await gnonative.qEval("gno.land/r/demo/profile", `GetStringField("${bech32}","Avatar", "${DEFAULT_AVATAR}")`);
-      bech32Image = response.substring(2, response.length - "\" string)".length);
+      const response = await gnonative.qEval(PROFILE_REALM, buildQuery({ fn: "GetAvatar", address: bech32, fallback: DEFAULT_AVATAR }));
+      bech32Image = parseQEvalString(response);
     } catch (error) {
       // The profile realm isn't deployed on every network.
       console.log("No avatar for %s", bech32, error);

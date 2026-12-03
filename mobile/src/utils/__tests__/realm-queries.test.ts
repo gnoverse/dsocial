@@ -1,0 +1,62 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildQuery,
+  parseQEvalJson,
+  parseQEvalString,
+  parseQuery,
+  DEFAULT_AVATAR,
+  type RealmQuery,
+} from "../realm-queries.ts";
+
+const ADDR = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
+
+const samples: RealmQuery[] = [
+  { fn: "GetThreadPosts", address: ADDR, threadId: 3, replyId: 7, start: 0, end: 100 },
+  { fn: "GetHashtagPosts", hashtag: 'café"x', start: 2, end: 11 },
+  {
+    fn: "GetJsonTopPostsByID",
+    items: [
+      { userPostAddr: ADDR, postID: 3 },
+      { userPostAddr: "g1other", postID: 12 },
+    ],
+  },
+  { fn: "GetJsonUserByAddress", address: ADDR },
+  { fn: "GetJsonUserByName", name: "kenji_m" },
+  { fn: "ListJsonUsersByPrefix", prefix: "ke", max: 10 },
+  { fn: "GetJsonFollowers", address: ADDR, start: 0, end: 1000 },
+  { fn: "GetJsonFollowing", address: ADDR, start: 0, end: 1000 },
+  { fn: "ResolveAddressName", address: ADDR },
+  { fn: "GetAvatar", address: ADDR, fallback: DEFAULT_AVATAR },
+];
+
+test("round-trips every query", () => {
+  for (const q of samples) assert.deepEqual(parseQuery(buildQuery(q)), q, buildQuery(q));
+});
+
+test("builds today's exact strings", () => {
+  assert.equal(
+    buildQuery({ fn: "GetThreadPosts", address: "g1x", threadId: 0, replyId: 0, start: 0, end: 9 }),
+    'GetThreadPosts("g1x",0, 0, 0, 9)'
+  );
+  assert.equal(
+    buildQuery({ fn: "GetJsonTopPostsByID", items: [{ userPostAddr: "g1x", postID: 3 }] }),
+    'GetJsonTopPostsByID([]UserAndPostID{{"g1x", 3},})'
+  );
+  assert.equal(buildQuery({ fn: "ResolveAddressName", address: "g1x" }), 'ResolveAddress("g1x").Name()');
+  assert.equal(
+    buildQuery({ fn: "GetAvatar", address: "g1x", fallback: DEFAULT_AVATAR }),
+    `GetStringField("g1x","Avatar", "${DEFAULT_AVATAR}")`
+  );
+});
+
+test("parses qEval results", () => {
+  assert.deepEqual(parseQEvalJson('("{\\"a\\": 1}" string)'), { a: 1 });
+  assert.equal(parseQEvalJson('("" string)'), undefined);
+  assert.throws(() => parseQEvalJson("oops"));
+  assert.equal(parseQEvalString('("maya_lin" string)'), "maya_lin");
+});
+
+test("rejects other expressions", () => {
+  assert.equal(parseQuery('Render("")'), undefined);
+});

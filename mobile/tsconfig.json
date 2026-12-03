@@ -3,6 +3,7 @@
   "exclude": ["node_modules", "**/__tests__/**"],
   "compilerOptions": {
     "strict": true,
+    "allowImportingTsExtensions": true,
     "baseUrl": ".",
     "ignoreDeprecations": "6.0",
     "paths": {

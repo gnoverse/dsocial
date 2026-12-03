@@ -1,6 +1,7 @@
 import { GetJsonFollowersResult, GetJsonFollowingResult, User } from "@gno/types";
 import { getActiveNetwork } from "@gno/utils/network-store";
 import { useGnoNativeContext } from "@gnolang/gnonative";
+import { buildQuery, parseQEvalJson } from "@gno/utils/realm-queries";
 
 const MAX_RESULT = 10;
 
@@ -17,7 +18,7 @@ export const useSearch = () => {
 
   async function GetJsonFollowers(address: string) {
 
-    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonFollowers("${address}", 0, 1000)`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonFollowers", address, start: 0, end: 1000 }));
     const json = (await convertToJson(result)) as GetJsonFollowersResult | undefined;
 
     // The realm returns "" for a user who never posted or followed.
@@ -26,7 +27,7 @@ export const useSearch = () => {
 
   async function GetJsonFollowing(address: string) {
 
-    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonFollowing("${address}", 0, 1000)`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonFollowing", address, start: 0, end: 1000 }));
     const json = (await convertToJson(result)) as GetJsonFollowingResult | undefined;
 
     return json ?? { n_following: 0, following: [] };
@@ -34,7 +35,7 @@ export const useSearch = () => {
 
   async function getJsonUserByName(username: string) : Promise<User | undefined> {
 
-    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonUserByName("${username}")`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonUserByName", name: username }));
     const json = (await convertToJson(result));
     if (!json) return undefined;
     // GetJsonUserByName returns an address as bech32 hex.
@@ -47,7 +48,7 @@ export const useSearch = () => {
 
   async function searchUser(q: string, accountToExclude?: User) {
 
-    const result = await gnonative.qEval(getActiveNetwork().realm, `ListJsonUsersByPrefix("${q}", ${MAX_RESULT})`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "ListJsonUsersByPrefix", prefix: q, max: MAX_RESULT }));
     const usernames = await convertToJson(result);
     if (accountToExclude) {
       // Remove the active account's own username.
@@ -61,14 +62,7 @@ export const useSearch = () => {
   }
 
   async function convertToJson(result: string | undefined) {
-    if (result === '("" string)') return undefined;
-
-    if (!result || !(result.startsWith("(") && result.endsWith(" string)"))) throw new Error("Malformed GetThreadPosts response");
-    const quoted = result.substring(1, result.length - " string)".length);
-    const json = JSON.parse(quoted);
-    const jsonPosts = JSON.parse(json);
-
-    return jsonPosts;
+    return parseQEvalJson(result ?? "");
   }
 
   return {

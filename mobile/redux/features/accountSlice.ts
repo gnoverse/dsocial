@@ -5,6 +5,7 @@ import { User } from "@gno/types";
 import { GnoNativeApi } from "@gnolang/gnonative";
 import { RootState, ThunkExtra } from "redux/redux-provider";
 import { getActiveNetwork } from "@gno/utils/network-store";
+import { buildQuery, DEFAULT_AVATAR, parseQEvalString, PROFILE_REALM, USERS_REALM } from "@gno/utils/realm-queries";
 
 export interface CounterState {
   account?: User;
@@ -59,11 +60,9 @@ async function loadUser(bech32: string, thunkAPI: ThunkExtra): Promise<User> {
 async function getAccountName(bech32: string, gnonative: GnoNativeApi) {
   try {
     console.log("GetUserByAddress request:", bech32);
-    const accountNameStr = await gnonative.qEval("gno.land/r/sys/users", `ResolveAddress("${bech32}").Name()`);
+    const accountNameStr = await gnonative.qEval(USERS_REALM, buildQuery({ fn: "ResolveAddressName", address: bech32 }));
     console.log("GetUserByAddress result:", accountNameStr);
-    const accountName = accountNameStr.match(/\("(\w+)"/)?.[1];
-    console.log("GetUserByAddress after regex", accountName);
-    return accountName;
+    return parseQEvalString(accountNameStr) || undefined;
   } catch (error) {
     console.error("Error getting account name", error);
   }
@@ -104,15 +103,10 @@ export const reloadAvatar = createAppAsyncThunk<string | undefined, void, ThunkE
 
 const loadBech32AvatarFromChain = async (bech32: string, thunkAPI: ThunkExtra) => {
   const gnonative = thunkAPI.extra.gnonative as GnoNativeApi;
-  const DEFAULT_AVATAR = "https://www.gravatar.com/avatar/tmp";
-
   try {
     console.log("Loading avatar for", bech32);
-    const response = await gnonative.qEval(
-      "gno.land/r/demo/profile",
-      `GetStringField("${bech32}","Avatar", "${DEFAULT_AVATAR}")`
-    );
-    return response.substring(2, response.length - '" string)'.length);
+    const response = await gnonative.qEval(PROFILE_REALM, buildQuery({ fn: "GetAvatar", address: bech32, fallback: DEFAULT_AVATAR }));
+    return parseQEvalString(response);
   } catch (error) {
     console.error("Error loading avatar", error);
   }
