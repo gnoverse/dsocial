@@ -110,3 +110,22 @@ Badge (user picked A):
   the band is hidden there anyway) and Android ones (they must move down).
 - The band's exact height and type size, as long as it reads at a glance and keeps a 44 pt-tall touch area (hitSlop).
 - Verify on an iPhone with a Dynamic Island, an iPhone SE, and Android.
+
+## Addendum: step 5 answers maya_lin's reply
+
+Found testing both flows: the thread's field always replies to the opened post, and a reply in a thread could not be
+opened (`onPressPost` was a TODO). "Answer maya_lin in the field below." made the user reply to their own post, which
+the X order (the post's author's replies first, d77efdc) rightly shows above maya_lin's reply. On X one answers a
+reply from the reply itself. The user picked: open a reply, and have step 5 go through it. The reply order stays.
+
+- App: a reply in a thread opens on its own screen, pushed above the thread (its replies; the field answers it). The
+  opened post is one global (`setPostToReply`), so each post screen's route names its post (`postRoute`: id and
+  thread owner) and the screen keeps its own when a reply above it takes the global (`isRoutePost`).
+- Step 5 targets: `thread.composer` (the field, on maya_lin's opened reply: "Answer maya_lin in the field below."),
+  `thread.welcome` (her reply's card in the user's thread: "Tap maya_lin's reply to answer her."), `thread.reply` (any
+  other field: "Write your reply in the field below."), `feed.myReplies`.
+- Next at steps 4 and 5 first brings maya_lin's reply if the user was quicker than its 5 s
+  (`world.hurryWelcomeReply`). Next at step 5 answers her reply (`postid` = `world.welcomeReplyId()`) and opens it.
+- maya_lin's reply becomes "Welcome to dSocial! 👋 Great to see you on #gnoland.": step 6's `thread.hashtag` is then on
+  the screen step 5 leaves the user on (her opened reply), whichever way they did step 5.
+- `openedPostTarget` finds a hashtag with the realm's rules (`HASHTAG_PATTERN`).

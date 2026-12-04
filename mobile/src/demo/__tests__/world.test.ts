@@ -180,6 +180,7 @@ test("first post triggers one scripted reply", () => {
   const mine = lastThread(world, world.me);
   assert.deepEqual(events.slice(0, 2), [{ kind: "firstPost", threadId: mine.id }, { kind: "changed" }]);
   assert.equal(world.firstThreadId(), mine.id);
+  assert.equal(world.welcomeReplyId(), undefined);
   assert.deepEqual(
     clock.tasks.map((t) => t.ms),
     [5000]
@@ -187,6 +188,7 @@ test("first post triggers one scripted reply", () => {
   clock.run();
   const replies = world.threadPosts(world.me, mine.id, 0, 0, 10).posts.map((p) => p.post);
   assert.equal(replies.length, 1);
+  assert.equal(world.welcomeReplyId(), replies[0].id);
   assert.equal(replies[0].creator, addr("maya_lin"));
   assert.ok(replies[0].body.startsWith("Welcome to dSocial!"));
   const replied = events.find((e) => e.kind === "replied");

@@ -5,6 +5,7 @@ import { useFeed } from "@gno/hooks/use-feed";
 import { demoStore } from "@gno/demo/use-demo";
 import { STEPS } from "@gno/demo/guide/steps";
 import { nextAction, type GuideShow } from "@gno/demo/guide/autopilot";
+import { postRoute } from "@gno/utils/post-route";
 
 /** The least time between two Nexts. */
 const HOLD_MS = 500;
@@ -29,7 +30,16 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
       case "thread": {
         const post = await feed.fetchPost(where.address, where.postId);
         await dispatch(setPostToReply(post));
-        router.navigate("/post/[post_id]");
+        router.navigate(postRoute(post));
+        return;
+      }
+      case "reply": {
+        // Above its thread, as when the user opens it there.
+        const thread = await feed.fetchPost(where.address, where.threadId);
+        const reply = (await feed.fetchThread(thread)).data.find((p) => Number(p.id) === where.replyId);
+        if (!reply) throw new Error(`No reply ${where.replyId} in thread ${where.threadId} of ${where.address}`);
+        await dispatch(setPostToReply(reply));
+        router.push(postRoute(reply));
         return;
       }
       case "account":
@@ -61,8 +71,7 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
     setBusy(true);
     const started = Date.now();
     try {
-      const { welcome, call, show: where } = nextAction(step, world);
-      if (welcome) world.hurryWelcomeReply();
+      const { call, show: where } = nextAction(step, world);
       if (call) world.apply(call, world.me);
       // Before showing: a screen that moves the guide on when it opens (step 5's thread, step 7's hashtag) must find
       // the guide already on the following step.

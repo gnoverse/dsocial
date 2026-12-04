@@ -110,4 +110,4 @@ export const SEED_POSTS: SeedPost[] = [
 export const GUIDE_POSTS = { gnod: "m1", thread: "t1", hashtag: "n1", follow: "k1" };
 
 /** The scripted reply to the user's first post (spec §6.3). */
-export const WELCOME_REPLY = { from: "maya_lin", body: "Welcome to dSocial! 👋 Great to see you here." };
+export const WELCOME_REPLY = { from: "maya_lin", body: "Welcome to dSocial! 👋 Great to see you on #gnoland." };

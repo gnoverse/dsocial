@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 import { useRouter } from "expo-router";
 import Layout from "@gno/components/layout";
 import { Post } from "@gno/types";
+import { postRoute } from "@gno/utils/post-route";
 import { gnodTxAndRedirectToSign, selectAccount, selectIsGuest, setPostToReply, useAppDispatch, useAppSelector } from "@gno/redux";
 import Alert from "@gno/components/alert";
 import Text from "@gno/components/text";
@@ -52,7 +53,7 @@ export default function Page() {
 
   const onPress = async (p: Post) => {
     await dispatch(setPostToReply(p));
-    router.navigate({ pathname: "/post/[post_id]" });
+    router.navigate(postRoute(p));
   };
 
   const onGnod = async (post: Post) => {

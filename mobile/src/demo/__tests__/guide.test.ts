@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { composerTarget, guidePostTargets, openedPostTarget, pickAnchor, placeTarget, dropTarget, targetsStore, type Rect } from "../guide/targets.ts";
+import { composerTarget, guidePostTargets, replyCardTarget, openedPostTarget, pickAnchor, placeTarget, dropTarget, targetsStore, type Rect } from "../guide/targets.ts";
 import { OFF_SCREEN_HINT, STEPS } from "../guide/steps.ts";
 import { createWorld } from "../world.ts";
-import { GUIDE_POSTS } from "../seed.ts";
+import { GUIDE_POSTS, WELCOME_REPLY } from "../seed.ts";
 
 const R: Rect = { x: 1, y: 2, w: 3, h: 4 };
 const rects = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, R]));
@@ -80,7 +80,7 @@ test("openedPostTarget: a hashtag as the realm sees it", () => {
   assert.equal(openedPostTarget({ post: "#gnoland" }), "thread.hashtag");
 });
 
-test("composerTarget: maya_lin's reply in the user's first post, or any other thread", () => {
+test("the reply field and maya_lin's reply: what step 5 points at", () => {
   const pending: (() => void)[] = [];
   const world = createWorld({
     now: () => new Date(),
@@ -88,12 +88,28 @@ test("composerTarget: maya_lin's reply in the user's first post, or any other th
     realm: "r",
   });
   world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
-  const mine = { user_posts_addr: world.me, id: String(world.firstThreadId()) };
-  assert.equal(composerTarget(mine, world), "thread.reply"); // maya_lin has not replied yet
+  const first = world.firstThreadId()!;
+  const mine = { user_posts_addr: world.me, thread_id: first, id: String(first) };
   pending.splice(0).forEach((f) => f());
-  assert.equal(composerTarget(mine, world), "thread.composer");
+  const welcome = { user_posts_addr: world.me, thread_id: first, id: String(world.welcomeReplyId()) };
+  assert.equal(composerTarget(welcome, world), "thread.composer"); // maya_lin's reply opened: answer her
+  assert.equal(composerTarget(mine, world), "thread.reply");
   const t1 = world.seedPost(GUIDE_POSTS.thread)!;
-  assert.equal(composerTarget({ user_posts_addr: t1.userPostAddr, id: t1.postID }, world), "thread.reply");
+  const theirs = { user_posts_addr: t1.userPostAddr, thread_id: t1.postID, id: t1.postID };
+  assert.equal(composerTarget(theirs, world), "thread.reply");
+  assert.equal(replyCardTarget(welcome, world), "thread.welcome");
+  assert.equal(replyCardTarget(mine, world), undefined);
+  assert.equal(replyCardTarget(theirs, world), undefined);
+});
+
+test("Reply: on the user's post, the bubble points at maya_lin's reply, not the field", () => {
+  const a = pickAnchor(step("Reply"), rects("thread.welcome", "thread.reply"));
+  assert.equal(a.id, "thread.welcome");
+  assert.match(a.body, /maya_lin/);
+});
+
+test("maya_lin's reply holds a hashtag: step 6 can be done where step 5's Next leaves the user", () => {
+  assert.equal(openedPostTarget({ post: WELCOME_REPLY.body }), "thread.hashtag");
 });
 
 test("Reply: the field of a thread without maya_lin's reply says nothing of her", () => {

@@ -102,6 +102,7 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
   let disposed = false;
   let firstThread: number | undefined;
   let firstThreadReplied = false;
+  let welcomeReplyId: number | undefined;
   /** Brings the scripted reply to the first thread, until it came. */
   let welcome: (() => void) | undefined;
   const followedBack = new Set<string>();
@@ -310,7 +311,7 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
           welcome = () => {
             welcome = undefined;
             const from = addresses.get(WELCOME_REPLY.from)!;
-            addReply(thread, thread, from, WELCOME_REPLY.body, now());
+            welcomeReplyId = addReply(thread, thread, from, WELCOME_REPLY.body, now()).id;
             firstThreadReplied = true;
             emit({
               kind: "replied",
@@ -433,6 +434,9 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
 
     /** The scripted reply to the first thread came. */
     firstThreadReplied: (): boolean => firstThreadReplied,
+
+    /** The id of the scripted reply to the first thread, once it came. */
+    welcomeReplyId: (): number | undefined => welcomeReplyId,
 
     /** Brings the scripted reply to the first thread now, if it is still to come. */
     hurryWelcomeReply: (): void => {

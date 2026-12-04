@@ -1,3 +1,4 @@
+import { postRoute } from "@gno/utils/post-route";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { HashtagView } from "@gno/components/view";
@@ -69,8 +70,8 @@ export default function Page() {
 
   const onPressPost = async (item: Post) => {
     await dispatch(setPostToReply(item));
-    // The post may be a reply, so use the owner of its thread, not its creator.
-    router.navigate({ pathname: "/post/[post_id]", params: { post_id: item.id, address: item.user_posts_addr } });
+    // The post may be a reply: postRoute names the owner of its thread, not its creator.
+    router.navigate(postRoute(item));
   };
 
   return (

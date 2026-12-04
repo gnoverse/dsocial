@@ -39,23 +39,27 @@ test("gnod: AddReaction on the guide's gnod post, then not again", () => {
   assert.deepEqual(nextAction(step("gnod"), world), { show: { kind: "feed" } });
 });
 
-test("reply: PostReply to the user's first post, which stays shown", () => {
-  const world = newWorld();
+test("reply: PostReply to maya_lin's reply under the user's first post (brought now if late), which opens", () => {
+  const world = newWorld(); // its scheduler never fires: the reply is late
   world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi #gnoland"]] }, world.me);
   const first = world.firstThreadId()!;
   const a = nextAction(step("reply"), world);
+  const welcome = world.welcomeReplyId()!;
+  assert.notEqual(welcome, undefined);
   assert.deepEqual(a.call, {
     packagePath: "r",
     fnc: "PostReply",
     args: [
       ["userPostsAddr", world.me],
       ["threadid", String(first)],
-      ["postid", String(first)],
+      ["postid", String(welcome)],
       ["body", NEXT_REPLY],
     ],
   });
-  assert.deepEqual(a.show, { kind: "thread", address: world.me, postId: first });
+  assert.deepEqual(a.show, { kind: "reply", address: world.me, threadId: first, replyId: welcome });
   world.apply(a.call!, world.me); // the world takes it
+  const under = world.threadPosts(world.me, first, welcome, 0, 10).posts.map((p) => p.post.body);
+  assert.deepEqual(under, [NEXT_REPLY]);
 });
 
 test("reply before the user posted anything: PostReply to the guide's thread, then that thread", () => {
@@ -88,28 +92,24 @@ test("replied: nothing, the user's first post's thread; the feed before any post
   assert.deepEqual(nextAction(step("replied"), world), { show: { kind: "feed" } });
   world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
   assert.deepEqual(nextAction(step("replied"), world), {
-    welcome: true,
     show: { kind: "thread", address: world.me, postId: world.firstThreadId()! },
   });
 });
 
-test("replied and reply: Next brings maya_lin's reply now if it has not come, so the user's reply goes after it", () => {
+test("replied: Next brings maya_lin's reply now if it has not come, once", () => {
   const pending: (() => void)[] = [];
   const world = createWorld({ now: () => new Date(), scheduler: { after: (_, f) => void pending.push(f), cancelAll: () => {} }, realm: "r" });
   let replies = 0;
   world.subscribe((e) => void (e.kind === "replied" && replies++));
-  assert.equal(nextAction(step("replied"), world).welcome, undefined); // nothing posted, nothing to bring
+  nextAction(step("replied"), world); // nothing posted, nothing to bring
+  assert.equal(replies, 0);
   world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
-  assert.equal(nextAction(step("replied"), world).welcome, true);
-  assert.equal(nextAction(step("reply"), world).welcome, true);
-  world.hurryWelcomeReply();
+  nextAction(step("replied"), world);
   assert.equal(world.firstThreadReplied(), true);
   assert.equal(replies, 1);
   pending.splice(0).forEach((f) => f()); // the timer, when it fires, does not reply again
-  world.hurryWelcomeReply();
+  nextAction(step("replied"), world);
   assert.equal(replies, 1);
-  assert.equal(nextAction(step("replied"), world).welcome, undefined);
-  assert.equal(nextAction(step("reply"), world).welcome, undefined);
 });
 
 test("follow: Follow kenji_m, then not again; kenji_m's profile", () => {

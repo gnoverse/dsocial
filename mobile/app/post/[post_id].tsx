@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigation } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
-import { gnodTxAndRedirectToSign, replyTxAndRedirectToSign, selectAccount, selectIsGuest, selectPostToReply, useAppSelector } from "@gno/redux";
+import {
+  gnodTxAndRedirectToSign,
+  replyTxAndRedirectToSign,
+  selectAccount,
+  selectIsGuest,
+  selectPostToReply,
+  setPostToReply,
+  useAppDispatch,
+  useAppSelector,
+} from "@gno/redux";
+import { isRoutePost, postRoute } from "@gno/utils/post-route";
 import Alert from "@gno/components/alert";
 import { describeCaught } from "@gno/utils/describe-error";
 import { orderReplies } from "@gno/utils/reply-order";
@@ -14,7 +24,7 @@ import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { useWorldChanged } from "@gno/demo/demo-provider";
 import { demoStore, isDemo } from "@gno/demo/use-demo";
-import { composerTarget, opensRepliedFirstPost } from "@gno/demo/guide/targets";
+import { composerTarget, opensRepliedFirstPost, replyCardTarget } from "@gno/demo/guide/targets";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { theme } from "@gno/styles/theme";
 import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
@@ -26,7 +36,14 @@ function Page() {
   const [loading, setLoading] = useState(false);
   const [thread, setThread] = useState<Post[]>([]);
 
-  const post = useAppSelector(selectPostToReply);
+  // The opened post is one global: keep this screen's own when a reply opened above it takes the global.
+  const params = useLocalSearchParams<{ post_id?: string; address?: string }>();
+  const opened = useAppSelector(selectPostToReply);
+  const own = useRef(opened);
+  if (opened && isRoutePost(params, opened)) own.current = opened;
+  const post = own.current;
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const account = useAppSelector(selectAccount);
   const guest = useAppSelector(selectIsGuest);
   const navigation = useNavigation();
@@ -99,8 +116,10 @@ function Page() {
     await replyTx.send(replyTxAndRedirectToSign({ post, replyContent, callerAddressBech32: account.bech32 }));
   };
 
-  const onPressPost = (post: Post) => {
-    // TODO: on press a post inside the reply thread
+  // A reply opens on its own screen, above this one: its replies, and a field that answers it.
+  const onPressPost = async (reply: Post) => {
+    await dispatch(setPostToReply(reply));
+    router.push(postRoute(reply));
   };
 
   const onGnod = async (post: Post) => {
@@ -134,7 +153,10 @@ function Page() {
             <OpenedPost post={post} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
           }
           ListFooterComponent={loading ? <ActivityIndicator style={styles.loading} color={theme.colors.action} /> : undefined}
-          renderItem={({ item }) => <PostCard post={item} variant="reply" onPress={onPressPost} onGnod={onGnod} />}
+          renderItem={({ item }) => {
+            const welcome = world ? replyCardTarget(item, world) : undefined;
+            return <PostCard post={item} variant="reply" onPress={onPressPost} onGnod={onGnod} guide={welcome ? { card: welcome } : undefined} />;
+          }}
         />
         {error ? (
           <View style={styles.errorBox}>

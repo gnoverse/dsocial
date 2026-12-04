@@ -9,6 +9,7 @@ export type GuideShow =
   | { kind: "stay" }
   | { kind: "feed" }
   | { kind: "thread"; address: string; postId: number }
+  | { kind: "reply"; address: string; threadId: number; replyId: number }
   | { kind: "account"; name: string }
   | { kind: "hashtag"; tag: string }
   | { kind: "profile" };
@@ -20,9 +21,9 @@ const HASHTAG = "gnoland";
 
 /**
  * The call and the screen of a step's Next. Never undoes: a gnod or a follow already there is not done again.
- * `welcome`: first bring maya_lin's scripted reply (world.hurryWelcomeReply), which the user tapped Next too soon to see.
+ * At steps 4 and 5, first brings maya_lin's scripted reply (world.hurryWelcomeReply), if the user was too quick for it.
  */
-export function nextAction(step: GuideStep, world: World): { welcome?: true; call?: WorldCall; show: GuideShow } {
+export function nextAction(step: GuideStep, world: World): { call?: WorldCall; show: GuideShow } {
   const call = (fnc: string, args: [string, string][]): WorldCall => ({ packagePath: world.realm, fnc, args });
   const onPost = (key: string): [string, string][] => {
     const ref = world.seedPost(key)!;
@@ -33,8 +34,7 @@ export function nextAction(step: GuideStep, world: World): { welcome?: true; cal
     ];
   };
 
-  // Steps 4 and 5 show maya_lin's reply, and step 5's reply must come after it.
-  const welcome = world.firstThreadId() !== undefined && !world.firstThreadReplied() ? { welcome: true as const } : {};
+  if (step.id === "replied" || step.id === "reply") world.hurryWelcomeReply();
 
   switch (step.id) {
     case "gnod": {
@@ -43,26 +43,31 @@ export function nextAction(step: GuideStep, world: World): { welcome?: true; cal
       return world.gnodded(ref, world.me) ? { show } : { call: call("AddReaction", [...onPost(GUIDE_POSTS.gnod), ["reaction", "0"]]), show };
     }
     case "reply": {
-      // Under the user's first post, where the previous step's Next left them; the guide's thread if they have none.
+      // Answers maya_lin's reply under the user's first post, where the previous step's Next left them, and opens it:
+      // the answer shows under hers. The guide's thread if the user has no post.
       const first = world.firstThreadId();
-      const guide = world.seedPost(GUIDE_POSTS.thread)!;
-      const at = first === undefined ? { address: guide.userPostAddr, id: guide.postID } : { address: world.me, id: first };
-      return {
-        ...welcome,
-        call: call("PostReply", [
-          ["userPostsAddr", at.address],
-          ["threadid", String(at.id)],
-          ["postid", String(at.id)],
+      const welcome = world.welcomeReplyId();
+      const reply = (address: string, threadId: number, postId: number) =>
+        call("PostReply", [
+          ["userPostsAddr", address],
+          ["threadid", String(threadId)],
+          ["postid", String(postId)],
           ["body", NEXT_REPLY],
-        ]),
-        show: { kind: "thread", address: at.address, postId: at.id },
-      };
+        ]);
+      if (first === undefined || welcome === undefined) {
+        const guide = world.seedPost(GUIDE_POSTS.thread)!;
+        return {
+          call: reply(guide.userPostAddr, guide.postID, guide.postID),
+          show: { kind: "thread", address: guide.userPostAddr, postId: guide.postID },
+        };
+      }
+      return { call: reply(world.me, first, welcome), show: { kind: "reply", address: world.me, threadId: first, replyId: welcome } };
     }
     case "post":
       return { call: call("PostMessage", [["body", NEXT_POST]]), show: { kind: "feed" } };
     case "replied": {
       const first = world.firstThreadId();
-      return { ...welcome, show: first === undefined ? { kind: "feed" } : { kind: "thread", address: world.me, postId: first } };
+      return { show: first === undefined ? { kind: "feed" } : { kind: "thread", address: world.me, postId: first } };
     }
     case "follow": {
       const address = world.userByName(FOLLOWED)!.address;

@@ -65,11 +65,28 @@ export const openedPostTarget = (post: { post: string }): string | undefined =>
   // search() ignores the pattern's g flag and lastIndex.
   post.post.search(HASHTAG_PATTERN) >= 0 ? "thread.hashtag" : undefined;
 
-/** The guide target a thread's reply field is: the user's first post with maya_lin's reply in it, or another one. */
-export const composerTarget = (
-  post: { user_posts_addr: string; id: string | number },
-  world: Pick<World, "firstThreadId" | "firstThreadReplied" | "me">
-): string => (opensRepliedFirstPost(post, world) ? "thread.composer" : "thread.reply");
+type ThreadPost = { user_posts_addr: string; thread_id: string | number; id: string | number };
+
+/** maya_lin's scripted reply to the user's first post. */
+const isWelcomeReply = (post: ThreadPost, world: Pick<World, "firstThreadId" | "welcomeReplyId" | "me">): boolean => {
+  const welcome = world.welcomeReplyId();
+  return (
+    welcome !== undefined &&
+    post.user_posts_addr === world.me &&
+    String(post.thread_id) === String(world.firstThreadId()) &&
+    String(post.id) === String(welcome)
+  );
+};
+
+/** The guide target an opened post's reply field is: answering maya_lin's reply (step 5), or any other. */
+export const composerTarget = (post: ThreadPost, world: Pick<World, "firstThreadId" | "welcomeReplyId" | "me">): string =>
+  isWelcomeReply(post, world) ? "thread.composer" : "thread.reply";
+
+/** The guide target a reply's card in a thread is: maya_lin's reply, to open and answer (step 5). */
+export const replyCardTarget = (
+  post: ThreadPost,
+  world: Pick<World, "firstThreadId" | "welcomeReplyId" | "me">
+): string | undefined => (isWelcomeReply(post, world) ? "thread.welcome" : undefined);
 
 /** The user opened their first post once the scripted reply is in it (guide step 5). */
 export const opensRepliedFirstPost = (
