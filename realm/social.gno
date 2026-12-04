@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"gno.land/p/nt/bptree/v0"
+	"gno.land/p/nym-berty000/moderation/v0"
 )
 
 var (
@@ -19,9 +20,11 @@ var (
 
 func init(cur realm) {
 	pkgPath := cur.PkgPath()
+	gRealmPkgPath = pkgPath
 	// Strip the chain domain (everything before the first "/") to get the
 	// relative path suitable for markdown links: "/r/g1.../social".
 	if idx := strings.Index(pkgPath, "/"); idx >= 0 {
 		gRealmPath = pkgPath[idx:]
 	}
+	mod = moderation.New([]address{initialAdmin}, []address{initialAdmin}, initialTerms)
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Integration tests for gno.land/r/berty/social.
+# Integration tests for gno.land/r/nym-berty000/social.
 #
 # Usage:
 #   ./test.sh
@@ -45,13 +45,13 @@ echo ""
 
 # ── Setup: fund accounts ──────────────────────────────────────────────────────
 # Minimum balance required to cover gas for all transactions in the suite.
-MIN_BALANCE=5000000   # 5 GNOT in ugnot
+MIN_BALANCE=30000000   # 30 GNOT in ugnot (storage fees are ~1.5 GNOT per write)
 
 echo "--- Setup: funding accounts ---"
 
 BAL=$(balance_ugnot "$ALICE_ADDR")
 if [ "${BAL:-0}" -lt "$MIN_BALANCE" ]; then
-    OUT=$(fund "$ALICE_ADDR")
+    OUT=$(fund "$ALICE_ADDR" 50000000ugnot)
     assert_contains "alice funded" "$OUT" "OK"
 else
     ok "alice already has sufficient funds (${BAL}ugnot)"
@@ -59,11 +59,29 @@ fi
 
 BAL=$(balance_ugnot "$BOB_ADDR")
 if [ "${BAL:-0}" -lt "$MIN_BALANCE" ]; then
-    OUT=$(fund "$BOB_ADDR")
+    OUT=$(fund "$BOB_ADDR" 50000000ugnot)
     assert_contains "bob funded" "$OUT" "OK"
 else
     ok "bob already has sufficient funds (${BAL}ugnot)"
 fi
+
+echo ""
+
+# ── Terms of use ──────────────────────────────────────────────────────────────
+echo "--- Terms of use ---"
+
+OUT=$(qeval "GetTermsHash()")
+echo "$OUT"
+TERMS_HASH=$(qstring "$OUT")
+[ -n "$TERMS_HASH" ] && ok "terms hash = $TERMS_HASH" || fail "could not read terms hash"
+
+OUT=$(tx PostMessage "$ALICE_NAME" --args "Before accepting terms" 2>&1) || true
+assert_contains "PostMessage before AcceptTerms fails" "$OUT" "terms of use not accepted"
+
+OUT=$(tx AcceptTerms "$ALICE_NAME" --args "$TERMS_HASH" 2>&1)
+assert_contains "alice accepts terms" "$OUT" "OK"
+OUT=$(tx AcceptTerms "$BOB_NAME" --args "$TERMS_HASH" 2>&1)
+assert_contains "bob accepts terms" "$OUT" "OK"
 
 echo ""
 
@@ -146,6 +164,7 @@ echo "--- 8. RefreshHomePosts ---"
 OUT=$(tx PostMessage "$ALICE_NAME" --args "Second post after follow!")
 echo "$OUT"
 assert_contains "alice second post succeeds" "$OUT" "OK"
+SECOND_ID=$(parse_uint "$OUT")
 
 OUT=$(tx RefreshHomePosts "$BOB_NAME" --args "$BOB_ADDR")
 echo "$OUT"
@@ -177,6 +196,83 @@ OUT=$(qeval "ListJsonUsersByPrefix(\"\", 20)")
 echo "$OUT"
 assert_contains "returns a JSON list"       "$OUT" "["
 assert_contains "alice appears in results"  "$OUT" "$ALICE_ADDR"
+
+echo ""
+
+# ── 11. Reports ───────────────────────────────────────────────────────────────
+echo "--- 11. Reports ---"
+
+OUT=$(tx ReportPost "$BOB_NAME" \
+    --args "$ALICE_ADDR" --args "$THREAD_ID" --args "$THREAD_ID" \
+    --args "spam" --args "" 2>&1)
+echo "$OUT"
+assert_contains "ReportPost succeeds" "$OUT" "OK"
+
+OUT=$(tx ReportPost "$BOB_NAME" \
+    --args "$ALICE_ADDR" --args "$THREAD_ID" --args "$THREAD_ID" \
+    --args "spam" --args "" 2>&1) || true
+assert_contains "second report by the same account is rejected" "$OUT" "already reported"
+
+OUT=$(qrender "_moderation")
+assert_contains "moderator page lists the report reason" "$OUT" "spam"
+
+echo ""
+
+# ── 12. HidePost ──────────────────────────────────────────────────────────────
+echo "--- 12. HidePost ---"
+
+TOP="[]UserAndPostID{{UserPostAddr: address(\"$ALICE_ADDR\"), PostID: $THREAD_ID}}"
+OUT=$(qeval "GetJsonTopPostsByID($TOP)")
+assert_contains "thread visible before hiding" "$OUT" "Hello from the test suite"
+
+OUT=$(tx HidePost "$TEST1_NAME" \
+    --args "$ALICE_ADDR" --args "$THREAD_ID" --args "$THREAD_ID" \
+    --args "spam" --args "integration test" 2>&1)
+echo "$OUT"
+assert_contains "HidePost by the admin succeeds" "$OUT" "OK"
+
+OUT=$(qeval "GetJsonTopPostsByID($TOP)")
+echo "$OUT"
+assert_not_contains "hidden thread absent from GetJsonTopPostsByID" "$OUT" "Hello from the test suite"
+
+echo ""
+
+# ── 13. Block ─────────────────────────────────────────────────────────────────
+echo "--- 13. Block ---"
+
+OUT=$(tx Block "$ALICE_NAME" --args "$BOB_ADDR" 2>&1)
+assert_contains "alice blocks bob" "$OUT" "OK"
+
+OUT=$(tx PostReply "$BOB_NAME" \
+    --args "$ALICE_ADDR" --args "$SECOND_ID" --args "$SECOND_ID" \
+    --args "Reply from a blocked account" 2>&1) || true
+assert_contains "blocked bob cannot reply" "$OUT" "blocked by the author"
+
+echo ""
+
+# ── 14. Ban ───────────────────────────────────────────────────────────────────
+echo "--- 14. Ban ---"
+
+OUT=$(tx Ban "$TEST1_NAME" \
+    --args "$BOB_ADDR" --args "60" --args "spam" --args "integration test" 2>&1)
+echo "$OUT"
+assert_contains "Ban by the admin succeeds" "$OUT" "OK"
+
+OUT=$(tx PostMessage "$BOB_NAME" --args "Posting while banned" 2>&1) || true
+assert_contains "banned bob cannot post" "$OUT" "banned until"
+
+echo ""
+
+# ── 15. GetTermsText ──────────────────────────────────────────────────────────
+echo "--- 15. GetTermsText ---"
+
+OUT=$(qeval "GetTermsText()")
+if [ -n "$(qstring "$OUT")" ]; then
+    ok "terms text parses like the app's parseQEvalString"
+else
+    fail "terms text is not a parsable string"
+    echo "       output was: $OUT" >&2
+fi
 
 echo ""
 

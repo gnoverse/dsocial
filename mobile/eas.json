@@ -34,6 +34,9 @@
   },
   "submit": {
     "production": {
+      "ios": {
+        "ascAppId": "6499041564"
+      },
       "android": {
         "serviceAccountKeyPath": "./dsocial-fed6b-firebase-adminsdk-7sjg7-b2b5c052c3.json",
         "track": "internal"

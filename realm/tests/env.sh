@@ -6,7 +6,7 @@
 # ── Chain config ──────────────────────────────────────────────────────────────
 CHAIN_ID="${CHAIN_ID:-dev}"
 NODE_ADDR="${NODE_ADDR:-http://localhost:26657}"
-PKG_PATH="${PKG_PATH:-gno.land/r/berty/social}"
+PKG_PATH="${PKG_PATH:-gno.land/r/nym-berty000/social}"
 GAS_FEE="${GAS_FEE:-1000000ugnot}"
 GAS_WANTED="${GAS_WANTED:-50000000}"
 GNOKEY="${GNOKEY:-gnokey}"
@@ -144,6 +144,15 @@ qrender() {
     "$GNOKEY" query vm/qrender \
         --remote "$NODE_ADDR" \
         --data   "${PKG_PATH}:$1"
+}
+
+# Decode the string returned by a qeval of a string function, the way the
+# app's parseQEvalString does: take the data line, strip "(" and " string)",
+# then JSON-decode the quoted literal. Prints the decoded string.
+# Usage: qstring "$(qeval "GetTermsText()")"
+qstring() {
+    echo "$1" | sed -n 's/^data: //p' | sed -e 's/^(//' -e 's/ string)$//' \
+        | python3 -c 'import json,sys; print(json.loads(sys.stdin.read()))'
 }
 
 # ── Parsing helper ────────────────────────────────────────────────────────────

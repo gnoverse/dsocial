@@ -32,18 +32,18 @@ To register the user, enter the following (change jefft000 to your account usern
 
 To post a message, enter the following (change jefft000 to your account username):
 
-    gnokey maketx call -pkgpath "gno.land/r/berty/social" -func "PostMessage" -args "My first post" -gas-fee "1000000ugnot" -gas-wanted "100000000" -broadcast -chainid dev -remote 127.0.0.1:26657 jefft000
+    gnokey maketx call -pkgpath "gno.land/r/nym-berty000/social" -func "PostMessage" -args "My first post" -gas-fee "1000000ugnot" -gas-wanted "100000000" -broadcast -chainid dev -remote 127.0.0.1:26657 jefft000
 
-Note that this returns the "thread ID" of the new post like "(1 gno.land/r/berty/social.PostID)".
+Note that this returns the "thread ID" of the new post like "(1 gno.land/r/nym-berty000/social.PostID)".
 
 To view the result in a browser, go to the following URL (change jefft000 to your account username):
 
-    http://127.0.0.1:8888/r/berty/social:jefft000
+    http://127.0.0.1:8888/r/nym-berty000/social:jefft000
 
 To post a reply, enter the following where THREADID and POSTID are both the thread ID from PostMessage
 (change the account address and jefft000 to your account):
 
-    gnokey maketx call -pkgpath "gno.land/r/berty/social" -func "PostReply" -args "g1juz2yxmdsa6audkp6ep9vfv80c8p5u76e03vvh" -args THREADID -args POSTID -args "my reply" -gas-fee "1000000ugnot" -gas-wanted "100000000" -broadcast -chainid dev -remote 127.0.0.1:26657 jefft000
+    gnokey maketx call -pkgpath "gno.land/r/nym-berty000/social" -func "PostReply" -args "g1juz2yxmdsa6audkp6ep9vfv80c8p5u76e03vvh" -args THREADID -args POSTID -args "my reply" -gas-fee "1000000ugnot" -gas-wanted "100000000" -broadcast -chainid dev -remote 127.0.0.1:26657 jefft000
 
 ## Deploy the realm (addpkg)
 
@@ -84,7 +84,7 @@ Then deploy with `gnokey`:
 | ----------- | ------------------------- | ------------------- |
 | `CHAIN_ID`  | `dev`                     | Chain ID            |
 | `NODE_ADDR` | `http://localhost:26657`  | RPC endpoint        |
-| `PKG_PATH`  | `gno.land/r/berty/social` | Deployed realm path |
+| `PKG_PATH`  | `gno.land/r/nym-berty000/social` | Deployed realm path |
 
 Example for a remote chain:
 

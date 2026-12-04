@@ -354,6 +354,13 @@ func displayAddressMD(addr address) string {
 	}
 }
 
+// isNameHidden reports whether the account of name in gUserAddressByName is
+// hidden by moderation.
+func isNameHidden(name string) bool {
+	addrI := gUserAddressByName.Get(name)
+	return addrI != nil && mod.IsAccountHidden(addrI.(address))
+}
+
 func usernameOf(addr address) string {
 	user := users.ResolveAddress(addr)
 	if user == nil {
@@ -367,6 +374,56 @@ func usernameOf(addr address) string {
 // (This is a temporary utility until gno.land supports returning structured data directly.)
 func marshalJsonUser(user *users.UserData) string {
 	return ufmt.Sprintf(
-		"{\"address\": \"%s\", \"name\": \"%s\", \"deleted\": %t}",
-		user.Addr().String(), user.Name(), user.IsDeleted())
+		"{\"address\": %s, \"name\": %s, \"deleted\": %t}",
+		jsonQuote(user.Addr().String()), jsonQuote(user.Name()), user.IsDeleted())
+}
+
+// jsonQuote returns s as a strict JSON string literal (RFC 8259), which
+// strconv.Quote is not: it escapes '"' and '\\', writes \b \f \n \r \t
+// as such and the other bytes below 0x20 and 0x7f as \u00XX, replaces each
+// byte of invalid UTF-8 with U+FFFD, and writes every other rune as is.
+func jsonQuote(s string) string {
+	const hexDigits = "0123456789abcdef"
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(s); {
+		c := s[i]
+		if c >= utf8.RuneSelf {
+			r, size := utf8.DecodeRuneInString(s[i:])
+			if r == utf8.RuneError && size == 1 {
+				b.WriteString("\uFFFD")
+			} else {
+				b.WriteString(s[i : i+size])
+			}
+			i += size
+			continue
+		}
+		switch c {
+		case '"':
+			b.WriteString(`\"`)
+		case '\\':
+			b.WriteString(`\\`)
+		case '\b':
+			b.WriteString(`\b`)
+		case '\f':
+			b.WriteString(`\f`)
+		case '\n':
+			b.WriteString(`\n`)
+		case '\r':
+			b.WriteString(`\r`)
+		case '\t':
+			b.WriteString(`\t`)
+		default:
+			if c < 0x20 || c == 0x7f {
+				b.WriteString(`\u00`)
+				b.WriteByte(hexDigits[c>>4])
+				b.WriteByte(hexDigits[c&0xf])
+			} else {
+				b.WriteByte(c)
+			}
+		}
+		i++
+	}
+	b.WriteByte('"')
+	return b.String()
 }

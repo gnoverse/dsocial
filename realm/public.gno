@@ -1,7 +1,6 @@
 package social
 
 import (
-	"strconv"
 	"strings"
 
 	"gno.land/p/nt/bptree/v0"
@@ -15,7 +14,8 @@ type UserAndPostID struct {
 }
 
 // Post a message to the caller's main user posts.
-// The caller must already be registered with /r/gnoland/users/v1 Register.
+// The caller must have accepted the current terms of use (AcceptTerms) and not be banned, and
+// the body must not contain a forbidden term (when the list is set).
 // Return the "thread ID" of the new post.
 // (This is similar to boards.CreateThread, but no message title)
 func PostMessage(cur realm, body string) PostID {
@@ -23,6 +23,8 @@ func PostMessage(cur realm, body string) PostID {
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
+	checkText(body)
 	userPosts := getOrCreateUserPosts(caller, usernameOf(caller))
 	thread := userPosts.addThread(body)
 	return thread.id
@@ -31,7 +33,9 @@ func PostMessage(cur realm, body string) PostID {
 // Post a reply to the user posts of userPostsAddr where threadid is the ID returned by
 // the original call to PostMessage. If postid == threadid then create another top-level
 // post for the threadid, otherwise post a reply to the postid "sub reply".
-// The caller must already be registered with /r/gnoland/users/v1 Register.
+// The caller must have accepted the current terms of use (AcceptTerms) and not be banned, must
+// not be blocked by the author of the thread, nor by the author of the postid "sub reply", and
+// the body must not contain a forbidden term (when the list is set).
 // Return the new post ID.
 // (This is similar to boards.CreateReply.)
 func PostReply(cur realm, userPostsAddr address, threadid, postid PostID, body string) PostID {
@@ -39,6 +43,8 @@ func PostReply(cur realm, userPostsAddr address, threadid, postid PostID, body s
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
+	checkText(body)
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
 		panic("posts for userPostsAddr do not exist")
@@ -47,6 +53,7 @@ func PostReply(cur realm, userPostsAddr address, threadid, postid PostID, body s
 	if thread == nil {
 		panic("threadid in user posts does not exist")
 	}
+	assertNotBlocked(thread.creator, caller)
 	if postid == threadid {
 		reply := thread.addReply(caller, body)
 		return reply.id
@@ -55,6 +62,7 @@ func PostReply(cur realm, userPostsAddr address, threadid, postid PostID, body s
 		if post == nil {
 			panic("postid does not exist")
 		}
+		assertNotBlocked(post.creator, caller)
 		reply := post.addReply(caller, body)
 		return reply.id
 	}
@@ -62,6 +70,9 @@ func PostReply(cur realm, userPostsAddr address, threadid, postid PostID, body s
 
 // Repost the message from the user posts of userPostsAddr where threadid is the ID returned by
 // the original call to PostMessage. This must be a top-level thread (not a reply).
+// The caller must have accepted the current terms of use (AcceptTerms) and not be banned, must
+// not be blocked by the author of the thread, and the comment must not contain a forbidden term
+// (when the list is set).
 // Return the new post ID.
 // (This is similar to boards.CreateRepost.)
 func RepostThread(cur realm, userPostsAddr address, threadid PostID, comment string) PostID {
@@ -69,11 +80,11 @@ func RepostThread(cur realm, userPostsAddr address, threadid PostID, comment str
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
+	checkText(comment)
 	if userPostsAddr == caller {
 		panic("Cannot repost a user's own message")
 	}
-
-	dstUserPosts := getOrCreateUserPosts(caller, usernameOf(caller))
 
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
@@ -83,13 +94,17 @@ func RepostThread(cur realm, userPostsAddr address, threadid PostID, comment str
 	if thread == nil {
 		panic("threadid in user posts does not exist")
 	}
+	assertNotBlocked(thread.creator, caller)
+
+	dstUserPosts := getOrCreateUserPosts(caller, usernameOf(caller))
 	repost := thread.addRepostTo(caller, comment, dstUserPosts)
 	return repost.id
 }
 
 // For each address/PostID in addrAndIDs, get the thread post. The Post ID must be
 // for a a top-level thread (not a reply; to get reply posts, use GetThreadPosts).
-// If the Post ID is not found, set the result for that Post ID to {}.
+// If the Post ID is not found, or the post is hidden by moderation (the post or its creator's
+// account), set the result for that Post ID to {}.
 // The response is a JSON string.
 func GetJsonTopPostsByID(addrAndIDs []UserAndPostID) string {
 	json := "[ "
@@ -105,7 +120,7 @@ func GetJsonTopPostsByID(addrAndIDs []UserAndPostID) string {
 		}
 
 		post := userPosts.GetThread(PostID(addrAndID.PostID))
-		if post == nil {
+		if post == nil || post.isHidden() {
 			json += "{}"
 			continue
 		}
@@ -130,6 +145,9 @@ func GetJsonTopPostsByID(addrAndIDs []UserAndPostID) string {
 // If threadID is X and replyID is Y, then return the posts in the thread starting with replyID. (Like render args "user/2/5".)
 // The response includes reposts by this user (only if threadID is 0), but not messages of other
 // users that are being followed. (See GetJsonHomePosts.) The response is a JSON string.
+// A post hidden by moderation (the post or its creator's account) keeps its place as a stub
+// {"id","thread_id","parent_id","user_posts_addr","hidden":true}, without body, creator, counts
+// or dates. Its replies are not hidden with it.
 func GetThreadPosts(userPostsAddr address, threadID int, replyID int, startIndex int, endIndex int) string {
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
@@ -137,7 +155,7 @@ func GetThreadPosts(userPostsAddr address, threadID int, replyID int, startIndex
 	}
 
 	if threadID == 0 {
-		return getPosts(userPosts.threads, startIndex, endIndex)
+		return getPosts(userPosts.threads, startIndex, endIndex, true)
 	}
 
 	thread := userPosts.GetThread(PostID(threadID))
@@ -146,14 +164,14 @@ func GetThreadPosts(userPostsAddr address, threadID int, replyID int, startIndex
 	}
 
 	if replyID == 0 {
-		return getPosts(thread.replies, startIndex, endIndex)
+		return getPosts(thread.replies, startIndex, endIndex, true)
 	} else {
 		reply := thread.GetReply(PostID(replyID))
 		if reply == nil {
 			panic(ufmt.Sprintf("reply does not exist with id %d in thread with id %d", replyID, threadID))
 		}
 
-		return getPosts(reply.replies, startIndex, endIndex)
+		return getPosts(reply.replies, startIndex, endIndex, true)
 	}
 }
 
@@ -165,13 +183,15 @@ func GetThreadPosts(userPostsAddr address, threadID int, replyID int, startIndex
 // The response is a JSON string in the same format as GetThreadPosts. A post may be a reply, so
 // to open it or act on it, use its "user_posts_addr" and "thread_id" (see Post.MarshalJSON).
 // Only a top-level thread (where "parent_id" is 0) can be reposted.
+// A post hidden by moderation (the post or its creator's account) is left out, so a page may
+// have fewer posts than asked; "n_threads" still counts it.
 func GetHashtagPosts(hashtag string, startIndex int, endIndex int) string {
 	postsI := gPostsByHashtag.Get(strings.ToLower(hashtag))
 	if postsI == nil {
-		return getPosts(bptree.BPTree{}, startIndex, endIndex)
+		return getPosts(bptree.BPTree{}, startIndex, endIndex, false)
 	}
 
-	return getPosts(*postsI.(*bptree.BPTree), startIndex, endIndex)
+	return getPosts(*postsI.(*bptree.BPTree), startIndex, endIndex, false)
 }
 
 // Update the home posts by scanning all posts from all followed users and adding the
@@ -216,16 +236,22 @@ func getHomePosts(userPostsAddr address) *bptree.BPTree {
 // The response is a JSON string.
 // This returns the current state of the home posts (without need to pay gas). To include the
 // latest posts, call RefreshHomePosts.
+// A post hidden by moderation (the post or its creator's account) is left out, so a page may
+// have fewer posts than asked; "n_posts" still counts it.
 func GetJsonHomePosts(userPostsAddr address, startIndex int, endIndex int) string {
 	allPosts := getHomePosts(userPostsAddr)
 	postsJson := ""
 	for i := startIndex; i < endIndex && i < allPosts.Size(); i++ {
 		_, postI := allPosts.GetByIndex(i)
+		post := postI.(*Post)
+		if post.isHidden() || mod.IsBlocked(userPostsAddr, post.creator) {
+			continue
+		}
 		if postsJson != "" {
 			postsJson += ",\n  "
 		}
 
-		postJson, err := postI.(*Post).MarshalJSON()
+		postJson, err := post.MarshalJSON()
 		if err != nil {
 			panic("can't get post JSON")
 		}
@@ -241,9 +267,11 @@ func Follow(cur realm, followedAddr address) PostID {
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
 	if followedAddr == caller {
 		panic("you can't follow yourself")
 	}
+	assertNotBlocked(followedAddr, caller)
 
 	// A user can follow someone before doing any posts, so create the UserPosts if needed.
 	userPosts := getOrCreateUserPosts(caller, usernameOf(caller))
@@ -256,6 +284,7 @@ func Unfollow(cur realm, followedAddr address) {
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
 	userPosts := getUserPosts(caller)
 	if userPosts == nil {
 		// We don't expect this, but just do nothing.
@@ -269,13 +298,15 @@ func Unfollow(cur realm, followedAddr address) {
 // returned by the original call to PostMessage. If postid == threadid then add the reaction
 // to a top-level post for the threadid, otherwise add the reaction to the postid "sub reply".
 // (This function's arguments are similar to PostReply.)
-// The caller must already be registered with /r/gnoland/users/v1 Register.
+// The caller must have accepted the current terms of use (AcceptTerms) and not be banned, and
+// must not be blocked by the author of the post.
 // Return a boolean indicating whether the userAddr was added. See Post.addReaction.
 func AddReaction(cur realm, userPostsAddr address, threadid, postid PostID, reaction Reaction) bool {
 	if !cur.IsCurrent() {
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
 		panic("posts for userPostsAddr do not exist")
@@ -285,12 +316,14 @@ func AddReaction(cur realm, userPostsAddr address, threadid, postid PostID, reac
 		panic("threadid in user posts does not exist")
 	}
 	if postid == threadid {
+		assertNotBlocked(thread.creator, caller)
 		return thread.addReaction(caller, reaction)
 	} else {
 		post := thread.GetReply(postid)
 		if post == nil {
 			panic("postid does not exist")
 		}
+		assertNotBlocked(post.creator, caller)
 		return post.addReaction(caller, reaction)
 	}
 }
@@ -299,13 +332,14 @@ func AddReaction(cur realm, userPostsAddr address, threadid, postid PostID, reac
 // returned by the original call to PostMessage. If postid == threadid then remove the reaction
 // from a top-level post for the threadid, otherwise remove the reaction from the postid "sub reply".
 // (This function's arguments are similar to PostReply.)
-// The caller must already be registered with /r/gnoland/users/v1 Register.
+// The caller must have accepted the current terms of use (AcceptTerms) and not be banned.
 // Return a boolean indicating whether the userAddr was removed. See Post.removeReaction.
 func RemoveReaction(cur realm, userPostsAddr address, threadid, postid PostID, reaction Reaction) bool {
 	if !cur.IsCurrent() {
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
 		panic("posts for userPostsAddr do not exist")
@@ -325,22 +359,24 @@ func RemoveReaction(cur realm, userPostsAddr address, threadid, postid PostID, r
 	}
 }
 
-// Call users.ResolveAddress and return the result as JSON, or "" if not found.
+// Call users.ResolveAddress and return the result as JSON, or "" if not found or the account
+// is hidden by moderation.
 // (This is a temporary utility until gno.land supports returning structured data directly.)
 func GetJsonUserByAddress(addr address) string {
 	user := users.ResolveAddress(addr)
-	if user == nil {
+	if user == nil || mod.IsAccountHidden(user.Addr()) {
 		return ""
 	}
 
 	return marshalJsonUser(user)
 }
 
-// Call users.ResolveName and return the result as JSON, or "" if not found.
+// Call users.ResolveName and return the result as JSON, or "" if not found or the account is
+// hidden by moderation.
 // (This is a temporary utility until gno.land supports returning structured data directly.)
 func GetJsonUserByName(name string) string {
 	user, _ := users.ResolveName(name)
-	if user == nil {
+	if user == nil || mod.IsAccountHidden(user.Addr()) {
 		return ""
 	}
 
@@ -370,6 +406,8 @@ func GetJsonUserPostsInfo(addr address) string {
 // Get the UserPosts for the user with the given address, and return
 // the list of followers. If the user address is not found, return "".
 // Limit the response to entries from startIndex up to (not including) endIndex.
+// An account hidden by moderation is left out, so a page may have fewer entries than asked;
+// "n_followers" still counts it.
 // The response is a JSON string.
 func GetJsonFollowers(addr address, startIndex int, endIndex int) string {
 	userPosts := getUserPosts(addr)
@@ -378,13 +416,18 @@ func GetJsonFollowers(addr address, startIndex int, endIndex int) string {
 	}
 
 	json := ufmt.Sprintf("{\"n_followers\": %d, \"followers\": [\n  ", userPosts.followers.Size())
+	first := true
 	for i := startIndex; i < endIndex && i < userPosts.followers.Size(); i++ {
 		addr, _ := userPosts.followers.GetByIndex(i)
+		if mod.IsAccountHidden(address(addr)) {
+			continue
+		}
 
-		if i > startIndex {
+		if !first {
 			json += ",\n  "
 		}
-		json += ufmt.Sprintf(`{"address": "%s"}`, addr)
+		first = false
+		json += ufmt.Sprintf(`{"address": %s}`, jsonQuote(addr))
 	}
 	json += "]}"
 
@@ -395,6 +438,8 @@ func GetJsonFollowers(addr address, startIndex int, endIndex int) string {
 // the list of other users that this user is following.
 // If the user address is not found, return "".
 // Limit the response to entries from startIndex up to (not including) endIndex.
+// An account hidden by moderation is left out, so a page may have fewer entries than asked;
+// "n_following" still counts it.
 // The response is a JSON string.
 func GetJsonFollowing(addr address, startIndex int, endIndex int) string {
 	userPosts := getUserPosts(addr)
@@ -403,18 +448,23 @@ func GetJsonFollowing(addr address, startIndex int, endIndex int) string {
 	}
 
 	json := ufmt.Sprintf("{\"n_following\": %d, \"following\": [\n  ", userPosts.following.Size())
+	first := true
 	for i := startIndex; i < endIndex && i < userPosts.following.Size(); i++ {
 		addr, infoI := userPosts.following.GetByIndex(i)
+		if mod.IsAccountHidden(address(addr)) {
+			continue
+		}
 
-		if i > startIndex {
+		if !first {
 			json += ",\n  "
 		}
+		first = false
 		startedAt, err := infoI.(*FollowingInfo).startedFollowingAt.MarshalJSON()
 		if err != nil {
 			panic("can't get startedFollowingAt JSON")
 		}
-		json += ufmt.Sprintf(`{"address": "%s", "started_following_at": %s}`,
-			addr, string(startedAt))
+		json += ufmt.Sprintf(`{"address": %s, "started_following_at": %s}`,
+			jsonQuote(addr), string(startedAt))
 	}
 	json += "]}"
 
@@ -422,13 +472,21 @@ func GetJsonFollowing(addr address, startIndex int, endIndex int) string {
 }
 
 // Get a list of user names starting from the given prefix. Limit the
-// number of results to maxResults.
+// number of results to maxResults. The accounts hidden by moderation are left
+// out, so there may be fewer results.
 func ListUsersByPrefix(prefix string, maxResults int) []string {
-	return listByteStringKeysByPrefix(&gUserAddressByName, prefix, maxResults)
+	names := []string{}
+	for _, name := range listByteStringKeysByPrefix(&gUserAddressByName, prefix, maxResults) {
+		if !isNameHidden(name) {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // Get a list of user names starting from the given prefix. Limit the
-// number of results to maxResults.
+// number of results to maxResults. The accounts hidden by moderation are left
+// out, so there may be fewer results.
 // The response is a JSON string.
 func ListJsonUsersByPrefix(prefix string, maxResults int) string {
 	names := ListUsersByPrefix(prefix, maxResults)
@@ -438,7 +496,7 @@ func ListJsonUsersByPrefix(prefix string, maxResults int) string {
 		if i > 0 {
 			json += ", "
 		}
-		json += strconv.Quote(name)
+		json += jsonQuote(name)
 	}
 	json += "]"
 	return json

@@ -572,7 +572,7 @@ fragment CallInfo on Transaction {
 }
 `
 
-// realm: the dSocial realm's path, e.g. "gno.land/r/berty/social".
+// realm: the dSocial realm's path, e.g. "gno.land/r/nym-berty000/social".
 func getTransactions(
 	ctx_ context.Context,
 	client_ graphql.Client,

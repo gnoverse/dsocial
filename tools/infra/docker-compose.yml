@@ -9,6 +9,8 @@ services:
       - gnodev
       - -node-rpc-listener=0.0.0.0:36657
       - -web-listener=0.0.0.0:8888
+      # The realm imports the moderation package: load it first.
+      - /dsocial/moderation
       - /dsocial/realm
     expose:
       - 8888

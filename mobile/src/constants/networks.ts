@@ -26,8 +26,11 @@ export type NetworkPreset = Omit<Network, "chainId"> & { chainId?: string };
 // Loopback is relative to the device: the Android emulator reaches its host at 10.0.2.2.
 const LOCAL_HOST = Platform.OS === "android" ? "10.0.2.2" : "127.0.0.1";
 
-/** Where gnodev loads the realm (see realm/gnomod.toml), and the default for a custom network. */
-export const DEFAULT_REALM = "gno.land/r/berty/social";
+/**
+ * The dSocial realm path, the same on every network (onyx-1, the Berty server, a local gnodev: see
+ * realm/gnomod.toml), and the default for a custom network.
+ */
+export const DEFAULT_REALM = "gno.land/r/nym-berty000/social";
 
 export const BERTY_NETWORK: Network = {
   id: "berty",
@@ -49,7 +52,7 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     id: "latest-testnet",
     label: "Latest testnet",
     rpc: "https://rpc.latest.testnets.gno.land",
-    realm: "gno.land/r/nym-berty000/social",
+    realm: DEFAULT_REALM,
     indexer: "",
     notification: "",
   },
