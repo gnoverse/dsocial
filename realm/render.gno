@@ -58,9 +58,12 @@ func Render(rawPath string) string {
 	if path == "" {
 		str := "Welcome to dSocial!\n\n"
 
-		// List the users who have posted. gUserAddressByName is already sorted by name.
+		// List the users who have posted, but not the accounts hidden by moderation.
+		// gUserAddressByName is already sorted by name.
 		gUserAddressByName.Iterate("", "", func(name string, value interface{}) bool {
-			str += " * [@" + name + "](" + gRealmPath + ":" + name + ")" + "\n"
+			if !mod.IsAccountHidden(value.(address)) {
+				str += " * [@" + name + "](" + gRealmPath + ":" + name + ")" + "\n"
+			}
 			return false
 		})
 
@@ -76,6 +79,9 @@ func Render(rawPath string) string {
 	if len(parts) == 1 {
 		// /r/berty/social:USER_NAME_OR_ADDR
 		userAddr := resolveAddr(path)
+		if mod.IsAccountHidden(userAddr) {
+			return hiddenAccountNotice
+		}
 		userPosts := getUserPosts(userAddr)
 		if userPosts == nil {
 			return "No posts by: " + sanitize.InlineText(path)
@@ -84,6 +90,11 @@ func Render(rawPath string) string {
 		return userPosts.RenderUserPosts(false)
 	} else if len(parts) == 2 {
 		userAddr := resolveAddr(parts[0])
+		// The pages of the account. (A thread page hides its posts one by one: see RenderPost.)
+		isAccountPage := parts[1] == "home" || parts[1] == "followers" || parts[1] == "following"
+		if isAccountPage && mod.IsAccountHidden(userAddr) {
+			return hiddenAccountNotice
+		}
 		userPosts := getUserPosts(userAddr)
 		if userPosts == nil {
 			return "No posts by: " + sanitize.InlineText(parts[0])

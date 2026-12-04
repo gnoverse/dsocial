@@ -152,9 +152,12 @@ func (userPosts *UserPosts) RenderFollowers() string {
 	}
 	str += "[@" + ownerRef + "](" + gRealmPath + ":" + ownerRef + ") Followers\n\n"
 
-	// List the followers, sorted by name/addr.
+	// List the followers, sorted by name/addr, but not the accounts hidden by moderation.
 	names := []string{}
 	userPosts.followers.Iterate("", "", func(key string, value interface{}) bool {
+		if mod.IsAccountHidden(address(key)) {
+			return false
+		}
 		if u := users.ResolveAddress(address(key)); u != nil {
 			names = append(names, u.Name())
 		} else {
@@ -179,9 +182,12 @@ func (userPosts *UserPosts) RenderFollowing() string {
 	}
 	str += "[@" + ownerRef + "](" + gRealmPath + ":" + ownerRef + ") Following\n\n"
 
-	// List the following, sorted by name/addr.
+	// List the following, sorted by name/addr, but not the accounts hidden by moderation.
 	nameAddrs := []string{}
 	userPosts.following.Iterate("", "", func(addr string, infoI interface{}) bool {
+		if mod.IsAccountHidden(address(addr)) {
+			return false
+		}
 		info := infoI.(*FollowingInfo)
 		ref := addr
 		if u := users.ResolveAddress(address(addr)); u != nil {

@@ -9,6 +9,7 @@ import (
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
+	"gno.land/r/sys/users"
 )
 
 // Each test uses its own accounts: package state is shared between tests.
@@ -478,5 +479,233 @@ func TestModerationStateJSON(cur realm, t *testing.T) {
 	got = GetJsonModerationState(alice)
 	if !strings.Contains(got, `"ban_permanent":true,"ban_until":""`) {
 		t.Fatalf("permanent ban state = %s", got)
+	}
+}
+
+// hiddenStub is the JSON of a hidden reply in GetThreadPosts.
+func hiddenStub(userPostsAddr address, threadID, postID PostID) string {
+	return `{"id":` + postID.String() + `,"thread_id":` + threadID.String() + `,"parent_id":` + threadID.String() +
+		`,"user_posts_addr":"` + userPostsAddr.String() + `","hidden":true}`
+}
+
+func TestHiddenReplyStub(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("stub_alice")
+	bob := testutils.TestAddress("stub_bob")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	thread := PostMessage(cross(cur), "Alice's thread")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	PostReply(cross(cur), alice, thread, thread, "Reply one")
+	r2 := PostReply(cross(cur), alice, thread, thread, "Reply two")
+	PostReply(cross(cur), alice, thread, thread, "Reply three")
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	HidePost(cross(cur), alice, thread, r2, "spam", "")
+
+	got := GetThreadPosts(alice, int(thread), 0, 0, 10)
+	if strings.Count(got, `"index": `) != 3 {
+		t.Fatalf("thread posts = %s, want three entries", got)
+	}
+	stub := `{"index": 1, "post": ` + hiddenStub(alice, thread, r2) + `}`
+	if !strings.Contains(got, stub) {
+		t.Fatalf("thread posts = %s\nwant the stub %s", got, stub)
+	}
+	if strings.Contains(got, "Reply two") || strings.Count(got, `"body"`) != 2 {
+		t.Fatalf("thread posts = %s, want no body for the hidden reply", got)
+	}
+	if !strings.Contains(got, "Reply one") || !strings.Contains(got, "Reply three") {
+		t.Fatalf("thread posts = %s, want the other replies", got)
+	}
+	if top := GetThreadPosts(alice, 0, 0, 0, 10); !strings.Contains(top, `"n_replies": 3`) {
+		t.Fatalf("top posts = %s, want n_replies 3", top)
+	}
+	page := GetThreadPosts(alice, int(thread), 0, 1, 2)
+	if page != `{"n_threads": 3, "posts": [`+"\n  "+stub+"]}" {
+		t.Fatalf("page = %s, want only the stub", page)
+	}
+	// Render shows the notice in place of the reply.
+	r := Render(alice.String() + "/" + thread.String())
+	if strings.Contains(r, "Reply two") || !strings.Contains(r, "This post was hidden by moderation.") {
+		t.Fatalf("render = %s, want the hidden notice", r)
+	}
+}
+
+func TestHiddenThreadLeftOut(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("leftout_alice")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	hidden := PostMessage(cross(cur), "Hidden #leftout8")
+	shown := PostMessage(cross(cur), "Shown #leftout8")
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	HidePost(cross(cur), alice, hidden, hidden, "spam", "")
+
+	byID := GetJsonTopPostsByID([]UserAndPostID{{alice, hidden}, {alice, shown}})
+	if strings.Contains(byID, "Hidden") || !strings.Contains(byID, "Shown") || !strings.HasPrefix(byID, "[ {},") {
+		t.Fatalf("top posts by id = %s, want {} for the hidden thread", byID)
+	}
+	tag := GetHashtagPosts("leftout8", 0, 10)
+	if strings.Contains(tag, "Hidden") || !strings.Contains(tag, "Shown") {
+		t.Fatalf("hashtag posts = %s, want the hidden thread left out", tag)
+	}
+	home := GetJsonHomePosts(alice, 0, 10)
+	if strings.Contains(home, "Hidden") || !strings.Contains(home, "Shown") {
+		t.Fatalf("home posts = %s, want the hidden thread left out", home)
+	}
+	if r := Render("_tag/leftout8"); strings.Contains(r, "Hidden") || !strings.Contains(r, "This post was hidden by moderation.") {
+		t.Fatalf("hashtag render = %s, want the hidden notice", r)
+	}
+	if r := Render(alice.String() + "/" + hidden.String()); strings.Contains(r, "Hidden") {
+		t.Fatalf("thread render = %s, want the hidden notice", r)
+	}
+}
+
+func TestHiddenAccount(cur realm, t *testing.T) {
+	carol := testutils.TestAddress("hidacc_carol")
+	dave := testutils.TestAddress("hidacc_dave")
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/sys/users/init"))
+	if err := users.RegisterUser(cross(cur), "hidacccarol", carol); err != nil {
+		t.Fatal(err.Error())
+	}
+
+	testing.SetRealm(testing.NewUserRealm(dave))
+	AcceptTerms(cross(cur), termsHash())
+	PostMessage(cross(cur), "Dave #hidacc8")
+	testing.SetRealm(testing.NewUserRealm(carol))
+	AcceptTerms(cross(cur), termsHash())
+	PostMessage(cross(cur), "Carol #hidacc8")
+	Follow(cross(cur), dave)
+	testing.SetRealm(testing.NewUserRealm(dave))
+	Follow(cross(cur), carol)
+
+	assertAccountShown(t, carol, dave)
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	Ban(cross(cur), carol, -1, "spam", "")
+
+	assertAccountHidden(t, carol, dave)
+}
+
+func TestUnhide(cur realm, t *testing.T) {
+	carol := testutils.TestAddress("unhide_carol")
+	dave := testutils.TestAddress("unhide_dave")
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/sys/users/init"))
+	if err := users.RegisterUser(cross(cur), "unhidecarol", carol); err != nil {
+		t.Fatal(err.Error())
+	}
+
+	testing.SetRealm(testing.NewUserRealm(dave))
+	AcceptTerms(cross(cur), termsHash())
+	PostMessage(cross(cur), "Dave #unhide8")
+	thread := PostMessage(cross(cur), "Hidden #unhide8")
+	PostReply(cross(cur), dave, thread, thread, "Reply one")
+	reply := PostReply(cross(cur), dave, thread, thread, "Reply two")
+	testing.SetRealm(testing.NewUserRealm(carol))
+	AcceptTerms(cross(cur), termsHash())
+	PostMessage(cross(cur), "Carol #unhide8")
+	Follow(cross(cur), dave)
+	testing.SetRealm(testing.NewUserRealm(dave))
+	Follow(cross(cur), carol)
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	HidePost(cross(cur), dave, thread, reply, "spam", "")
+	HidePost(cross(cur), dave, thread, thread, "spam", "")
+	Ban(cross(cur), carol, -1, "spam", "")
+	assertAccountHidden(t, carol, dave)
+	if posts := GetThreadPosts(dave, int(thread), 0, 0, 10); !strings.Contains(posts, hiddenStub(dave, thread, reply)) {
+		t.Fatalf("thread posts = %s, want the stub", posts)
+	}
+
+	UnhidePost(cross(cur), dave, thread, reply, "")
+	UnhidePost(cross(cur), dave, thread, thread, "")
+	Unban(cross(cur), carol, "")
+	UnhideAccount(cross(cur), carol, "")
+
+	assertAccountShown(t, carol, dave)
+	posts := GetThreadPosts(dave, int(thread), 0, 0, 10)
+	if strings.Contains(posts, `"hidden":true`) || !strings.Contains(posts, "Reply two") {
+		t.Fatalf("thread posts = %s, want the reply back", posts)
+	}
+	if r := Render(dave.String() + "/" + thread.String()); strings.Contains(r, "hidden by moderation") ||
+		!strings.Contains(r, "Reply two") {
+		t.Fatalf("render = %s, want the reply back", r)
+	}
+	if byID := GetJsonTopPostsByID([]UserAndPostID{{dave, thread}}); !strings.Contains(byID, "Hidden #unhide8") {
+		t.Fatalf("top posts by id = %s, want the thread back", byID)
+	}
+	if tag := GetHashtagPosts("unhide8", 0, 10); !strings.Contains(tag, "Hidden #unhide8") {
+		t.Fatalf("hashtag posts = %s, want the thread back", tag)
+	}
+	if home := GetJsonHomePosts(dave, 0, 10); !strings.Contains(home, "Hidden #unhide8") {
+		t.Fatalf("home posts = %s, want the thread back", home)
+	}
+}
+
+// The hashtag of each account test is the account's name prefix plus "8".
+func accountTag(carol address) string {
+	return strings.TrimSuffix(usernameOf(carol), "carol") + "8"
+}
+
+// assertAccountShown checks that carol (registered, following dave and
+// followed by him, with a post tagged accountTag(carol)) shows everywhere.
+func assertAccountShown(t *testing.T, carol, dave address) {
+	t.Helper()
+	name := usernameOf(carol)
+	if GetJsonUserByAddress(carol) == "" || GetJsonUserByName(name) == "" {
+		t.Fatalf("user lookups of %s are empty", name)
+	}
+	if got := ListJsonUsersByPrefix(name, 10); got != `["`+name+`"]` {
+		t.Fatalf("search = %s, want [%q]", got, name)
+	}
+	if tag := GetHashtagPosts(accountTag(carol), 0, 10); !strings.Contains(tag, "Carol") || !strings.Contains(tag, "Dave") {
+		t.Fatalf("hashtag posts = %s, want carol's and dave's posts", tag)
+	}
+	if got := GetJsonFollowers(dave, 0, 10); !strings.Contains(got, carol.String()) {
+		t.Fatalf("followers = %s, want carol", got)
+	}
+	if got := GetJsonFollowing(dave, 0, 10); !strings.Contains(got, carol.String()) {
+		t.Fatalf("following = %s, want carol", got)
+	}
+	if r := Render(carol.String()); strings.Contains(r, "hidden by moderation") || !strings.Contains(r, "Carol") {
+		t.Fatalf("render = %s, want carol's posts", r)
+	}
+	if r := Render(""); !strings.Contains(r, "@"+name+"]") {
+		t.Fatalf("home render = %s, want %s", r, name)
+	}
+}
+
+// assertAccountHidden checks that carol is left out everywhere, and dave not.
+func assertAccountHidden(t *testing.T, carol, dave address) {
+	t.Helper()
+	name := usernameOf(carol)
+	if GetJsonUserByAddress(carol) != "" || GetJsonUserByName(name) != "" {
+		t.Fatalf("user lookups of %s are not empty", name)
+	}
+	if got := ListJsonUsersByPrefix(name, 10); got != "[]" {
+		t.Fatalf("search = %s, want []", got)
+	}
+	tag := GetHashtagPosts(accountTag(carol), 0, 10)
+	if strings.Contains(tag, "Carol") || !strings.Contains(tag, "Dave") {
+		t.Fatalf("hashtag posts = %s, want carol's post left out", tag)
+	}
+	if got := GetJsonFollowers(dave, 0, 10); strings.Contains(got, carol.String()) {
+		t.Fatalf("followers = %s, want carol left out", got)
+	}
+	if got := GetJsonFollowing(dave, 0, 10); strings.Contains(got, carol.String()) {
+		t.Fatalf("following = %s, want carol left out", got)
+	}
+	for _, path := range []string{carol.String(), name, name + "/home", name + "/followers", name + "/following"} {
+		if r := Render(path); r != "This account was hidden by moderation." {
+			t.Fatalf("render %s = %s, want the hidden notice", path, r)
+		}
+	}
+	if r := Render(""); strings.Contains(r, "@"+name+"]") {
+		t.Fatalf("home render = %s, want %s left out", r, name)
+	}
+	if r := Render(dave.String() + "/followers"); strings.Contains(r, name) {
+		t.Fatalf("followers render = %s, want %s left out", r, name)
 	}
 }

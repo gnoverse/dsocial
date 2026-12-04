@@ -354,6 +354,13 @@ func displayAddressMD(addr address) string {
 	}
 }
 
+// isNameHidden reports whether the account of name in gUserAddressByName is
+// hidden by moderation.
+func isNameHidden(name string) bool {
+	addrI := gUserAddressByName.Get(name)
+	return addrI != nil && mod.IsAccountHidden(addrI.(address))
+}
+
 func usernameOf(addr address) string {
 	user := users.ResolveAddress(addr)
 	if user == nil {

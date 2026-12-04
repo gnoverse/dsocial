@@ -74,6 +74,20 @@ func (post *Post) GetPostID() PostID {
 	return post.id
 }
 
+// The text Render shows in place of a hidden post or account.
+const (
+	hiddenPostNotice    = "This post was hidden by moderation."
+	hiddenAccountNotice = "This account was hidden by moderation."
+)
+
+// isHidden reports whether moderation hides the post: the post itself, or the
+// account of its creator. (A repost is its own post: hiding the original does
+// not hide it, and the reverse.)
+func (post *Post) isHidden() bool {
+	return mod.IsAccountHidden(post.creator) ||
+		mod.IsHidden(contentID(post.userPosts.userAddr, post.threadID, post.id))
+}
+
 func (post *Post) addReply(creator address, body string) *Post {
 	userPosts := post.userPosts
 	pid := userPosts.incGetPostID()
@@ -221,6 +235,9 @@ func (post *Post) GetRepostFormURL() string {
 }
 
 func (post *Post) RenderSummary() string {
+	if post.isHidden() {
+		return hiddenPostNotice + "\n"
+	}
 	if post.repostUser != "" {
 		dstUserPosts := getUserPosts(post.repostUser)
 		if dstUserPosts == nil {
@@ -247,16 +264,21 @@ func (post *Post) RenderPost(indent string, levels int) string {
 		return "nil post"
 	}
 	str := ""
-	str += indentBody(indent, sanitize.Block(linkHashtags(post.body, len(post.body), nil))) + "\n" // TODO: indent body lines.
-	str += indent + "\\- " + displayAddressMD(post.creator) + ", "
-	str += "[" + post.createdAt.Format("2006-01-02 3:04pm (MST)") + "](" + post.GetURL() + ")"
-	str += " - (" + strconv.Itoa(post.GetReactionCount(Gnod)) + " gnods) - "
-	str += " \\[[gnod](" + post.GetGnodFormURL() + ")]"
-	str += " \\[[reply](" + post.GetReplyFormURL() + ")]"
-	if post.IsThread() {
-		str += " \\[[repost](" + post.GetRepostFormURL() + ")]"
+	if post.isHidden() {
+		// Keep the replies below, which are not hidden with it.
+		str += indent + hiddenPostNotice + "\n"
+	} else {
+		str += indentBody(indent, sanitize.Block(linkHashtags(post.body, len(post.body), nil))) + "\n" // TODO: indent body lines.
+		str += indent + "\\- " + displayAddressMD(post.creator) + ", "
+		str += "[" + post.createdAt.Format("2006-01-02 3:04pm (MST)") + "](" + post.GetURL() + ")"
+		str += " - (" + strconv.Itoa(post.GetReactionCount(Gnod)) + " gnods) - "
+		str += " \\[[gnod](" + post.GetGnodFormURL() + ")]"
+		str += " \\[[reply](" + post.GetReplyFormURL() + ")]"
+		if post.IsThread() {
+			str += " \\[[repost](" + post.GetRepostFormURL() + ")]"
+		}
+		str += "\n"
 	}
-	str += "\n"
 	// TODO: This renders every reply, recursively for `levels` levels, with no pagination, and
 	// post bodies have no length limit. Should paginate them, and cap the body length.
 	// See renderThread in r/gnoland/boards2/v0/render_thread.gno .
@@ -329,21 +351,44 @@ func (post *Post) MarshalJSON() ([]byte, error) {
 	return json.Bytes(), nil
 }
 
-func getPosts(posts bptree.BPTree, startIndex int, endIndex int) string {
+// marshalHiddenJSON returns the JSON of a hidden post, in the place of
+// MarshalJSON: the ids to locate it and "hidden", but no body, creator, counts
+// or dates.
+func (post *Post) marshalHiddenJSON() string {
+	return ufmt.Sprintf(`{"id":%d,"thread_id":%d,"parent_id":%d,"user_posts_addr":"%s","hidden":true}`,
+		uint64(post.id), uint64(post.threadID), uint64(post.parentID), post.userPosts.userAddr.String())
+}
+
+// getPosts returns the JSON of posts from startIndex up to (not including)
+// endIndex. A hidden post (see Post.isHidden) is a stub (see marshalHiddenJSON)
+// if stubHidden, otherwise it is left out, so the page has fewer posts.
+// "n_threads" counts every post.
+func getPosts(posts bptree.BPTree, startIndex int, endIndex int, stubHidden bool) string {
 	json := ufmt.Sprintf("{\"n_threads\": %d, \"posts\": [\n  ", posts.Size())
 
+	first := true
 	for i := startIndex; i < endIndex && i < posts.Size(); i++ {
-		if i > startIndex {
-			json += ",\n  "
-		}
-
 		_, postI := posts.GetByIndex(i)
 		post := postI.(*Post)
-		postJson, err := post.MarshalJSON()
-		if err != nil {
-			panic("can't get post JSON")
+		var postJson string
+		if post.isHidden() {
+			if !stubHidden {
+				continue
+			}
+			postJson = post.marshalHiddenJSON()
+		} else {
+			b, err := post.MarshalJSON()
+			if err != nil {
+				panic("can't get post JSON")
+			}
+			postJson = string(b)
 		}
-		json += ufmt.Sprintf("{\"index\": %d, \"post\": %s}", i, string(postJson))
+
+		if !first {
+			json += ",\n  "
+		}
+		first = false
+		json += ufmt.Sprintf("{\"index\": %d, \"post\": %s}", i, postJson)
 	}
 
 	json += "]}"
