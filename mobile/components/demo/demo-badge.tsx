@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname } from "expo-router";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
+import { hidesBandOnIos } from "@gno/demo/band";
 import { theme } from "@gno/styles/theme";
 import { confirmLeave } from "./confirm";
 import { DEMO_AMBER } from "./demo-pill";
@@ -11,9 +12,6 @@ import { GuideTarget } from "./guide-target";
 
 /** The band's height: the screens under it move down by as much in demo mode (DemoInsets). */
 export const DEMO_BAND = 20;
-
-/** iOS modal sheets start under the status bar, where the band would cover their grabber and Cancel. */
-const IOS_SHEETS = ["/post", "/repost", "/push-notifications"];
 
 /**
  * In demo mode, the top safe area of everything inside grows by the band's height: every screen's header, the guide's
@@ -32,7 +30,7 @@ export function DemoBadge() {
   // The real insets: this sits outside DemoInsets.
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  if (!on || (Platform.OS === "ios" && IOS_SHEETS.includes(pathname))) return null;
+  if (!on || (Platform.OS === "ios" && hidesBandOnIos(pathname))) return null;
   return (
     <TopOverlay>
       <View style={[styles.row, { top: insets.top }]} pointerEvents="box-none">
