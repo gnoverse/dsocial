@@ -3,6 +3,7 @@ package social
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -707,5 +708,59 @@ func assertAccountHidden(t *testing.T, carol, dave address) {
 	}
 	if r := Render(dave.String() + "/followers"); strings.Contains(r, name) {
 		t.Fatalf("followers render = %s, want %s left out", r, name)
+	}
+}
+
+func TestModerationPage(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("modpage_alice")
+	bob := testutils.TestAddress("modpage_bob")
+	carol := testutils.TestAddress("modpage_carol")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	thread := PostMessage(cross(cur), "Alice's <script>thread</script>")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	evil := "[x](javascript:alert(1)) <script>alert(1)</script>"
+	ReportPost(cross(cur), alice, thread, thread, "spam", evil)
+	Block(cross(cur), carol)
+
+	page := Render("_moderation")
+	id := contentID(alice, thread, thread)
+	for _, want := range []string{
+		"spam", "-func HidePost", "-func Ban", "-func DismissReports",
+		"-pkgpath " + gRealmPkgPath, id, bob.String(), "-args '86400'", "Alice's",
+		"blocked " + carol.String(),
+	} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("page lacks %q:\n%s", want, page)
+		}
+	}
+	if gRealmPkgPath == "" {
+		t.Fatal("realm path not captured")
+	}
+	if strings.Contains(page, "[x](javascript") || strings.Contains(page, "<script>") {
+		t.Fatalf("user text not escaped:\n%s", page)
+	}
+	if !strings.Contains(Render("_moderation?page=2"), "Recent blocks") {
+		t.Fatal("page 2 broken")
+	}
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	DismissReports(cross(cur), "content:"+id, "spam", "fine")
+	if strings.Contains(Render("_moderation"), id) {
+		t.Fatal("dismissed report still listed")
+	}
+}
+
+func TestRecentBlocksCap(cur realm, t *testing.T) {
+	for i := 0; i < 25; i++ {
+		recordBlock(testutils.TestAddress("rb_by"), testutils.TestAddress("rb_who"+strconv.Itoa(i)))
+	}
+	if len(gRecentBlocks) != recentBlocksCap {
+		t.Fatalf("len = %d, want %d", len(gRecentBlocks), recentBlocksCap)
+	}
+	if gRecentBlocks[recentBlocksCap-1].Who != testutils.TestAddress("rb_who24") {
+		t.Fatal("newest block not last")
 	}
 }

@@ -35,6 +35,7 @@ func Block(cur realm, addr address) {
 	if err := mod.Block(0, cur, addr); err != nil {
 		panic(err.Error())
 	}
+	recordBlock(caller, addr)
 	if userPosts := getUserPosts(caller); userPosts != nil && userPosts.following.Has(addr.String()) {
 		userPosts.unfollow(addr)
 	}

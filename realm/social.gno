@@ -20,6 +20,7 @@ var (
 
 func init(cur realm) {
 	pkgPath := cur.PkgPath()
+	gRealmPkgPath = pkgPath
 	// Strip the chain domain (everything before the first "/") to get the
 	// relative path suitable for markdown links: "/r/g1.../social".
 	if idx := strings.Index(pkgPath, "/"); idx >= 0 {

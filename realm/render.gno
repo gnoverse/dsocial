@@ -70,6 +70,10 @@ func Render(rawPath string) string {
 		return str
 	}
 
+	if path == "_moderation" {
+		return renderModeration(rawPath)
+	}
+
 	parts := strings.Split(path, "/")
 	if len(parts) == 2 && parts[0] == "_tag" {
 		// /r/berty/social:_tag/HASHTAG
