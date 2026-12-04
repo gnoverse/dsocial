@@ -6,6 +6,7 @@ import { useUserCache } from "./use-user-cache";
 import useGnoJsonParser from "./use-gno-json-parser";
 import { useIndexerContext } from "@gno/provider/indexer-provider";
 import { isReply } from "@gno/utils/post-utils";
+import { repliesHolding, withCounts } from "@gno/utils/opened-post";
 import { buildQuery } from "@gno/utils/realm-queries";
 
 interface ThreadPosts {
@@ -130,5 +131,30 @@ export const useFeed = () => {
     return convertToPost(json, await cache.getUser(json.creator));
   }
 
-  return { fetchFeed, fetchCount, fetchThread, fetchThreadPosts, fetchHashtagPosts, fetchPost };
+  // The post again (a thread by its id, a reply among its parent's replies), for its counts.
+  async function fetchAgain(post: ParentPost): Promise<Post | undefined> {
+    if (!isReply(post)) return fetchPost(post.user_posts_addr, Number(post.id));
+    const { threadId, replyId } = repliesHolding(post);
+    const result = await gnonative.qEval(
+      getActiveNetwork().realm,
+      buildQuery({ fn: "GetThreadPosts", address: post.user_posts_addr, threadId, replyId, start: 0, end: 100 })
+    );
+    return (await enrichData(result)).data.find((p) => String(p.id) === String(post.id));
+  }
+
+  // An opened post with fresh counts, its quoted post's too for a repost. A count it can't fetch stays as it was.
+  async function refreshPost(post: Post): Promise<Post> {
+    const settle = (p: Promise<Post | undefined>) =>
+      p.catch((error) => {
+        console.error("refreshPost", error);
+        return undefined;
+      });
+    const [fresh, freshParent] = await Promise.all([
+      settle(fetchAgain(post)),
+      post.repost_parent ? settle(fetchAgain(post.repost_parent)) : undefined,
+    ]);
+    return withCounts(post, fresh, freshParent);
+  }
+
+  return { fetchFeed, fetchCount, fetchThread, fetchThreadPosts, fetchHashtagPosts, fetchPost, refreshPost };
 };

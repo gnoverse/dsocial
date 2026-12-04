@@ -42,6 +42,10 @@ function Page() {
   const own = useRef(opened);
   if (opened && isRoutePost(params, opened)) own.current = opened;
   const post = own.current;
+  // This screen's post with the counts fetched again with its replies (fetchData).
+  const [refreshed, setRefreshed] = useState<Post | undefined>(undefined);
+  const fresh = (p: Post): Post =>
+    refreshed && String(refreshed.id) === String(p.id) && refreshed.user_posts_addr === p.user_posts_addr ? refreshed : p;
   const router = useRouter();
   const dispatch = useAppDispatch();
   const account = useAppSelector(selectAccount);
@@ -77,8 +81,9 @@ function Page() {
     console.log("fetching post: ", post.user_posts_addr, post.thread_id, post.id);
     setLoading(true);
     try {
-      const thread = await feed.fetchThread(post);
+      const [thread, fresh] = await Promise.all([feed.fetchThread(post), feed.refreshPost(post)]);
       setThread(orderReplies(thread.data, String(post.user.address)));
+      setRefreshed(fresh);
     } catch (error) {
       console.error("failed on [post_id].tsx screen", error);
       setError(describeCaught(error));
@@ -150,7 +155,7 @@ function Page() {
           // Without the reply field (guest), keep the last reply above the home indicator.
           contentContainerStyle={guest ? { paddingBottom: insets.bottom } : undefined}
           ListHeaderComponent={
-            <OpenedPost post={post} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
+            <OpenedPost post={fresh(post)} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
           }
           ListFooterComponent={loading ? <ActivityIndicator style={styles.loading} color={theme.colors.action} /> : undefined}
           renderItem={({ item }) => {
