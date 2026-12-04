@@ -230,32 +230,31 @@ func TestReportMissing(cur realm, t *testing.T) {
 	}
 }
 
-// deployer deploys the realm in these tests, so it is the first admin and
-// moderator. gno test runs init with an empty origin caller: this var
-// initializer sets one first, as var initializers run before init.
-var deployer = deployAs(testutils.TestAddress("deployer"))
+// deployer is the realm's first admin and moderator in these tests:
+// initialAdmin, whatever account deploys the realm.
+var deployer = initialAdmin
 
-func deployAs(addr address) address {
-	testing.SetOriginCaller(addr)
-	return addr
-}
-
-// The deploying account is the first admin and moderator; gnodev's test1,
-// whose mnemonic is public, has no authority unless it deployed the realm.
-func TestDeployerIsFirstAdmin(cur realm, t *testing.T) {
-	want := "member_authority[" + deployer.String() + "]"
+// The first admin and moderator is initialAdmin (Berty's account), not the
+// deploying account; gnodev's test1, whose mnemonic is public, has no authority.
+func TestInitialAdmin(cur realm, t *testing.T) {
+	uassert.True(t, initialAdmin.IsValid())
+	want := "member_authority[" + initialAdmin.String() + "]"
 	uassert.Equal(t, want, mod.AdminAuthority())
 	uassert.Equal(t, want, mod.ModeratorAuthority())
 
-	test1 := address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
 	victim := testutils.TestAddress("deployer_victim")
-	testing.SetRealm(testing.NewUserRealm(test1))
-	uassert.AbortsWithMessage(t, cur, "unauthorized", func() {
-		Ban(cross(cur), victim, 60, "spam", "")
-	})
-	uassert.AbortsWithMessage(t, cur, "unauthorized", func() {
-		SetTerms(cross(cur), "x")
-	})
+	for _, other := range []address{
+		address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"), // gnodev's test1
+		testutils.TestAddress("deployer"),
+	} {
+		testing.SetRealm(testing.NewUserRealm(other))
+		uassert.AbortsWithMessage(t, cur, "unauthorized", func() {
+			Ban(cross(cur), victim, 60, "spam", "")
+		})
+		uassert.AbortsWithMessage(t, cur, "unauthorized", func() {
+			SetTerms(cross(cur), "x")
+		})
+	}
 }
 
 func TestNoTermsNoAct(cur realm, t *testing.T) {

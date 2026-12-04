@@ -9,8 +9,14 @@ import (
 	"gno.land/r/sys/users"
 )
 
+// initialAdmin is Berty's account, the realm's first admin and moderator. The
+// admin can hand over later (ProposeAdmins / ProposeAdminContract, then
+// AcceptAdmin) and change the moderators (SetModerators). Local integration
+// runs (make gno.integration, CI) replace it with gnodev's test1 for the run.
+const initialAdmin = address("g1qynsu9dwj9lq0m5fkje7jh6qy3md80ztqnshhm")
+
 // mod holds the realm's moderation state and authorities. It is set in init,
-// with the deploying account as the first admin and moderator,
+// with initialAdmin as the first admin and moderator,
 // and must stay unexported: whoever holds it holds every authority of the
 // realm. No exported function returns it or a closure over it.
 var mod *moderation.Moderation

@@ -99,6 +99,9 @@ jobs:
           TEST1_ADDR: g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
         run: |
           sed -i "s|module = \"gno.land/r/berty/social\"|module = \"gno.land/r/${TEST1_ADDR}/social\"|" realm/gnomod.toml
+          # The tests act as the realm's admin with test1's key.
+          sed -i -E "s|^const initialAdmin = address\(\"g1[a-z0-9]+\"\)|const initialAdmin = address(\"${TEST1_ADDR}\")|" realm/moderation.gno
+          grep -q "initialAdmin = address(\"${TEST1_ADDR}\")" realm/moderation.gno
 
       - name: Start gnodev
         env:
