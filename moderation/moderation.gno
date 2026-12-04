@@ -52,6 +52,11 @@ type Moderation struct {
 
 	blocks *avl.Tree // blocker address string -> *avl.Tree (blocked address string -> true)
 	muted  *avl.Tree // account address string -> *avl.Tree (muted word -> true)
+
+	bans       *avl.Tree // address string -> Sanction (the ban in force or lapsed)
+	history    *avl.Tree // address string -> []Sanction, oldest first
+	hidden     *avl.Tree // content id -> address string of its author
+	hiddenAccs *avl.Tree // address string -> true
 }
 
 // New returns a Moderation whose admin and moderators are the given member
@@ -70,6 +75,10 @@ func New(admins []address, moderators []address, termsText string) *Moderation {
 		accepted:   avl.NewTree(),
 		blocks:     avl.NewTree(),
 		muted:      avl.NewTree(),
+		bans:       avl.NewTree(),
+		history:    avl.NewTree(),
+		hidden:     avl.NewTree(),
+		hiddenAccs: avl.NewTree(),
 	}
 	m.setTerms(termsText)
 	return m
