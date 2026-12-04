@@ -9,16 +9,26 @@ import (
 	"unicode/utf8"
 )
 
-var errForbiddenTerm = errors.New("moderation: forbidden term")
+// MaxForbiddenTerms is the most forbidden terms SetForbiddenTerms takes.
+const MaxForbiddenTerms = 200
 
-// SetForbiddenTerms replaces the forbidden terms by the given ones, each
-// normalized like a muted word (see NormalizeWord); admin only. An empty list
-// is allowed and disables the check. Nothing changes when a term is refused.
+var (
+	errForbiddenTerm    = errors.New("moderation: forbidden term")
+	errTooManyForbidden = errors.New("moderation: too many forbidden terms (200 at most)")
+)
+
+// SetForbiddenTerms replaces the forbidden terms by the given ones, at most
+// MaxForbiddenTerms, each normalized like a muted word (see NormalizeWord);
+// admin only. An empty list is allowed and disables the check. Nothing
+// changes when a term or the list is refused.
 func (m *Moderation) SetForbiddenTerms(_ int, rlm realm, terms []string) error {
 	if !rlm.IsCurrent() {
 		return errNotCurrent
 	}
 	err := m.admin.DoByPrevious(0, rlm, "set_forbidden_terms", func() error {
+		if len(terms) > MaxForbiddenTerms {
+			return errTooManyForbidden
+		}
 		next := make([]string, 0, len(terms))
 		seen := map[string]bool{}
 		for _, t := range terms {

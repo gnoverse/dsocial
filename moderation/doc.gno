@@ -17,7 +17,14 @@
 // The admin is handed over in two steps: ProposeAdmins or
 // ProposeAdminContract, then AcceptAdmin by the proposed authority itself
 // (CancelAdminProposal drops the proposal). The current admin stays in place
-// until then, so it can never go to a principal unable to act.
+// until then, so it can never go to a principal unable to act. A contract
+// proposed with ProposeAdminContract must be able to call, through the
+// embedding realm, every admin act it will need, not only AcceptAdmin:
+// accepting alone would leave an admin that can do nothing but accept.
+//
+// Moderators can sanction one another and the admin's members: a ban or a
+// hide does not remove authority. Only the admin changes the moderators, and
+// only the admin hands over its own authority.
 //
 // # Acts
 //
@@ -31,7 +38,14 @@
 // Moderator acts (moderators and admin): Ban, Unban, HideContent,
 // UnhideContent, HideAccount, UnhideAccount, Dismiss. Hiding or banning a
 // reported target handles its reports; Dismiss handles them without
-// sanction and records a dismiss in the account's history.
+// sanction and records a dismiss in the account's history. A permanent ban
+// also hides the account, recorded and emitted as a HideAccount would be.
+//
+// Inputs are bounded: a timed ban lasts at most MaxBanSeconds, a moderator
+// note is at most MaxNoteLen bytes, a report comment MaxCommentLen bytes, the
+// terms text MaxTermsLen bytes; there are at most MaxForbiddenTerms forbidden
+// terms and MaxMutedWords muted words per account, each at most MaxWordLen
+// bytes. Moderator and admin acts check them once the caller is authorized.
 //
 // Admin acts: the authority changes above, SetTerms, SetForbiddenTerms.
 //

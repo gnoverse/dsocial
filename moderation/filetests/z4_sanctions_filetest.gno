@@ -83,7 +83,7 @@ func main(cur realm) {
 // banned: false
 // unban again: moderation: not banned
 // ban again: undefined true
-// zero: moderation: ban duration must be positive seconds or Permanent
+// zero: moderation: ban duration must be 1 to MaxBanSeconds seconds, or Permanent
 // rude: moderation: invalid reason
 // permanent: undefined
 // hidden: true true
@@ -96,4 +96,4 @@ func main(cur realm) {
 // last: hide content:g1abc/1/1
 // unhide content: undefined false
 // hide account: undefined true
-// ban,ban,unban,ban,ban,unban,unhide_account,hide,unhide,hide_account
+// ban,ban,unban,ban,ban,hide_account,unban,unhide_account,hide,unhide,hide_account

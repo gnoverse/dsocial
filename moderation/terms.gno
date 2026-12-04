@@ -6,6 +6,9 @@ import (
 	"encoding/hex"
 )
 
+// MaxTermsLen is the longest terms text, in bytes.
+const MaxTermsLen = 20000
+
 // Terms returns the current terms text and its hash: the lowercase hex
 // SHA-256 of the text. Both are empty when the terms are disabled.
 func (m *Moderation) Terms() (text string, hash string) {
@@ -49,14 +52,17 @@ func (m *Moderation) AcceptTerms(_ int, rlm realm, hash string) error {
 	return nil
 }
 
-// SetTerms publishes new terms; admin only. Every earlier acceptance stops
-// counting, even when the text is unchanged. An empty text turns enforcement
-// off.
+// SetTerms publishes new terms, at most MaxTermsLen bytes; admin only. Every
+// earlier acceptance stops counting, even when the text is unchanged. An
+// empty text turns enforcement off.
 func (m *Moderation) SetTerms(_ int, rlm realm, text string) error {
 	if !rlm.IsCurrent() {
 		return errNotCurrent
 	}
 	err := m.admin.DoByPrevious(0, rlm, "set_terms", func() error {
+		if len(text) > MaxTermsLen {
+			return errTermsTooLong
+		}
 		m.setTerms(text)
 		return nil
 	})

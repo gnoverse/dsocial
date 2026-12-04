@@ -7,6 +7,14 @@ import (
 	"time"
 )
 
+const (
+	// MaxBanSeconds is the longest timed ban, in seconds: 100 years. A longer
+	// one would overflow time.Duration; use Permanent instead.
+	MaxBanSeconds int64 = 100 * 365 * 24 * 3600
+	// MaxNoteLen is the longest moderator note, in bytes.
+	MaxNoteLen = 500
+)
+
 // The kinds of Sanction.
 const (
 	KindBan           = "ban"
@@ -19,7 +27,8 @@ const (
 )
 
 var (
-	errBadDuration = errors.New("moderation: ban duration must be positive seconds or Permanent")
+	errBadDuration = errors.New("moderation: ban duration must be 1 to MaxBanSeconds seconds, or Permanent")
+	errNoteTooLong = errors.New("moderation: note is longer than 500 bytes")
 	errBadReason   = errors.New("moderation: invalid reason")
 	errNotBanned   = errors.New("moderation: not banned")
 )
@@ -39,9 +48,11 @@ type Sanction struct {
 	By        address
 }
 
-// Ban bans addr for seconds (> 0), or for good with Permanent; a permanent
-// ban also hides the account. A new ban replaces the one in force. Moderators
-// and admin only. reason must satisfy ValidReason.
+// Ban bans addr for seconds (1 to MaxBanSeconds), or for good with
+// Permanent. A permanent ban also hides the account, if it is not hidden
+// yet, as HideAccount does: the hide is recorded and emitted too. A new ban
+// replaces the one in force. Moderators and admin only. reason must satisfy
+// ValidReason; note is at most MaxNoteLen bytes.
 //
 // rlm is the calling realm's live cur; the principal is rlm.Previous().
 func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason string, note string) error {
@@ -49,11 +60,14 @@ func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason s
 		if !addr.IsValid() {
 			return errInvalidAddress
 		}
-		if seconds <= 0 && seconds != Permanent {
+		if (seconds <= 0 && seconds != Permanent) || seconds > MaxBanSeconds {
 			return errBadDuration
 		}
 		if !ValidReason(reason) {
 			return errBadReason
+		}
+		if err := checkNote(note); err != nil {
+			return err
 		}
 		now := time.Now()
 		s := Sanction{
@@ -62,7 +76,6 @@ func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason s
 		}
 		if seconds == Permanent {
 			s.Permanent = true
-			m.hiddenAccs.Set(addr.String(), true)
 		} else {
 			s.Until = now.Add(time.Duration(seconds) * time.Second)
 		}
@@ -71,6 +84,9 @@ func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason s
 		m.record(addr, s)
 		chain.Emit("Banned", "realm", rlm.PkgPath(), "addr", addr.String(),
 			"seconds", strconv.FormatInt(seconds, 10), "reason", reason, "note", note, "by", s.By.String())
+		if s.Permanent && !m.hiddenAccs.Has(addr.String()) {
+			m.hideAccount(0, rlm, addr, reason, note)
+		}
 		return nil
 	})
 }
@@ -79,6 +95,9 @@ func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason s
 // not unhide an account hidden by a permanent ban: see UnhideAccount.
 func (m *Moderation) Unban(_ int, rlm realm, addr address, note string) error {
 	return m.authorizeModerator(0, rlm, "unban", func() error {
+		if err := checkNote(note); err != nil {
+			return err
+		}
 		if !m.IsBanned(addr) {
 			return errNotBanned
 		}
@@ -118,6 +137,15 @@ func (m *Moderation) History(addr address) []Sanction {
 	out := make([]Sanction, len(list))
 	copy(out, list)
 	return out
+}
+
+// checkNote refuses a moderator note longer than MaxNoteLen bytes. Acts call
+// it once the caller is authorized, before storing anything.
+func checkNote(note string) error {
+	if len(note) > MaxNoteLen {
+		return errNoteTooLong
+	}
+	return nil
 }
 
 // record appends s to addr's history.

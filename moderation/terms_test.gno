@@ -1,6 +1,7 @@
 package moderation
 
 import (
+	"strings"
 	"testing"
 
 	"gno.land/p/nt/testutils/v0"
@@ -41,4 +42,30 @@ func TestValidReason(t *testing.T) {
 	for _, r := range []string{"Other", "", "spam ", "SPAM", "nudity"} {
 		uassert.False(t, ValidReason(r), r)
 	}
+}
+
+// SetTerms refuses a text longer than MaxTermsLen, after authorizing the
+// caller; New panics on one.
+func TestTermsBounds(cur realm, t *testing.T) {
+	m := New([]address{tAdmin}, nil, "v1")
+	ok := strings.Repeat("t", MaxTermsLen)
+	long := ok + "t"
+	var err error
+	testing.SetRealm(testing.NewUserRealm(tStranger))
+	func(cur realm) { err = m.SetTerms(0, cur, long) }(cross(cur))
+	uassert.ErrorContains(t, err, "unauthorized")
+
+	testing.SetRealm(testing.NewUserRealm(tAdmin))
+	func(cur realm) { err = m.SetTerms(0, cur, long) }(cross(cur))
+	uassert.ErrorContains(t, err, "terms are longer")
+	text, _ := m.Terms()
+	uassert.True(t, text == "v1", "terms unchanged") // no diff of a long string
+	func(cur realm) { err = m.SetTerms(0, cur, ok) }(cross(cur))
+	uassert.NoError(t, err)
+	text, _ = m.Terms()
+	uassert.Equal(t, MaxTermsLen, len(text))
+
+	uassert.PanicsContains(t, cur, "terms are longer", func() {
+		New([]address{tAdmin}, nil, long)
+	})
 }

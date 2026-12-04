@@ -21,6 +21,7 @@ var (
 	errNoProposal     = errors.New("moderation: no pending admin proposal")
 	errTermsDisabled  = errors.New("moderation: terms are disabled")
 	errWrongTermsHash = errors.New("moderation: hash does not match the current terms")
+	errTermsTooLong   = errors.New("moderation: terms are longer than 20000 bytes")
 )
 
 // Moderation holds a realm's moderation state and the two authorities that
@@ -67,13 +68,17 @@ type Moderation struct {
 
 // New returns a Moderation whose admin and moderators are the given member
 // addresses, with the given terms text (empty: terms disabled). It panics
-// without an admin or on an invalid address.
+// without an admin, on an invalid address, or on a terms text longer than
+// MaxTermsLen bytes.
 func New(admins []address, moderators []address, termsText string) *Moderation {
 	if len(admins) == 0 {
 		panic(errNoAdmin.Error())
 	}
 	if !validAddresses(admins) || !validAddresses(moderators) {
 		panic(errInvalidAddress.Error())
+	}
+	if len(termsText) > MaxTermsLen {
+		panic(errTermsTooLong.Error())
 	}
 	m := &Moderation{
 		admin:      authz.NewWithMembers(admins...),

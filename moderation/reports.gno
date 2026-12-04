@@ -148,6 +148,9 @@ func (m *Moderation) Dismiss(_ int, rlm realm, target string, reason string, not
 		if !ValidReason(reason) {
 			return errBadReason
 		}
+		if err := checkNote(note); err != nil {
+			return err
+		}
 		tr, ok := m.reports.Get(target).(*TargetReports)
 		if !ok {
 			return errUnknownTarget

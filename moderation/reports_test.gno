@@ -1,6 +1,7 @@
 package moderation
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -72,4 +73,26 @@ func TestCheckTextUnicodeAndLong(cur realm, t *testing.T) {
 	uassert.NoError(t, err)
 	uassert.NoError(t, m.CheckText(strings.Repeat("aa", 1000)))
 	uassert.Error(t, m.CheckText(strings.Repeat("aa ", 1000)+"a "))
+}
+
+// SetForbiddenTerms refuses more than MaxForbiddenTerms terms, after
+// authorizing the caller, and keeps the terms in place.
+func TestForbiddenTermsBounds(cur realm, t *testing.T) {
+	m := New([]address{tAdmin}, nil, "")
+	terms := make([]string, MaxForbiddenTerms)
+	for i := range terms {
+		terms[i] = "w" + strconv.Itoa(i)
+	}
+	var err error
+	testing.SetRealm(testing.NewUserRealm(tStranger))
+	func(cur realm) { err = m.SetForbiddenTerms(0, cur, append(terms, "extra")) }(cross(cur))
+	uassert.ErrorContains(t, err, "unauthorized")
+
+	testing.SetRealm(testing.NewUserRealm(tAdmin))
+	func(cur realm) { err = m.SetForbiddenTerms(0, cur, terms) }(cross(cur))
+	uassert.NoError(t, err)
+	uassert.Equal(t, MaxForbiddenTerms, len(m.ForbiddenTerms()))
+	func(cur realm) { err = m.SetForbiddenTerms(0, cur, append(terms, "extra")) }(cross(cur))
+	uassert.ErrorContains(t, err, "too many forbidden terms")
+	uassert.Equal(t, MaxForbiddenTerms, len(m.ForbiddenTerms()))
 }
