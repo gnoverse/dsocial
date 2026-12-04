@@ -93,7 +93,7 @@ func main(cur realm) {
 // hidden: false
 // unhide account again: moderation: not hidden
 // hide content: undefined true
-// last: hide g1abc/1/1
+// last: hide content:g1abc/1/1
 // unhide content: undefined false
 // hide account: undefined true
 // ban,ban,unban,ban,ban,unban,unhide_account,hide,unhide,hide_account

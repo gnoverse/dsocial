@@ -60,8 +60,11 @@
 //
 //	var mod = moderation.New([]address{admin}, []address{moderator}, "")
 //
-//	func Report(cur realm, id string, author address, reason, comment string) {
-//		if err := mod.ReportContent(0, cur, id, author, reason, comment); err != nil {
+//	// posts is the realm's own data: the author comes from it, never from
+//	// the caller.
+//	func Report(cur realm, postID string, reason, comment string) {
+//		post := posts.Get(postID) // panics when unknown
+//		if err := mod.ReportContent(0, cur, postID, post.Author, reason, comment); err != nil {
 //			panic(err)
 //		}
 //	}
@@ -81,6 +84,10 @@
 //
 // # Security
 //
+//   - The embedding realm must never take the author of a content from the
+//     caller for ReportContent or HideContent: a caller could pass someone
+//     else's address to dodge the own-content check or to get a sanction
+//     recorded against a victim. Look the author up in the realm's own data.
 //   - Never export the *Moderation, nor a function returning it, a closure
 //     over it, or an executor: whoever holds it holds every authority the
 //     embedding realm has. Export only wrappers like the ones above.

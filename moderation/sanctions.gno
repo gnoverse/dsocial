@@ -25,7 +25,8 @@ var (
 )
 
 // Sanction is one moderation act, as kept in an account's history. Target is
-// the opaque content id for content acts, the account address otherwise. Until
+// the target key: "content:<id>" for content acts, "account:<addr>"
+// otherwise (the keys of TargetReports.Target). Until
 // is the end of a ban (exclusive), zero for any other act or a permanent ban.
 type Sanction struct {
 	Kind      string
@@ -56,7 +57,7 @@ func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason s
 		}
 		now := time.Now()
 		s := Sanction{
-			Kind: KindBan, Reason: reason, Note: note, Target: addr.String(),
+			Kind: KindBan, Reason: reason, Note: note, Target: TargetAccount + ":" + addr.String(),
 			Start: now, By: rlm.Previous().Address(),
 		}
 		if seconds == Permanent {
@@ -82,7 +83,7 @@ func (m *Moderation) Unban(_ int, rlm realm, addr address, note string) error {
 			return errNotBanned
 		}
 		m.bans.Remove(addr.String())
-		s := Sanction{Kind: KindUnban, Note: note, Target: addr.String(),
+		s := Sanction{Kind: KindUnban, Note: note, Target: TargetAccount + ":" + addr.String(),
 			Start: time.Now(), By: rlm.Previous().Address()}
 		m.record(addr, s)
 		chain.Emit("Unbanned", "realm", rlm.PkgPath(), "addr", addr.String(),

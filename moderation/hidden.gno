@@ -30,7 +30,7 @@ func (m *Moderation) HideContent(_ int, rlm realm, id string, author address, re
 		}
 		m.hidden.Set(id, author.String())
 		m.markHandled(TargetContent + ":" + id)
-		s := Sanction{Kind: KindHide, Reason: reason, Note: note, Target: id,
+		s := Sanction{Kind: KindHide, Reason: reason, Note: note, Target: TargetContent + ":" + id,
 			Start: time.Now(), By: rlm.Previous().Address()}
 		m.record(author, s)
 		chain.Emit("ContentHidden", "realm", rlm.PkgPath(), "id", id, "author", author.String(),
@@ -48,7 +48,7 @@ func (m *Moderation) UnhideContent(_ int, rlm realm, id string, note string) err
 			return errNotHidden
 		}
 		m.hidden.Remove(id)
-		s := Sanction{Kind: KindUnhide, Note: note, Target: id,
+		s := Sanction{Kind: KindUnhide, Note: note, Target: TargetContent + ":" + id,
 			Start: time.Now(), By: rlm.Previous().Address()}
 		m.record(address(author), s)
 		chain.Emit("ContentUnhidden", "realm", rlm.PkgPath(), "id", id, "author", author,
@@ -72,7 +72,7 @@ func (m *Moderation) HideAccount(_ int, rlm realm, addr address, reason string, 
 		}
 		m.hiddenAccs.Set(addr.String(), true)
 		m.markHandled(TargetAccount + ":" + addr.String())
-		s := Sanction{Kind: KindHideAccount, Reason: reason, Note: note, Target: addr.String(),
+		s := Sanction{Kind: KindHideAccount, Reason: reason, Note: note, Target: TargetAccount + ":" + addr.String(),
 			Start: time.Now(), By: rlm.Previous().Address()}
 		m.record(addr, s)
 		chain.Emit("AccountHidden", "realm", rlm.PkgPath(), "addr", addr.String(),
@@ -88,7 +88,7 @@ func (m *Moderation) UnhideAccount(_ int, rlm realm, addr address, note string) 
 		if _, removed := m.hiddenAccs.Remove(addr.String()); !removed {
 			return errNotHidden
 		}
-		s := Sanction{Kind: KindUnhideAccount, Note: note, Target: addr.String(),
+		s := Sanction{Kind: KindUnhideAccount, Note: note, Target: TargetAccount + ":" + addr.String(),
 			Start: time.Now(), By: rlm.Previous().Address()}
 		m.record(addr, s)
 		chain.Emit("AccountUnhidden", "realm", rlm.PkgPath(), "addr", addr.String(),

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 var errForbiddenTerm = errors.New("moderation: forbidden term")
@@ -84,15 +85,16 @@ func containsWord(s, term string) bool {
 }
 
 // wordEdge reports whether the rune next to the cut (the last rune of before,
-// or the first of after) is not part of a word.
+// or the first of after) is not part of a word. It decodes one rune only.
 func wordEdge(s string, before bool) bool {
 	if s == "" {
 		return true
 	}
-	rs := []rune(s)
-	r := rs[0]
+	var r rune
 	if before {
-		r = rs[len(rs)-1]
+		r, _ = utf8.DecodeLastRuneInString(s)
+	} else {
+		r, _ = utf8.DecodeRuneInString(s)
 	}
 	return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 }
