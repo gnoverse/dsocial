@@ -4,13 +4,24 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gno.land/p/nt/markdown/sanitize/v0"
 )
 
-// moderationPageSize is the number of reported targets on a page of the
-// moderator page.
-const moderationPageSize = 20
+const (
+	// moderationPageSize is the number of reported targets on a page of the
+	// moderator page.
+	moderationPageSize = 20
+	// moderationReportsShown is the number of reports shown per target, the
+	// newest ones.
+	moderationReportsShown = 5
+	// moderationHistoryShown is the number of sanctions shown per author, the
+	// newest ones.
+	moderationHistoryShown = 10
+	// moderationTextMax is the most bytes of a comment or note shown.
+	moderationTextMax = 200
+)
 
 // recentBlocksCap is the capacity of the ring buffer of recent blocks.
 const recentBlocksCap = 20
@@ -57,6 +68,10 @@ func gnokeyCall(fn string, args ...string) string {
 
 // renderModeration renders the moderator page: pending reports newest first,
 // with commands to copy, then the recent blocks. rawPath may have "?page=N".
+// The page stays bounded whatever users write: each post shows its summary,
+// each target its report count and last moderationReportsShown reports, each
+// author its last moderationHistoryShown sanctions, and comments and notes
+// are cut to moderationTextMax bytes.
 func renderModeration(rawPath string) string {
 	page := 1
 	if _, query, ok := strings.Cut(rawPath, "?"); ok {
@@ -69,12 +84,13 @@ func renderModeration(rawPath string) string {
 		}
 	}
 	total := mod.PendingCount()
-	str := "# Moderation\n\nPending reports: " + strconv.Itoa(total) + "\n\n"
-	str += "Replace `<CHAIN_ID>`, `<RPC>` and `<KEY>` in the commands.\n\n"
+	var b strings.Builder
+	b.WriteString("# Moderation\n\nPending reports: " + strconv.Itoa(total) + "\n\n")
+	b.WriteString("Replace `<CHAIN_ID>`, `<RPC>` and `<KEY>` in the commands.\n\n")
 
 	for _, tr := range mod.Pending((page-1)*moderationPageSize, moderationPageSize) {
-		str += "----------------------------------------\n\n"
-		str += "### " + tr.Kind + " `" + tr.Target + "`\n\n"
+		b.WriteString("----------------------------------------\n\n")
+		b.WriteString("### " + tr.Kind + " `" + tr.Target + "`\n\n")
 
 		firstReason := "other"
 		if len(tr.Reports) > 0 {
@@ -84,57 +100,82 @@ func renderModeration(rawPath string) string {
 		if tr.Kind == "content" {
 			parts := strings.Split(tr.ContentID, "/")
 			if len(parts) == 3 {
-				str += "Post: " + renderReportedPost(parts) + "\n\n"
-				str += "```\n" + gnokeyCall("HidePost", parts[0], parts[1], parts[2], firstReason, "") + "\n```\n\n"
+				b.WriteString("Post: " + renderReportedPost(parts) + "\n\n")
+				b.WriteString("```\n" + gnokeyCall("HidePost", parts[0], parts[1], parts[2], firstReason, "") + "\n```\n\n")
 			}
 		} else {
-			str += "Account: " + renderAccountName(tr.Account) + "\n\n"
-			str += "```\n" + gnokeyCall("HideAccount", tr.Account.String(), firstReason, "") + "\n```\n\n"
+			b.WriteString("Account: " + renderAccountName(tr.Account) + "\n\n")
+			b.WriteString("```\n" + gnokeyCall("HideAccount", tr.Account.String(), firstReason, "") + "\n```\n\n")
 		}
-		str += "```\n" + gnokeyCall("Ban", author.String(), "86400", firstReason, "") + "\n```\n\n"
-		str += "```\n" + gnokeyCall("DismissReports", tr.Target, firstReason, "") + "\n```\n\n"
+		b.WriteString("```\n" + gnokeyCall("Ban", author.String(), "86400", firstReason, "") + "\n```\n\n")
+		b.WriteString("```\n" + gnokeyCall("DismissReports", tr.Target, firstReason, "") + "\n```\n\n")
 
-		str += "Reports (" + strconv.Itoa(len(tr.Reports)) + "):\n\n"
-		for _, r := range tr.Reports {
-			str += " * " + oneLine(r.Reason) + " by " + r.Reporter.String()
-			if r.Comment != "" {
-				str += ": " + oneLine(r.Comment)
-			}
-			str += "\n"
+		reports := tr.Reports
+		b.WriteString("Reports (" + strconv.Itoa(len(reports)) + ")")
+		if len(reports) > moderationReportsShown {
+			reports = reports[len(reports)-moderationReportsShown:]
+			b.WriteString(", the last " + strconv.Itoa(moderationReportsShown))
 		}
-		str += "\nAuthor " + author.String() + " sanction history:\n\n"
+		b.WriteString(":\n\n")
+		for _, r := range reports {
+			b.WriteString(" * " + oneLine(r.Reason) + " by " + r.Reporter.String())
+			if r.Comment != "" {
+				b.WriteString(": " + oneLine(truncateText(r.Comment, moderationTextMax)))
+			}
+			b.WriteString("\n")
+		}
+
 		history := mod.History(author)
+		b.WriteString("\nAuthor " + author.String() + " sanction history")
+		if len(history) > moderationHistoryShown {
+			b.WriteString(" (" + strconv.Itoa(len(history)) + "), the last " + strconv.Itoa(moderationHistoryShown))
+			history = history[len(history)-moderationHistoryShown:]
+		}
+		b.WriteString(":\n\n")
 		if len(history) == 0 {
-			str += " * none\n"
+			b.WriteString(" * none\n")
 		}
 		for _, s := range history {
-			str += " * " + oneLine(s.Kind) + " " + oneLine(s.Reason) + " " + rfc3339(s.Start)
+			b.WriteString(" * " + oneLine(s.Kind) + " " + oneLine(s.Reason) + " " + rfc3339(s.Start))
 			if s.Note != "" {
-				str += ": " + oneLine(s.Note)
+				b.WriteString(": " + oneLine(truncateText(s.Note, moderationTextMax)))
 			}
-			str += "\n"
+			b.WriteString("\n")
 		}
-		str += "\n"
+		b.WriteString("\n")
 	}
 	if total > page*moderationPageSize {
-		str += "[Next page](" + gRealmPath + ":_moderation?page=" + strconv.Itoa(page+1) + ")\n\n"
+		b.WriteString("[Next page](" + gRealmPath + ":_moderation?page=" + strconv.Itoa(page+1) + ")\n\n")
 	}
 	if page > 1 {
-		str += "[Previous page](" + gRealmPath + ":_moderation?page=" + strconv.Itoa(page-1) + ")\n\n"
+		b.WriteString("[Previous page](" + gRealmPath + ":_moderation?page=" + strconv.Itoa(page-1) + ")\n\n")
 	}
 
-	str += "## Recent blocks\n\n"
+	b.WriteString("## Recent blocks\n\n")
 	if len(gRecentBlocks) == 0 {
-		str += "None.\n"
+		b.WriteString("None.\n")
 	}
 	for i := len(gRecentBlocks) - 1; i >= 0; i-- {
-		b := gRecentBlocks[i]
-		str += " * " + b.By.String() + " blocked " + b.Who.String() + " at " + rfc3339(b.At) + "\n"
+		bl := gRecentBlocks[i]
+		b.WriteString(" * " + bl.By.String() + " blocked " + bl.Who.String() + " at " + rfc3339(bl.At) + "\n")
 	}
-	return str
+	return b.String()
 }
 
-// renderReportedPost returns the escaped text of the post whose id parts are
+// truncateText cuts s to at most limit bytes, without splitting a character,
+// and appends "…" when it cut.
+func truncateText(s string, limit int) string {
+	if len(s) <= limit {
+		return s
+	}
+	n := limit
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n] + "…"
+}
+
+// renderReportedPost returns the escaped summary of the post whose id parts are
 // userPostsAddr, threadID, postID, or "(post not found)".
 func renderReportedPost(parts []string) string {
 	tid, err1 := strconv.Atoi(parts[1])
@@ -154,7 +195,7 @@ func renderReportedPost(parts []string) string {
 			return "(post not found)"
 		}
 	}
-	return oneLine(post.body)
+	return oneLine(post.GetSummary())
 }
 
 func renderAccountName(addr address) string {

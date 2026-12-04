@@ -796,6 +796,52 @@ func TestModerationPage(cur realm, t *testing.T) {
 	}
 }
 
+// The moderator page stays bounded: the post's summary, not its body; the
+// report count and the last 5 reports; the last 10 history entries; comments
+// and notes cut to 200 bytes.
+func TestModerationPageBounded(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("modbound_alice")
+	thread := getOrCreateUserPosts(alice, "").addThread("bounded head " + strings.Repeat("x", 10000) + " TAILMARK")
+	long := strings.Repeat("L", 400)
+	for i := 0; i < 8; i++ {
+		reporter := testutils.TestAddress("modbound_r" + strconv.Itoa(i))
+		testing.SetRealm(testing.NewUserRealm(reporter))
+		AcceptTerms(cross(cur), termsHash())
+		comment := "comment" + strconv.Itoa(i) + "end"
+		if i == 7 {
+			comment += " " + long
+		}
+		ReportPost(cross(cur), alice, thread.id, thread.id, "other", comment)
+	}
+	testing.SetRealm(testing.NewUserRealm(deployer))
+	for i := 0; i < 12; i++ {
+		note := "hist" + strconv.Itoa(100+i) + "end"
+		if i == 11 {
+			note += " " + long
+		}
+		Ban(cross(cur), alice, 60, "spam", note)
+	}
+
+	page := Render("_moderation")
+	for _, want := range []string{
+		"bounded head", "Reports (8)", "comment3end", "hist102end",
+		"comment7end " + strings.Repeat("L", 188) + "…", // 200 bytes, then "…"
+		"hist111end " + strings.Repeat("L", 189) + "…",
+	} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("page lacks %q", want)
+		}
+	}
+	for _, unwanted := range []string{
+		"TAILMARK", strings.Repeat("x", 100), "comment0end", "comment2end", "hist100end", "hist101end",
+		strings.Repeat("L", 190),
+	} {
+		if strings.Contains(page, unwanted) {
+			t.Fatalf("page has %q", unwanted)
+		}
+	}
+}
+
 func TestRecentBlocksCap(cur realm, t *testing.T) {
 	for i := 0; i < 25; i++ {
 		recordBlock(testutils.TestAddress("rb_by"), testutils.TestAddress("rb_who"+strconv.Itoa(i)))
