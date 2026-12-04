@@ -61,7 +61,8 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
     setBusy(true);
     const started = Date.now();
     try {
-      const { call, show: where } = nextAction(step, world);
+      const { welcome, call, show: where } = nextAction(step, world);
+      if (welcome) world.hurryWelcomeReply();
       if (call) world.apply(call, world.me);
       // Before showing: a screen that moves the guide on when it opens (step 5's thread, step 7's hashtag) must find
       // the guide already on the following step.

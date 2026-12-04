@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { guidePostTargets, openedPostTarget, pickAnchor, placeTarget, dropTarget, targetsStore, type Rect } from "../guide/targets.ts";
+import { composerTarget, guidePostTargets, openedPostTarget, pickAnchor, placeTarget, dropTarget, targetsStore, type Rect } from "../guide/targets.ts";
 import { OFF_SCREEN_HINT, STEPS } from "../guide/steps.ts";
 import { createWorld } from "../world.ts";
 import { GUIDE_POSTS } from "../seed.ts";
@@ -67,6 +67,40 @@ test("the new targets' bodies", () => {
 test("openedPostTarget: a post with a hashtag", () => {
   assert.equal(openedPostTarget({ post: "Hello dSocial! #gnoland" }), "thread.hashtag");
   assert.equal(openedPostTarget({ post: "Hello! 👋" }), undefined);
+});
+
+test("openedPostTarget: a hashtag as the realm sees it", () => {
+  assert.equal(openedPostTarget({ post: "Day #1 of the hackathon" }), undefined); // no letter
+  assert.equal(openedPostTarget({ post: "issue#gnoland" }), undefined); // glued to a word
+  assert.equal(openedPostTarget({ post: "see /#gnoland" }), undefined);
+  assert.equal(openedPostTarget({ post: "Grüße #über" }), "thread.hashtag");
+  assert.equal(openedPostTarget({ post: "#1st" }), "thread.hashtag");
+  // Called again (a global pattern keeps its lastIndex): the same answer.
+  assert.equal(openedPostTarget({ post: "#gnoland" }), "thread.hashtag");
+  assert.equal(openedPostTarget({ post: "#gnoland" }), "thread.hashtag");
+});
+
+test("composerTarget: maya_lin's reply in the user's first post, or any other thread", () => {
+  const pending: (() => void)[] = [];
+  const world = createWorld({
+    now: () => new Date(),
+    scheduler: { after: (_, f) => void pending.push(f), cancelAll: () => {} },
+    realm: "r",
+  });
+  world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
+  const mine = { user_posts_addr: world.me, id: String(world.firstThreadId()) };
+  assert.equal(composerTarget(mine, world), "thread.reply"); // maya_lin has not replied yet
+  pending.splice(0).forEach((f) => f());
+  assert.equal(composerTarget(mine, world), "thread.composer");
+  const t1 = world.seedPost(GUIDE_POSTS.thread)!;
+  assert.equal(composerTarget({ user_posts_addr: t1.userPostAddr, id: t1.postID }, world), "thread.reply");
+});
+
+test("Reply: the field of a thread without maya_lin's reply says nothing of her", () => {
+  const a = pickAnchor(step("Reply"), rects("thread.reply"));
+  assert.equal(a.id, "thread.reply");
+  assert.doesNotMatch(a.body, /maya_lin/);
+  assert.equal(pickAnchor(step("Reply"), rects("thread.composer")).body, "Answer maya_lin in the field below.");
 });
 
 test("a step without targets is centred with its own body", () => {

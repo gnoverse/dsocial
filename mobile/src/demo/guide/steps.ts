@@ -62,8 +62,11 @@ export const STEPS: GuideStep[] = [
     title: "Reply",
     body: "Answer maya_lin in the field below.",
     about: "Reply to a post to start a conversation under it.",
-    targets: ["thread.composer", "feed.myReplies"],
-    targetBodies: { "feed.myReplies": "Open your post and reply to maya_lin." },
+    targets: ["thread.composer", "thread.reply", "feed.myReplies"],
+    targetBodies: {
+      "thread.reply": "Write your reply in the field below.",
+      "feed.myReplies": "Open your post and reply to maya_lin.",
+    },
     waitFor: "thread.replied",
   },
   {

@@ -88,8 +88,28 @@ test("replied: nothing, the user's first post's thread; the feed before any post
   assert.deepEqual(nextAction(step("replied"), world), { show: { kind: "feed" } });
   world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
   assert.deepEqual(nextAction(step("replied"), world), {
+    welcome: true,
     show: { kind: "thread", address: world.me, postId: world.firstThreadId()! },
   });
+});
+
+test("replied and reply: Next brings maya_lin's reply now if it has not come, so the user's reply goes after it", () => {
+  const pending: (() => void)[] = [];
+  const world = createWorld({ now: () => new Date(), scheduler: { after: (_, f) => void pending.push(f), cancelAll: () => {} }, realm: "r" });
+  let replies = 0;
+  world.subscribe((e) => void (e.kind === "replied" && replies++));
+  assert.equal(nextAction(step("replied"), world).welcome, undefined); // nothing posted, nothing to bring
+  world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
+  assert.equal(nextAction(step("replied"), world).welcome, true);
+  assert.equal(nextAction(step("reply"), world).welcome, true);
+  world.hurryWelcomeReply();
+  assert.equal(world.firstThreadReplied(), true);
+  assert.equal(replies, 1);
+  pending.splice(0).forEach((f) => f()); // the timer, when it fires, does not reply again
+  world.hurryWelcomeReply();
+  assert.equal(replies, 1);
+  assert.equal(nextAction(step("replied"), world).welcome, undefined);
+  assert.equal(nextAction(step("reply"), world).welcome, undefined);
 });
 
 test("follow: Follow kenji_m, then not again; kenji_m's profile", () => {

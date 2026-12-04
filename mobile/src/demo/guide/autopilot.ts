@@ -18,8 +18,11 @@ export const NEXT_POST = "Hello dSocial! #gnoland";
 const FOLLOWED = "kenji_m";
 const HASHTAG = "gnoland";
 
-/** The call and the screen of a step's Next. Never undoes: a gnod or a follow already there is not done again. */
-export function nextAction(step: GuideStep, world: World): { call?: WorldCall; show: GuideShow } {
+/**
+ * The call and the screen of a step's Next. Never undoes: a gnod or a follow already there is not done again.
+ * `welcome`: first bring maya_lin's scripted reply (world.hurryWelcomeReply), which the user tapped Next too soon to see.
+ */
+export function nextAction(step: GuideStep, world: World): { welcome?: true; call?: WorldCall; show: GuideShow } {
   const call = (fnc: string, args: [string, string][]): WorldCall => ({ packagePath: world.realm, fnc, args });
   const onPost = (key: string): [string, string][] => {
     const ref = world.seedPost(key)!;
@@ -29,6 +32,9 @@ export function nextAction(step: GuideStep, world: World): { call?: WorldCall; s
       ["postid", String(ref.postID)],
     ];
   };
+
+  // Steps 4 and 5 show maya_lin's reply, and step 5's reply must come after it.
+  const welcome = world.firstThreadId() !== undefined && !world.firstThreadReplied() ? { welcome: true as const } : {};
 
   switch (step.id) {
     case "gnod": {
@@ -42,6 +48,7 @@ export function nextAction(step: GuideStep, world: World): { call?: WorldCall; s
       const guide = world.seedPost(GUIDE_POSTS.thread)!;
       const at = first === undefined ? { address: guide.userPostAddr, id: guide.postID } : { address: world.me, id: first };
       return {
+        ...welcome,
         call: call("PostReply", [
           ["userPostsAddr", at.address],
           ["threadid", String(at.id)],
@@ -55,7 +62,7 @@ export function nextAction(step: GuideStep, world: World): { call?: WorldCall; s
       return { call: call("PostMessage", [["body", NEXT_POST]]), show: { kind: "feed" } };
     case "replied": {
       const first = world.firstThreadId();
-      return { show: first === undefined ? { kind: "feed" } : { kind: "thread", address: world.me, postId: first } };
+      return { ...welcome, show: first === undefined ? { kind: "feed" } : { kind: "thread", address: world.me, postId: first } };
     }
     case "follow": {
       const address = world.userByName(FOLLOWED)!.address;

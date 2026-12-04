@@ -1,6 +1,6 @@
 // Where the guide's targets are on screen, in window points (filled by the GuideTargets on screen while the guide
 // runs), and what the bubble points at. In memory only. Imports nothing from React Native, for Node's test runner.
-import type { World } from "../world.ts";
+import { HASHTAG_PATTERN, type World } from "../world.ts";
 import { GUIDE_POSTS } from "../seed.ts";
 import { OFF_SCREEN_HINT, type GuideStep } from "./steps.ts";
 
@@ -62,7 +62,14 @@ export function guidePostTargets(
 
 /** The guide target an opened post holds: its text, when a hashtag in it can be tapped (the hashtag step). */
 export const openedPostTarget = (post: { post: string }): string | undefined =>
-  /#\w/.test(post.post) ? "thread.hashtag" : undefined;
+  // search() ignores the pattern's g flag and lastIndex.
+  post.post.search(HASHTAG_PATTERN) >= 0 ? "thread.hashtag" : undefined;
+
+/** The guide target a thread's reply field is: the user's first post with maya_lin's reply in it, or another one. */
+export const composerTarget = (
+  post: { user_posts_addr: string; id: string | number },
+  world: Pick<World, "firstThreadId" | "firstThreadReplied" | "me">
+): string => (opensRepliedFirstPost(post, world) ? "thread.composer" : "thread.reply");
 
 /** The user opened their first post once the scripted reply is in it (guide step 5). */
 export const opensRepliedFirstPost = (

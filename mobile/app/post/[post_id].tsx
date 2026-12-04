@@ -14,7 +14,7 @@ import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { useWorldChanged } from "@gno/demo/demo-provider";
 import { demoStore, isDemo } from "@gno/demo/use-demo";
-import { opensRepliedFirstPost } from "@gno/demo/guide/targets";
+import { composerTarget, opensRepliedFirstPost } from "@gno/demo/guide/targets";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { theme } from "@gno/styles/theme";
 import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
@@ -75,6 +75,10 @@ function Page() {
     fetchData();
     openedRepliedFirstPost();
   });
+
+  // Demo mode's guide: the reply field (inert outside demo mode). Re-read when the world changes (fetchData renders).
+  const world = demoStore.get().world;
+  const composerId = world && post ? composerTarget(post, world) : "thread.composer";
 
   const replyTx = useWalletTx(() => {
     setReplyContent("");
@@ -138,7 +142,7 @@ function Page() {
           </View>
         ) : null}
         {guest ? null : (
-          <GuideTarget id="thread.composer">
+          <GuideTarget id={composerId}>
             <ReplyComposer
               replyToName={post.user.name}
               value={replyContent}

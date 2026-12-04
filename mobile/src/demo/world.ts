@@ -102,6 +102,8 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
   let disposed = false;
   let firstThread: number | undefined;
   let firstThreadReplied = false;
+  /** Brings the scripted reply to the first thread, until it came. */
+  let welcome: (() => void) | undefined;
   const followedBack = new Set<string>();
   const gnoddedThreads = new Set<string>();
 
@@ -305,7 +307,8 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
         if (signer === me && firstThread === undefined) {
           firstThread = thread.id;
           emit({ kind: "firstPost", threadId: thread.id });
-          scheduler.after(WELCOME_REPLY_MS, () => {
+          welcome = () => {
+            welcome = undefined;
             const from = addresses.get(WELCOME_REPLY.from)!;
             addReply(thread, thread, from, WELCOME_REPLY.body, now());
             firstThreadReplied = true;
@@ -316,7 +319,8 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
               thread: { address: me, threadId: thread.id },
             });
             emit({ kind: "changed" });
-          });
+          };
+          scheduler.after(WELCOME_REPLY_MS, () => welcome?.());
         }
         break;
       }
@@ -429,6 +433,11 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
 
     /** The scripted reply to the first thread came. */
     firstThreadReplied: (): boolean => firstThreadReplied,
+
+    /** Brings the scripted reply to the first thread now, if it is still to come. */
+    hurryWelcomeReply: (): void => {
+      if (!disposed) welcome?.();
+    },
 
     /** Where a seed post is (for the guide). */
     seedPost(key: string): UserAndPostID | undefined {
