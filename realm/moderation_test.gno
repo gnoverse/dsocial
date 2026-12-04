@@ -509,6 +509,23 @@ func TestModerationStateJSON(cur realm, t *testing.T) {
 	}
 }
 
+// The moderation JSON escapes user text (muted words, notes) as strict JSON.
+func TestModerationJSONEscapes(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("jsonesc_alice")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	Mute(cross(cur), "a\x01b")
+	if got := GetJsonModerationState(alice); !strings.Contains(got, `"muted":["a\u0001b"]`) {
+		t.Fatalf("state = %s", got)
+	}
+
+	testing.SetRealm(testing.NewUserRealm(deployer))
+	Ban(cross(cur), alice, 60, "spam", "n\x01\v")
+	if got := GetJsonSanctions(alice); !strings.Contains(got, `"note":"n\u0001\u000b"`) {
+		t.Fatalf("sanctions = %s", got)
+	}
+}
+
 // hiddenStub is the JSON of a hidden reply in GetThreadPosts.
 func hiddenStub(userPostsAddr address, threadID, postID PostID) string {
 	return `{"id":` + postID.String() + `,"thread_id":` + threadID.String() + `,"parent_id":` + threadID.String() +

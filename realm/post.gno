@@ -336,17 +336,13 @@ func (post *Post) MarshalJSON() ([]byte, error) {
 
 	json := new(bytes.Buffer)
 
-	json.WriteString(ufmt.Sprintf(`{"id": %d, "createdAt": %s, "creator": "%s", "user_posts_addr": "%s", "thread_id": %d, "n_gnods": %d, "n_replies": %d, "n_replies_all": %d, "parent_id": %d`,
-		uint64(post.id), string(createdAt), post.creator.String(), post.userPosts.userAddr.String(), uint64(post.threadID),
+	json.WriteString(ufmt.Sprintf(`{"id": %d, "createdAt": %s, "creator": %s, "user_posts_addr": %s, "thread_id": %d, "n_gnods": %d, "n_replies": %d, "n_replies_all": %d, "parent_id": %d`,
+		uint64(post.id), string(createdAt), jsonQuote(post.creator.String()), jsonQuote(post.userPosts.userAddr.String()), uint64(post.threadID),
 		post.GetReactionCount(Gnod), post.replies.Size(), post.repliesAll.Size(), uint64(post.parentID)))
 	if post.repostUser != "" {
-		json.WriteString(ufmt.Sprintf(`, "repost_user": %s`, strconv.Quote(post.repostUser.String())))
+		json.WriteString(ufmt.Sprintf(`, "repost_user": %s`, jsonQuote(post.repostUser.String())))
 	}
-	// TODO: strconv.Quote is not a JSON encoder. For control characters it emits Go escapes
-	// like \x01, \a and \v which are invalid JSON, so JSON.parse rejects the whole response.
-	// Since anyone can reply to any thread, one such reply breaks that thread in the mobile
-	// app. This goes away when we switch to vm/qeval_json.
-	json.WriteString(ufmt.Sprintf(`, "body": %s}`, strconv.Quote(post.body)))
+	json.WriteString(ufmt.Sprintf(`, "body": %s}`, jsonQuote(post.body)))
 
 	return json.Bytes(), nil
 }
@@ -355,8 +351,8 @@ func (post *Post) MarshalJSON() ([]byte, error) {
 // MarshalJSON: the ids to locate it and "hidden", but no body, creator, counts
 // or dates.
 func (post *Post) marshalHiddenJSON() string {
-	return ufmt.Sprintf(`{"id":%d,"thread_id":%d,"parent_id":%d,"user_posts_addr":"%s","hidden":true}`,
-		uint64(post.id), uint64(post.threadID), uint64(post.parentID), post.userPosts.userAddr.String())
+	return ufmt.Sprintf(`{"id":%d,"thread_id":%d,"parent_id":%d,"user_posts_addr":%s,"hidden":true}`,
+		uint64(post.id), uint64(post.threadID), uint64(post.parentID), jsonQuote(post.userPosts.userAddr.String()))
 }
 
 // getPosts returns the JSON of posts from startIndex up to (not including)

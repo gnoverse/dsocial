@@ -297,7 +297,7 @@ func jsonStrings(list []string) string {
 		if i > 0 {
 			b.WriteString(",")
 		}
-		b.WriteString(strconv.Quote(s))
+		b.WriteString(jsonQuote(s))
 	}
 	b.WriteString("]")
 	return b.String()
@@ -328,8 +328,8 @@ func GetJsonModerationState(addr address) string {
 		`,"terms_enabled":` + strconv.FormatBool(mod.TermsEnabled()) +
 		`,"banned":` + strconv.FormatBool(banned) +
 		`,"ban_permanent":` + strconv.FormatBool(banned && ban.Permanent) +
-		`,"ban_until":` + strconv.Quote(banUntil) +
-		`,"ban_reason":` + strconv.Quote(banReason) +
+		`,"ban_until":` + jsonQuote(banUntil) +
+		`,"ban_reason":` + jsonQuote(banReason) +
 		`,"blocks":` + jsonStrings(blocks) +
 		`,"muted":` + jsonStrings(mod.MutedWords(addr)) +
 		`,"reported":` + jsonStrings(mod.ReportedBy(addr)) +
@@ -348,14 +348,14 @@ func GetJsonSanctions(addr address) string {
 		if !s.Permanent && !s.Until.IsZero() {
 			until = rfc3339(s.Until)
 		}
-		b.WriteString(`{"kind":` + strconv.Quote(s.Kind) +
-			`,"reason":` + strconv.Quote(s.Reason) +
-			`,"note":` + strconv.Quote(s.Note) +
-			`,"target":` + strconv.Quote(s.Target) +
-			`,"start":` + strconv.Quote(rfc3339(s.Start)) +
-			`,"until":` + strconv.Quote(until) +
+		b.WriteString(`{"kind":` + jsonQuote(s.Kind) +
+			`,"reason":` + jsonQuote(s.Reason) +
+			`,"note":` + jsonQuote(s.Note) +
+			`,"target":` + jsonQuote(s.Target) +
+			`,"start":` + jsonQuote(rfc3339(s.Start)) +
+			`,"until":` + jsonQuote(until) +
 			`,"permanent":` + strconv.FormatBool(s.Permanent) +
-			`,"by":` + strconv.Quote(s.By.String()) + `}`)
+			`,"by":` + jsonQuote(s.By.String()) + `}`)
 	}
 	b.WriteString("]")
 	return b.String()

@@ -1,7 +1,6 @@
 package social
 
 import (
-	"strconv"
 	"strings"
 
 	"gno.land/p/nt/bptree/v0"
@@ -428,7 +427,7 @@ func GetJsonFollowers(addr address, startIndex int, endIndex int) string {
 			json += ",\n  "
 		}
 		first = false
-		json += ufmt.Sprintf(`{"address": "%s"}`, addr)
+		json += ufmt.Sprintf(`{"address": %s}`, jsonQuote(addr))
 	}
 	json += "]}"
 
@@ -464,8 +463,8 @@ func GetJsonFollowing(addr address, startIndex int, endIndex int) string {
 		if err != nil {
 			panic("can't get startedFollowingAt JSON")
 		}
-		json += ufmt.Sprintf(`{"address": "%s", "started_following_at": %s}`,
-			addr, string(startedAt))
+		json += ufmt.Sprintf(`{"address": %s, "started_following_at": %s}`,
+			jsonQuote(addr), string(startedAt))
 	}
 	json += "]}"
 
@@ -497,7 +496,7 @@ func ListJsonUsersByPrefix(prefix string, maxResults int) string {
 		if i > 0 {
 			json += ", "
 		}
-		json += strconv.Quote(name)
+		json += jsonQuote(name)
 	}
 	json += "]"
 	return json
