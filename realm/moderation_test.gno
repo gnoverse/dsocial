@@ -1,7 +1,11 @@
 package social
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
 	"testing"
+	"time"
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
@@ -221,5 +225,258 @@ func TestReportMissing(cur realm, t *testing.T) {
 	ReportAccount(cross(cur), alice, "spam", "")
 	if !mod.HasReported(bob, "account:"+alice.String()) {
 		t.Fatal("bob's report of alice's account was not recorded")
+	}
+}
+
+const test1 = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+
+func TestNoTermsNoAct(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("noterms_alice")
+	bob := testutils.TestAddress("noterms_bob")
+
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	thread := PostMessage(cross(cur), "Bob's thread")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	acts := map[string]func(){
+		"PostMessage":    func() { PostMessage(cross(cur), "Hi") },
+		"PostReply":      func() { PostReply(cross(cur), bob, thread, thread, "Hi") },
+		"RepostThread":   func() { RepostThread(cross(cur), bob, thread, "Hi") },
+		"AddReaction":    func() { AddReaction(cross(cur), bob, thread, thread, Gnod) },
+		"RemoveReaction": func() { RemoveReaction(cross(cur), bob, thread, thread, Gnod) },
+		"Follow":         func() { Follow(cross(cur), bob) },
+		"Unfollow":       func() { Unfollow(cross(cur), bob) },
+		"Block":          func() { Block(cross(cur), bob) },
+		"Unblock":        func() { Unblock(cross(cur), bob) },
+		"Mute":           func() { Mute(cross(cur), "spam") },
+		"Unmute":         func() { Unmute(cross(cur), "spam") },
+		"ReportPost":     func() { ReportPost(cross(cur), bob, thread, thread, "spam", "") },
+		"ReportAccount":  func() { ReportAccount(cross(cur), bob, "spam", "") },
+	}
+	for name, act := range acts {
+		testing.SetRealm(testing.NewUserRealm(alice))
+		uassert.AbortsWithMessage(t, cur, "terms of use not accepted", act, name)
+	}
+}
+
+func TestBannedCannotWrite(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("banned_alice")
+	bob := testutils.TestAddress("banned_bob")
+
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	thread := PostMessage(cross(cur), "Bob's thread")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	Follow(cross(cur), bob)
+	AddReaction(cross(cur), bob, thread, thread, Gnod)
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	Ban(cross(cur), alice, 3600, "spam", "")
+
+	writes := map[string]func(){
+		"PostMessage":    func() { PostMessage(cross(cur), "Hi") },
+		"PostReply":      func() { PostReply(cross(cur), bob, thread, thread, "Hi") },
+		"RepostThread":   func() { RepostThread(cross(cur), bob, thread, "Hi") },
+		"AddReaction":    func() { AddReaction(cross(cur), bob, thread, thread, Gnod) },
+		"RemoveReaction": func() { RemoveReaction(cross(cur), bob, thread, thread, Gnod) },
+		"Follow":         func() { Follow(cross(cur), bob) },
+		"Unfollow":       func() { Unfollow(cross(cur), bob) },
+	}
+	for name, act := range writes {
+		testing.SetRealm(testing.NewUserRealm(alice))
+		uassert.AbortsWithMessage(t, cur, "banned until "+mod.History(alice)[0].Until.UTC().Format(time.RFC3339), act, name)
+	}
+
+	// Blocks, mutes and reports stay open to a banned account.
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Block(cross(cur), bob)
+	Unblock(cross(cur), bob)
+	Mute(cross(cur), "spam")
+	Unmute(cross(cur), "spam")
+	ReportPost(cross(cur), bob, thread, thread, "spam", "")
+	ReportAccount(cross(cur), bob, "spam", "")
+
+	// A permanent ban aborts too.
+	testing.SetRealm(testing.NewUserRealm(test1))
+	Ban(cross(cur), alice, -1, "spam", "")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsWithMessage(t, cur, "banned permanently", func() {
+		PostMessage(cross(cur), "Hi")
+	})
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	Unban(cross(cur), alice, "")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	PostMessage(cross(cur), "Back")
+}
+
+func TestForbiddenDormant(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("forbidden_alice")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	PostMessage(cross(cur), "a slur")
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	SetForbiddenTerms(cross(cur), " slur \n\n  \nother ")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsWithMessage(t, cur, "moderation: forbidden term: slur", func() {
+		PostMessage(cross(cur), "a slur")
+	})
+	testing.SetRealm(testing.NewUserRealm(test1))
+	SetForbiddenTerms(cross(cur), "")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	PostMessage(cross(cur), "a slur")
+}
+
+func TestModeratorActs(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("modacts_alice")
+	bob := testutils.TestAddress("modacts_bob")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	thread := PostMessage(cross(cur), "Alice's thread")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	ReportPost(cross(cur), alice, thread, thread, "spam", "")
+	id := contentID(alice, thread, thread)
+
+	// A non-moderator cannot.
+	testing.SetRealm(testing.NewUserRealm(bob))
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { HidePost(cross(cur), alice, thread, thread, "spam", "") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { UnhidePost(cross(cur), alice, thread, thread, "") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { HideAccount(cross(cur), alice, "spam", "") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { UnhideAccount(cross(cur), alice, "") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { Ban(cross(cur), alice, 60, "spam", "") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { Unban(cross(cur), alice, "") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { DismissReports(cross(cur), "content:"+id, "spam", "") })
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	before := mod.PendingCount()
+	DismissReports(cross(cur), "content:"+id, "spam", "fine")
+	if mod.PendingCount() != before-1 {
+		t.Fatalf("pending = %d, want %d", mod.PendingCount(), before-1)
+	}
+	// The author comes from the realm: unknown posts are refused.
+	uassert.AbortsWithMessage(t, cur, "postid does not exist", func() {
+		HidePost(cross(cur), alice, thread, thread+1000, "spam", "")
+	})
+	HidePost(cross(cur), alice, thread, thread, "spam", "note")
+	if !mod.IsHidden(id) {
+		t.Fatal("post was not hidden")
+	}
+	UnhidePost(cross(cur), alice, thread, thread, "")
+	if mod.IsHidden(id) {
+		t.Fatal("post was not unhidden")
+	}
+	HideAccount(cross(cur), alice, "spam", "")
+	if !mod.IsAccountHidden(alice) {
+		t.Fatal("account was not hidden")
+	}
+	UnhideAccount(cross(cur), alice, "")
+	Ban(cross(cur), alice, 60, "spam", "")
+	if !mod.IsBanned(alice) {
+		t.Fatal("alice was not banned")
+	}
+	Unban(cross(cur), alice, "")
+	if mod.IsBanned(alice) {
+		t.Fatal("alice was not unbanned")
+	}
+}
+
+func TestAdminOnly(cur realm, t *testing.T) {
+	carol := testutils.TestAddress("adminonly_carol")
+	dave := testutils.TestAddress("adminonly_dave")
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	SetModerators(cross(cur), test1.String()+"\n "+carol.String()+" \n")
+
+	testing.SetRealm(testing.NewUserRealm(carol))
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { SetTerms(cross(cur), "x") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { SetForbiddenTerms(cross(cur), "x") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { SetModerators(cross(cur), dave.String()) })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { SetModeratorsContract(cross(cur), "gno.land/r/x/y") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { ProposeAdmins(cross(cur), dave.String()) })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { ProposeAdminContract(cross(cur), "gno.land/r/x/y") })
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { CancelAdminProposal(cross(cur)) })
+
+	// The moderator carol can act as a moderator.
+	Ban(cross(cur), dave, 60, "spam", "")
+	Unban(cross(cur), dave, "")
+
+	// An admin handover needs the proposed admin's acceptance.
+	testing.SetRealm(testing.NewUserRealm(test1))
+	ProposeAdmins(cross(cur), carol.String())
+	CancelAdminProposal(cross(cur))
+	ProposeAdmins(cross(cur), test1.String())
+	AcceptAdmin(cross(cur))
+}
+
+func TestTermsReadRoundTrip(cur realm, t *testing.T) {
+	text := "He said \"hi\"\nÉté"
+	testing.SetRealm(testing.NewUserRealm(test1))
+	SetTerms(cross(cur), text)
+	if GetTermsText() != text {
+		t.Fatalf("GetTermsText = %q, want %q", GetTermsText(), text)
+	}
+	sum := sha256.Sum256([]byte(text))
+	if GetTermsHash() != hex.EncodeToString(sum[:]) {
+		t.Fatalf("GetTermsHash = %q, want sha256 of the text", GetTermsHash())
+	}
+	alice := testutils.TestAddress("termsread_alice")
+	if HasAcceptedTerms(alice) {
+		t.Fatal("alice has not accepted the new terms")
+	}
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), GetTermsHash())
+	if !HasAcceptedTerms(alice) {
+		t.Fatal("alice's acceptance was not recorded")
+	}
+}
+
+func TestModerationStateJSON(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("state_alice")
+	bob := testutils.TestAddress("state_bob")
+
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	thread := PostMessage(cross(cur), "Bob's thread")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	if !strings.Contains(GetJsonModerationState(alice), `"accepted":false`) {
+		t.Fatalf("state before acceptance = %s", GetJsonModerationState(alice))
+	}
+	AcceptTerms(cross(cur), termsHash())
+	Block(cross(cur), bob)
+	Mute(cross(cur), "spam")
+	Mute(cross(cur), `a"b`)
+	ReportPost(cross(cur), bob, thread, thread, "spam", "")
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	Ban(cross(cur), alice, 60, "spam", "")
+
+	until := mod.History(alice)[0].Until.UTC().Format(time.RFC3339)
+	id := contentID(bob, thread, thread)
+	want := `{"accepted":true,"terms_enabled":true,"banned":true,"ban_permanent":false,"ban_until":"` + until +
+		`","ban_reason":"spam","blocks":["` + bob.String() + `"],"muted":["a\"b","spam"],"reported":["content:` + id +
+		`"],"account_hidden":false}`
+	got := GetJsonModerationState(alice)
+	if got != want {
+		t.Fatalf("state = %s\nwant    %s", got, want)
+	}
+
+	sanctions := GetJsonSanctions(alice)
+	if !strings.Contains(sanctions, `"kind":"ban"`) ||
+		!strings.Contains(sanctions, `"by":"`+test1.String()+`"`) {
+		t.Fatalf("sanctions = %s", sanctions)
+	}
+
+	testing.SetRealm(testing.NewUserRealm(test1))
+	Ban(cross(cur), alice, -1, "spam", "")
+	got = GetJsonModerationState(alice)
+	if !strings.Contains(got, `"ban_permanent":true,"ban_until":""`) {
+		t.Fatalf("permanent ban state = %s", got)
 	}
 }

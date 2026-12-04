@@ -1,6 +1,8 @@
 package social
 
 import (
+	"strconv"
+	"strings"
 	"time"
 
 	"gno.land/p/nym-berty000/moderation/v0"
@@ -156,4 +158,206 @@ func checkText(body string) {
 	if err := mod.CheckText(body); err != nil {
 		panic(err.Error())
 	}
+}
+
+// splitLines splits a newline-separated argument, trimming each line and
+// skipping the empty ones.
+func splitLines(s string) []string {
+	var out []string
+	for _, line := range strings.Split(s, "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+func splitAddrs(s string) []address {
+	var out []address
+	for _, line := range splitLines(s) {
+		out = append(out, address(line))
+	}
+	return out
+}
+
+func check(err error) {
+	if err != nil {
+		panic(err.Error())
+	}
+}
+
+// Moderator acts. The library authorizes cur.Previous(): moderators and admin.
+
+// HidePost hides a post from the app. The author is taken from the realm's
+// data. reason is one of the report reasons.
+func HidePost(cur realm, userPostsAddr address, threadid, postid PostID, reason, note string) {
+	post := findPost(userPostsAddr, threadid, postid)
+	check(mod.HideContent(0, cur, contentID(userPostsAddr, threadid, postid), post.creator, reason, note))
+}
+
+// UnhidePost shows a hidden post again.
+func UnhidePost(cur realm, userPostsAddr address, threadid, postid PostID, note string) {
+	findPost(userPostsAddr, threadid, postid)
+	check(mod.UnhideContent(0, cur, contentID(userPostsAddr, threadid, postid), note))
+}
+
+// HideAccount hides an account from the app.
+func HideAccount(cur realm, addr address, reason, note string) {
+	check(mod.HideAccount(0, cur, addr, reason, note))
+}
+
+// UnhideAccount shows a hidden account again.
+func UnhideAccount(cur realm, addr address, note string) {
+	check(mod.UnhideAccount(0, cur, addr, note))
+}
+
+// Ban bans addr for seconds (> 0), or for good with -1. A permanent ban also
+// hides the account.
+func Ban(cur realm, addr address, seconds int64, reason, note string) {
+	check(mod.Ban(0, cur, addr, seconds, reason, note))
+}
+
+// Unban lifts the ban in force on addr.
+func Unban(cur realm, addr address, note string) {
+	check(mod.Unban(0, cur, addr, note))
+}
+
+// DismissReports handles the pending target without sanction. target is
+// "content:<id>" or "account:<addr>".
+func DismissReports(cur realm, target, reason, note string) {
+	check(mod.Dismiss(0, cur, target, reason, note))
+}
+
+// Admin acts.
+
+// SetTerms publishes new terms of use: every account must accept them again.
+func SetTerms(cur realm, text string) {
+	check(mod.SetTerms(0, cur, text))
+}
+
+// SetForbiddenTerms replaces the forbidden terms, one per line. An empty list
+// turns the filter off.
+func SetForbiddenTerms(cur realm, newlineSeparated string) {
+	check(mod.SetForbiddenTerms(0, cur, splitLines(newlineSeparated)))
+}
+
+// ProposeAdmins proposes new admins, one address per line. They take over once
+// AcceptAdmin is called by one of them.
+func ProposeAdmins(cur realm, newlineSeparatedAddrs string) {
+	check(mod.ProposeAdmins(0, cur, splitAddrs(newlineSeparatedAddrs)))
+}
+
+// ProposeAdminContract proposes a realm path as the admin authority.
+func ProposeAdminContract(cur realm, path string) {
+	check(mod.ProposeAdminContract(0, cur, path))
+}
+
+// CancelAdminProposal drops the pending admin proposal.
+func CancelAdminProposal(cur realm) {
+	check(mod.CancelAdminProposal(0, cur))
+}
+
+// AcceptAdmin completes the admin handover, called by the proposed authority.
+func AcceptAdmin(cur realm) {
+	check(mod.AcceptAdmin(0, cur))
+}
+
+// SetModerators replaces the moderators, one address per line.
+func SetModerators(cur realm, newlineSeparatedAddrs string) {
+	check(mod.SetModerators(0, cur, splitAddrs(newlineSeparatedAddrs)))
+}
+
+// SetModeratorsContract makes a realm path the moderator authority.
+func SetModeratorsContract(cur realm, path string) {
+	check(mod.SetModeratorsContract(0, cur, path))
+}
+
+// Reads.
+
+// GetTermsText returns the current terms of use.
+func GetTermsText() string {
+	text, _ := mod.Terms()
+	return text
+}
+
+// GetTermsHash returns the lowercase hex SHA-256 of the current terms.
+func GetTermsHash() string {
+	_, hash := mod.Terms()
+	return hash
+}
+
+// HasAcceptedTerms reports whether addr accepted the current terms.
+func HasAcceptedTerms(addr address) bool {
+	return mod.HasAccepted(addr)
+}
+
+func jsonStrings(list []string) string {
+	var b strings.Builder
+	b.WriteString("[")
+	for i, s := range list {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(strconv.Quote(s))
+	}
+	b.WriteString("]")
+	return b.String()
+}
+
+func rfc3339(t time.Time) string {
+	return t.UTC().Format(time.RFC3339)
+}
+
+// GetJsonModerationState returns what the app needs to know about addr:
+// {"accepted","terms_enabled","banned","ban_permanent","ban_until" (RFC3339 UTC,
+// "" when not banned or permanent),"ban_reason","blocks","muted","reported",
+// "account_hidden"}.
+func GetJsonModerationState(addr address) string {
+	ban, banned := mod.ActiveBan(addr)
+	banUntil, banReason := "", ""
+	if banned {
+		banReason = ban.Reason
+		if !ban.Permanent {
+			banUntil = rfc3339(ban.Until)
+		}
+	}
+	var blocks []string
+	for _, b := range mod.Blocks(addr) {
+		blocks = append(blocks, b.String())
+	}
+	return `{"accepted":` + strconv.FormatBool(mod.HasAccepted(addr)) +
+		`,"terms_enabled":` + strconv.FormatBool(mod.TermsEnabled()) +
+		`,"banned":` + strconv.FormatBool(banned) +
+		`,"ban_permanent":` + strconv.FormatBool(banned && ban.Permanent) +
+		`,"ban_until":` + strconv.Quote(banUntil) +
+		`,"ban_reason":` + strconv.Quote(banReason) +
+		`,"blocks":` + jsonStrings(blocks) +
+		`,"muted":` + jsonStrings(mod.MutedWords(addr)) +
+		`,"reported":` + jsonStrings(mod.ReportedBy(addr)) +
+		`,"account_hidden":` + strconv.FormatBool(mod.IsAccountHidden(addr)) + `}`
+}
+
+// GetJsonSanctions returns addr's sanction history, oldest first.
+func GetJsonSanctions(addr address) string {
+	var b strings.Builder
+	b.WriteString("[")
+	for i, s := range mod.History(addr) {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		until := ""
+		if !s.Permanent && !s.Until.IsZero() {
+			until = rfc3339(s.Until)
+		}
+		b.WriteString(`{"kind":` + strconv.Quote(s.Kind) +
+			`,"reason":` + strconv.Quote(s.Reason) +
+			`,"note":` + strconv.Quote(s.Note) +
+			`,"target":` + strconv.Quote(s.Target) +
+			`,"start":` + strconv.Quote(rfc3339(s.Start)) +
+			`,"until":` + strconv.Quote(until) +
+			`,"permanent":` + strconv.FormatBool(s.Permanent) +
+			`,"by":` + strconv.Quote(s.By.String()) + `}`)
+	}
+	b.WriteString("]")
+	return b.String()
 }
