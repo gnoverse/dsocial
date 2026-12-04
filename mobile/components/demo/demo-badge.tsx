@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePathname } from "expo-router";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
 import { theme } from "@gno/styles/theme";
 import { confirmLeave } from "./confirm";
@@ -7,35 +9,45 @@ import { DEMO_AMBER } from "./demo-pill";
 import { TopOverlay } from "./top-overlay";
 import { GuideTarget } from "./guide-target";
 
-/** The badge's height: small enough for the strip between the Dynamic Island (or the notch) and the header. */
-const H = 14;
+/** The band's height: the screens under it move down by as much in demo mode (DemoInsets). */
+export const DEMO_BAND = 20;
+
+/** iOS modal sheets start under the status bar, where the band would cover their grabber and Cancel. */
+const IOS_SHEETS = ["/post", "/repost", "/push-notifications"];
 
 /**
- * Where the badge's top goes. iOS: in the top safe area, its bottom just above the inset, so it hides no header
- * control. Android: just below the inset, since the status bar takes every touch in its strip. (As gno.world found.)
+ * In demo mode, the top safe area of everything inside grows by the band's height: every screen's header, the guide's
+ * bubble and the banner keep clear of the band without each knowing about it.
  */
-const badgeTop = (insetTop: number) => (Platform.OS === "android" ? insetTop + 1 : Math.max(0, insetTop - H - 1));
-
-/** "DEMO", centred at the top of every screen in demo mode; a tap offers to leave. */
-export function DemoBadge() {
+export function DemoInsets({ children }: { children: React.ReactNode }) {
   const on = useDemo((s) => s.on);
   const insets = useSafeAreaInsets();
-  if (!on) return null;
+  const value = useMemo(() => (on ? { ...insets, top: insets.top + DEMO_BAND } : insets), [on, insets]);
+  return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
+}
+
+/** "DEMO · tap to leave", an amber band right under the top safe area of every screen in demo mode; a tap offers to leave. */
+export function DemoBadge() {
+  const on = useDemo((s) => s.on);
+  // The real insets: this sits outside DemoInsets.
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  if (!on || (Platform.OS === "ios" && IOS_SHEETS.includes(pathname))) return null;
   return (
     <TopOverlay>
-      <View style={[styles.row, { top: badgeTop(insets.top) }]} pointerEvents="box-none">
-        <GuideTarget id="demo.badge">
+      <View style={[styles.row, { top: insets.top }]} pointerEvents="box-none">
+        <GuideTarget id="demo.badge" style={styles.target}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Demo mode. Tap to leave"
-            hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }}
-            style={styles.badge}
+            hitSlop={{ top: 12, bottom: 12 }}
+            style={styles.band}
             onPress={async () => {
               if (await confirmLeave()) demoStore.leave();
             }}
           >
             <Text style={styles.text} allowFontScaling={false}>
-              DEMO
+              <Text style={styles.demo}>DEMO</Text> · tap to leave
             </Text>
           </Pressable>
         </GuideTarget>
@@ -45,7 +57,9 @@ export function DemoBadge() {
 }
 
 const styles = StyleSheet.create({
-  row: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-  badge: { height: H, justifyContent: "center", backgroundColor: DEMO_AMBER, borderRadius: 7, paddingHorizontal: 7 },
-  text: { fontFamily: theme.fonts.extrabold, fontSize: 9, lineHeight: H, letterSpacing: 1, color: "#3a2500" },
+  row: { position: "absolute", left: 0, right: 0 },
+  target: { alignSelf: "stretch" },
+  band: { height: DEMO_BAND, justifyContent: "center", alignItems: "center", backgroundColor: DEMO_AMBER },
+  text: { fontFamily: theme.fonts.semibold, fontSize: 12, color: "#3a2500" },
+  demo: { fontFamily: theme.fonts.extrabold, letterSpacing: 1 },
 });

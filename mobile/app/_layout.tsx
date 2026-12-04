@@ -12,7 +12,7 @@ import { getActiveNetwork } from "@gno/utils/network-store";
 import FeedbackSnackbar from "@gno/components/feedback/feedback-snackbar";
 import { WalletSheet } from "@gno/components/demo/wallet-sheet";
 import { DemoBanner, DemoEffects } from "@gno/components/demo/demo-banner";
-import { DemoBadge } from "@gno/components/demo/demo-badge";
+import { DemoBadge, DemoInsets } from "@gno/components/demo/demo-badge";
 import { GuideBubble } from "@gno/components/demo/guide-bubble";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -65,21 +65,24 @@ export default function AppLayout() {
                 <ThemeProvider value={DefaultTheme}>
                   <Guard>
                     <NotificationProvider>
-                      <Stack
-                        screenOptions={{
-                          headerShown: false,
-                          headerLargeTitle: true,
-                          headerBackVisible: false,
-                        }}
-                      >
-                        <Stack.Screen name="post/index" options={{ presentation: "modal" }} />
-                        <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
-                        <Stack.Screen name="push-notifications" options={{ presentation: "modal" }} />
-                      </Stack>
-                      <DemoEffects />
-                      <DemoBanner />
+                      <DemoInsets>
+                        <Stack
+                          screenOptions={{
+                            headerShown: false,
+                            headerLargeTitle: true,
+                            headerBackVisible: false,
+                          }}
+                        >
+                          <Stack.Screen name="post/index" options={{ presentation: "modal" }} />
+                          <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
+                          <Stack.Screen name="push-notifications" options={{ presentation: "modal" }} />
+                        </Stack>
+                        <DemoEffects />
+                        <DemoBanner />
+                        <GuideBubble />
+                      </DemoInsets>
+                      {/* Outside DemoInsets: it sits in the room DemoInsets makes. */}
                       <DemoBadge />
-                      <GuideBubble />
                     </NotificationProvider>
                     <FeedbackSnackbar />
                     <WalletSheet />
