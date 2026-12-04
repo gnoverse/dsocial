@@ -66,6 +66,7 @@ func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason s
 			s.Until = now.Add(time.Duration(seconds) * time.Second)
 		}
 		m.bans.Set(addr.String(), s)
+		m.markHandled(TargetAccount + ":" + addr.String())
 		m.record(addr, s)
 		chain.Emit("Banned", "realm", rlm.PkgPath(), "addr", addr.String(),
 			"seconds", strconv.FormatInt(seconds, 10), "reason", reason, "note", note, "by", s.By.String())

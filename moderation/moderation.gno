@@ -57,6 +57,12 @@ type Moderation struct {
 	history    *avl.Tree // address string -> []Sanction, oldest first
 	hidden     *avl.Tree // content id -> address string of its author
 	hiddenAccs *avl.Tree // address string -> true
+
+	reports    *avl.Tree // target key -> *TargetReports
+	pending    *avl.Tree // pendingKey (newest first) -> target key, pending targets only
+	reportedBy *avl.Tree // reporter address string -> *avl.Tree (target key -> true)
+
+	forbidden []string // normalized forbidden terms
 }
 
 // New returns a Moderation whose admin and moderators are the given member
@@ -79,6 +85,9 @@ func New(admins []address, moderators []address, termsText string) *Moderation {
 		history:    avl.NewTree(),
 		hidden:     avl.NewTree(),
 		hiddenAccs: avl.NewTree(),
+		reports:    avl.NewTree(),
+		pending:    avl.NewTree(),
+		reportedBy: avl.NewTree(),
 	}
 	m.setTerms(termsText)
 	return m

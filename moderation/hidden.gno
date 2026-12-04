@@ -29,6 +29,7 @@ func (m *Moderation) HideContent(_ int, rlm realm, id string, author address, re
 			return errAlreadyHide
 		}
 		m.hidden.Set(id, author.String())
+		m.markHandled(TargetContent + ":" + id)
 		s := Sanction{Kind: KindHide, Reason: reason, Note: note, Target: id,
 			Start: time.Now(), By: rlm.Previous().Address()}
 		m.record(author, s)
@@ -70,6 +71,7 @@ func (m *Moderation) HideAccount(_ int, rlm realm, addr address, reason string, 
 			return errAlreadyHide
 		}
 		m.hiddenAccs.Set(addr.String(), true)
+		m.markHandled(TargetAccount + ":" + addr.String())
 		s := Sanction{Kind: KindHideAccount, Reason: reason, Note: note, Target: addr.String(),
 			Start: time.Now(), By: rlm.Previous().Address()}
 		m.record(addr, s)
