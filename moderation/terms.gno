@@ -45,7 +45,7 @@ func (m *Moderation) AcceptTerms(_ int, rlm realm, hash string) error {
 	}
 	caller := rlm.Previous().Address()
 	m.accepted.Set(caller.String(), m.termsGen)
-	chain.Emit("TermsAccepted", "addr", caller.String(), "hash", hash)
+	chain.Emit("TermsAccepted", "realm", rlm.PkgPath(), "addr", caller.String(), "hash", hash)
 	return nil
 }
 
@@ -63,7 +63,7 @@ func (m *Moderation) SetTerms(_ int, rlm realm, text string) error {
 	if err != nil {
 		return err
 	}
-	chain.Emit("TermsChanged", "hash", m.termsHash)
+	chain.Emit("TermsChanged", "realm", rlm.PkgPath(), "hash", m.termsHash)
 	return nil
 }
 

@@ -108,6 +108,10 @@ func main(cur realm) {
 //     "type": "TermsAccepted",
 //     "attrs": [
 //       {
+//         "key": "realm",
+//         "value": "gno.land/r/test/modterms"
+//       },
+//       {
 //         "key": "addr",
 //         "value": "g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh"
 //       },
@@ -121,6 +125,10 @@ func main(cur realm) {
 //   {
 //     "type": "TermsChanged",
 //     "attrs": [
+//       {
+//         "key": "realm",
+//         "value": "gno.land/r/test/modterms"
+//       },
 //       {
 //         "key": "hash",
 //         "value": "fb04dcb6970e4c3d1873de51fd5a50d7bb46b3383113602665c350ec40b5f990"
@@ -132,6 +140,10 @@ func main(cur realm) {
 //     "type": "TermsAccepted",
 //     "attrs": [
 //       {
+//         "key": "realm",
+//         "value": "gno.land/r/test/modterms"
+//       },
+//       {
 //         "key": "addr",
 //         "value": "g1v9kxjcm9ta047h6lta047h6lta047h6lzd40gh"
 //       },
@@ -146,6 +158,10 @@ func main(cur realm) {
 //     "type": "TermsChanged",
 //     "attrs": [
 //       {
+//         "key": "realm",
+//         "value": "gno.land/r/test/modterms"
+//       },
+//       {
 //         "key": "hash",
 //         "value": "3bfc269594ef649228e9a74bab00f042efc91d5acc6fbee31a382e80d42388fe"
 //       }
@@ -155,6 +171,10 @@ func main(cur realm) {
 //   {
 //     "type": "TermsChanged",
 //     "attrs": [
+//       {
+//         "key": "realm",
+//         "value": "gno.land/r/test/modterms"
+//       },
 //       {
 //         "key": "hash",
 //         "value": ""

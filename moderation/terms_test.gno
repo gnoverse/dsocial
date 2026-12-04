@@ -8,13 +8,13 @@ import (
 )
 
 func TestTermsHash(t *testing.T) {
-	text, hash := New(nil, nil, "abc").Terms()
+	text, hash := New([]address{testutils.TestAddress("admin")}, nil, "abc").Terms()
 	uassert.Equal(t, "abc", text)
 	uassert.Equal(t, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", hash)
 }
 
 func TestTermsDisabled(t *testing.T) {
-	m := New(nil, nil, "")
+	m := New([]address{testutils.TestAddress("admin")}, nil, "")
 	text, hash := m.Terms()
 	uassert.Equal(t, "", text)
 	uassert.Equal(t, "", hash)
@@ -23,7 +23,7 @@ func TestTermsDisabled(t *testing.T) {
 }
 
 func TestTermsEnabled(t *testing.T) {
-	m := New(nil, nil, "v1")
+	m := New([]address{testutils.TestAddress("admin")}, nil, "v1")
 	uassert.True(t, m.TermsEnabled())
 	uassert.False(t, m.HasAccepted(testutils.TestAddress("anyone")))
 }

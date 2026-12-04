@@ -3,6 +3,7 @@ package moderation
 import (
 	"chain"
 	"errors"
+	"strings"
 
 	"gno.land/p/moul/authz/v0"
 	"gno.land/p/nt/avl/v0"
@@ -15,6 +16,9 @@ var (
 	errNotCurrent     = errors.New("moderation: realm is not the current frame")
 	errNoAdmin        = errors.New("moderation: at least one admin is required")
 	errInvalidAddress = errors.New("moderation: invalid address")
+	errNotRealmPath   = errors.New("moderation: not a realm path")
+	errOwnRealmPath   = errors.New("moderation: the authority cannot be the embedding realm itself")
+	errNoProposal     = errors.New("moderation: no pending admin proposal")
 	errTermsDisabled  = errors.New("moderation: terms are disabled")
 	errWrongTermsHash = errors.New("moderation: hash does not match the current terms")
 )
@@ -25,15 +29,21 @@ var (
 // its live cur.
 //
 // Two authorities:
-//   - the admin manages the moderators, sets the terms, and transfers its
-//     own authority; it may also do every moderator act;
+//   - the admin manages the moderators, sets the terms, and hands its own
+//     authority over; it may also do every moderator act;
 //   - the moderators do the moderation acts.
 //
-// Each starts as a list of member addresses and can be handed to a contract
-// (a realm path) that calls the embedding realm itself.
+// Each starts as a list of member addresses and can be given to a contract
+// (another realm, by path) that calls the embedding realm itself. The admin
+// is handed over in two steps, proposal then acceptance by the new admin, so
+// it can never be given to a principal unable to act. The moderators are set
+// in one step: the admin can always set them again.
+//
+// Every event carries a "realm" attribute, the path of the embedding realm.
 type Moderation struct {
-	admin      *authz.Authorizer
-	moderators *authz.Authorizer
+	admin        *authz.Authorizer
+	moderators   *authz.Authorizer
+	pendingAdmin *authz.Authorizer // proposed admin authority; nil when none
 
 	termsText string
 	termsHash string
@@ -42,11 +52,15 @@ type Moderation struct {
 }
 
 // New returns a Moderation whose admin and moderators are the given member
-// addresses, with the given terms text (empty: terms disabled). It panics on
-// an invalid address. With no admin, the admin authority can never act.
+// addresses, with the given terms text (empty: terms disabled). It panics
+// without an admin or on an invalid address.
 func New(admins []address, moderators []address, termsText string) *Moderation {
-	assertValidAddresses(admins)
-	assertValidAddresses(moderators)
+	if len(admins) == 0 {
+		panic(errNoAdmin.Error())
+	}
+	if !validAddresses(admins) || !validAddresses(moderators) {
+		panic(errInvalidAddress.Error())
+	}
 	m := &Moderation{
 		admin:      authz.NewWithMembers(admins...),
 		moderators: authz.NewWithMembers(moderators...),
@@ -66,38 +80,93 @@ func (m *Moderation) ModeratorAuthority() string {
 	return m.moderators.String()
 }
 
-// SetAdmins replaces the admin authority by the given members; admin only.
-// The list may not be empty: an instance without an admin cannot be
-// recovered.
+// PendingAdmin describes the proposed admin authority, or is empty when no
+// proposal is pending.
+func (m *Moderation) PendingAdmin() string {
+	if m.pendingAdmin == nil {
+		return ""
+	}
+	return m.pendingAdmin.String()
+}
+
+// ProposeAdmins proposes the given members as the new admin; admin only.
+// The current admin stays in place until one of them calls AcceptAdmin. A
+// new proposal replaces a pending one. The list may not be empty.
 //
 // rlm is the calling realm's live cur; the principal is rlm.Previous().
-func (m *Moderation) SetAdmins(_ int, rlm realm, addrs []address) error {
+func (m *Moderation) ProposeAdmins(_ int, rlm realm, addrs []address) error {
 	if !rlm.IsCurrent() {
 		return errNotCurrent
 	}
-	if len(addrs) == 0 {
-		return errNoAdmin
-	}
-	if !validAddresses(addrs) {
-		return errInvalidAddress
-	}
-	return m.setAdmin(0, rlm, "set_admins", func() *authz.Authorizer {
-		return authz.NewWithMembers(addrs...)
+	return m.propose(0, rlm, "propose_admins", func() (*authz.Authorizer, error) {
+		if len(addrs) == 0 {
+			return nil, errNoAdmin
+		}
+		if !validAddresses(addrs) {
+			return nil, errInvalidAddress
+		}
+		return authz.NewWithMembers(addrs...), nil
 	})
 }
 
-// TransferAdminToContract hands the admin authority to the realm at path:
-// from then on only calls from that realm (its address as rlm.Previous())
-// are admin acts. Admin only. It takes a path, never an authority value, so
-// the installed authority is always the canonical contract authority. A
-// malformed path panics.
-func (m *Moderation) TransferAdminToContract(_ int, rlm realm, path string) error {
+// ProposeAdminContract proposes the realm at path as the new admin; admin
+// only. Once that realm calls AcceptAdmin, only calls from it are admin acts.
+// The path must be another /r/ realm than the embedding one. It takes a path,
+// never an authority value, so the installed authority is always the
+// canonical contract authority.
+func (m *Moderation) ProposeAdminContract(_ int, rlm realm, path string) error {
 	if !rlm.IsCurrent() {
 		return errNotCurrent
 	}
-	return m.setAdmin(0, rlm, "transfer_admin", func() *authz.Authorizer {
-		return contractAuthorizer(path)
+	return m.propose(0, rlm, "propose_admin_contract", func() (*authz.Authorizer, error) {
+		if err := checkContractPath(0, rlm, path); err != nil {
+			return nil, err
+		}
+		return contractAuthorizer(path), nil
 	})
+}
+
+// CancelAdminProposal drops the pending admin proposal; admin only.
+func (m *Moderation) CancelAdminProposal(_ int, rlm realm) error {
+	if !rlm.IsCurrent() {
+		return errNotCurrent
+	}
+	err := m.admin.DoByPrevious(0, rlm, "cancel_admin_proposal", func() error {
+		if m.pendingAdmin == nil {
+			return errNoProposal
+		}
+		m.pendingAdmin = nil
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	chain.Emit("AdminProposalCancelled", "realm", rlm.PkgPath())
+	return nil
+}
+
+// AcceptAdmin installs the pending admin proposal. The caller must be the
+// proposed authority itself: one of the proposed members, or a call from the
+// proposed contract realm. The proposal authorizes its own acceptance, with
+// the same rule it will apply as the admin.
+func (m *Moderation) AcceptAdmin(_ int, rlm realm) error {
+	if !rlm.IsCurrent() {
+		return errNotCurrent
+	}
+	next := m.pendingAdmin
+	if next == nil {
+		return errNoProposal
+	}
+	err := next.DoByPrevious(0, rlm, "accept_admin", func() error {
+		m.admin = next
+		m.pendingAdmin = nil
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	chain.Emit("AdminChanged", "realm", rlm.PkgPath(), "authority", m.admin.String())
+	return nil
 }
 
 // SetModerators replaces the moderators authority by the given members
@@ -106,46 +175,59 @@ func (m *Moderation) SetModerators(_ int, rlm realm, addrs []address) error {
 	if !rlm.IsCurrent() {
 		return errNotCurrent
 	}
-	if !validAddresses(addrs) {
-		return errInvalidAddress
-	}
-	return m.setModerators(0, rlm, "set_moderators", func() *authz.Authorizer {
-		return authz.NewWithMembers(addrs...)
+	return m.setModerators(0, rlm, "set_moderators", func() (*authz.Authorizer, error) {
+		if !validAddresses(addrs) {
+			return nil, errInvalidAddress
+		}
+		return authz.NewWithMembers(addrs...), nil
 	})
 }
 
-// SetModeratorsContract hands the moderators authority to the realm at path;
-// admin only. A malformed path panics.
+// SetModeratorsContract gives the moderators authority to the realm at path;
+// admin only. The path must be another /r/ realm than the embedding one.
 func (m *Moderation) SetModeratorsContract(_ int, rlm realm, path string) error {
 	if !rlm.IsCurrent() {
 		return errNotCurrent
 	}
-	return m.setModerators(0, rlm, "set_moderators_contract", func() *authz.Authorizer {
-		return contractAuthorizer(path)
+	return m.setModerators(0, rlm, "set_moderators_contract", func() (*authz.Authorizer, error) {
+		if err := checkContractPath(0, rlm, path); err != nil {
+			return nil, err
+		}
+		return contractAuthorizer(path), nil
 	})
 }
 
-func (m *Moderation) setAdmin(_ int, rlm realm, title string, next func() *authz.Authorizer) error {
+// propose authorizes the admin, then builds and stores the proposal. Input is
+// validated only once the caller is authorized.
+func (m *Moderation) propose(_ int, rlm realm, title string, build func() (*authz.Authorizer, error)) error {
 	err := m.admin.DoByPrevious(0, rlm, title, func() error {
-		m.admin = next()
+		next, err := build()
+		if err != nil {
+			return err
+		}
+		m.pendingAdmin = next
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	chain.Emit("AdminChanged", "authority", m.admin.String())
+	chain.Emit("AdminProposed", "realm", rlm.PkgPath(), "authority", m.pendingAdmin.String())
 	return nil
 }
 
-func (m *Moderation) setModerators(_ int, rlm realm, title string, next func() *authz.Authorizer) error {
+func (m *Moderation) setModerators(_ int, rlm realm, title string, build func() (*authz.Authorizer, error)) error {
 	err := m.admin.DoByPrevious(0, rlm, title, func() error {
-		m.moderators = next()
+		next, err := build()
+		if err != nil {
+			return err
+		}
+		m.moderators = next
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	chain.Emit("ModeratorsChanged", "authority", m.moderators.String())
+	chain.Emit("ModeratorsChanged", "realm", rlm.PkgPath(), "authority", m.moderators.String())
 	return nil
 }
 
@@ -171,11 +253,58 @@ func (m *Moderation) authorizeModerator(_ int, rlm realm, title string, action f
 }
 
 // contractAuthorizer makes the realm at path the authority: only a call whose
-// principal is that realm's address is authorized. It panics on a malformed
-// path.
+// principal is that realm's address is authorized (authz's contract-identity
+// rule). path must have passed checkContractPath.
 func contractAuthorizer(path string) *authz.Authorizer {
 	return authz.NewWithAuthority(authz.NewContractAuthority(path,
 		func(_ string, a authz.PrivilegedAction) error { return a() }))
+}
+
+// checkContractPath refuses a path that is not an /r/ realm path, and the
+// embedding realm's own path: as its own authority, the realm would
+// authorize whatever it calls itself.
+func checkContractPath(_ int, rlm realm, path string) error {
+	if !validRealmPath(path) {
+		return errNotRealmPath
+	}
+	if path == rlm.PkgPath() {
+		return errOwnRealmPath
+	}
+	return nil
+}
+
+// validRealmPath reports whether path is "<domain>/r/<name>[/...]", each
+// segment made of [a-z0-9] with '_', '.', '-' allowed inside (the segment
+// rule of authz.NewContractAuthority, so a valid path never makes it panic).
+func validRealmPath(path string) bool {
+	segs := strings.Split(path, "/")
+	if len(segs) < 3 || segs[1] != "r" {
+		return false
+	}
+	for _, seg := range segs {
+		if !validPathSegment(seg) {
+			return false
+		}
+	}
+	return true
+}
+
+func validPathSegment(seg string) bool {
+	if seg == "" {
+		return false
+	}
+	for i := 0; i < len(seg); i++ {
+		switch c := seg[i]; {
+		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		case c == '_' || c == '.' || c == '-':
+			if i == 0 || i == len(seg)-1 {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func validAddresses(addrs []address) bool {
@@ -185,10 +314,4 @@ func validAddresses(addrs []address) bool {
 		}
 	}
 	return true
-}
-
-func assertValidAddresses(addrs []address) {
-	if !validAddresses(addrs) {
-		panic(errInvalidAddress.Error())
-	}
 }

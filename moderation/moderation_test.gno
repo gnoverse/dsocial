@@ -85,8 +85,67 @@ func TestNewRejectsInvalidAddress(cur realm, t *testing.T) {
 		New([]address{address("not-an-address")}, nil, "")
 	})
 	uassert.PanicsContains(t, cur, "invalid", func() {
-		New(nil, []address{address("")}, "")
+		New([]address{tAdmin}, []address{address("")}, "")
 	})
+}
+
+func TestNewRequiresAnAdmin(cur realm, t *testing.T) {
+	uassert.PanicsContains(t, cur, "at least one admin", func() {
+		New(nil, []address{tMod}, "")
+	})
+}
+
+// After SetModeratorsContract, the former members are refused and only a call
+// from the contract realm passes as a moderator; the admin still does.
+func TestModeratorsContract(cur realm, t *testing.T) {
+	m := New([]address{tAdmin}, []address{tMod}, "")
+	const modsPath = "gno.land/r/test/mods"
+	var (
+		err   error
+		calls int
+	)
+	ok := func() error { calls++; return nil }
+
+	testing.SetRealm(testing.NewUserRealm(tAdmin))
+	func(cur realm) { err = m.SetModeratorsContract(0, cur, modsPath) }(cross(cur))
+	uassert.NoError(t, err)
+
+	calls = 0
+	testing.SetRealm(testing.NewUserRealm(tMod))
+	func(cur realm) { err = m.authorizeModerator(0, cur, "t", ok) }(cross(cur))
+	uassert.ErrorContains(t, err, "unauthorized")
+	uassert.Equal(t, 0, calls)
+
+	calls = 0
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/test/other"))
+	func(cur realm) { err = m.authorizeModerator(0, cur, "t", ok) }(cross(cur))
+	uassert.ErrorContains(t, err, "unauthorized")
+	uassert.Equal(t, 0, calls)
+
+	calls = 0
+	testing.SetRealm(testing.NewCodeRealm(modsPath))
+	func(cur realm) { err = m.authorizeModerator(0, cur, "t", ok) }(cross(cur))
+	uassert.NoError(t, err)
+	uassert.Equal(t, 1, calls)
+
+	calls = 0
+	testing.SetRealm(testing.NewUserRealm(tAdmin))
+	func(cur realm) { err = m.authorizeModerator(0, cur, "t", ok) }(cross(cur))
+	uassert.NoError(t, err)
+	uassert.Equal(t, 1, calls)
+}
+
+func TestValidRealmPath(t *testing.T) {
+	for _, p := range []string{"gno.land/r/test/dao", "gno.land/r/gov/dao/v3", "gno.land/r/a_b/c-d"} {
+		uassert.True(t, validRealmPath(p), p)
+	}
+	for _, p := range []string{
+		"", "not a path", "gno.land", "gno.land/r", "gno.land/r/", "gno.land/p/test/dao",
+		"gno.land/e/g1abc/run", "gno.land/r/Test/dao", "gno.land/r//dao", "gno.land/r/test/dao/",
+		"gno.land/r/-x/dao",
+	} {
+		uassert.False(t, validRealmPath(p), p)
+	}
 }
 
 func TestAuthorityStrings(t *testing.T) {
