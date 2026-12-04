@@ -146,6 +146,15 @@ qrender() {
         --data   "${PKG_PATH}:$1"
 }
 
+# Decode the string returned by a qeval of a string function, the way the
+# app's parseQEvalString does: take the data line, strip "(" and " string)",
+# then JSON-decode the quoted literal. Prints the decoded string.
+# Usage: qstring "$(qeval "GetTermsText()")"
+qstring() {
+    echo "$1" | sed -n 's/^data: //p' | sed -e 's/^(//' -e 's/ string)$//' \
+        | python3 -c 'import json,sys; print(json.loads(sys.stdin.read()))'
+}
+
 # ── Parsing helper ────────────────────────────────────────────────────────────
 # Extract the uint from a gnokey return value like "(3 gno.land/r/.../PostID)".
 # Usage: parse_uint "$(tx ...)"

@@ -26,3 +26,19 @@ gno.test: gno.prepare
 
 gno.lint: gno.prepare
 	cd $(EXAMPLES) && GNOROOT=$(GNO_DIR) $(GNO_BIN) lint ./$(PKG_MOD) ./$(PKG_REALM)
+
+# Run the realm integration tests against a local gnodev, like CI.
+# Patches realm/gnomod.toml to test1's namespace and restores it afterwards.
+TEST1_ADDR := g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
+
+.PHONY: gno.integration
+gno.integration:
+	@if lsof -i :26657 >/dev/null 2>&1; then echo "port 26657 is already in use"; exit 1; fi
+	cd $(GNO_DIR) && GOBIN=$(GNO_DIR)/bin go install ./gno.land/cmd/gnokey
+	cd $(GNO_DIR)/contribs/gnodev && GOBIN=$(GNO_DIR)/bin go install .
+	@trap 'kill $$PID 2>/dev/null; git checkout realm/gnomod.toml' EXIT INT TERM; \
+	perl -pi -e 's|module = "$(PKG_REALM)"|module = "gno.land/r/$(TEST1_ADDR)/social"|' realm/gnomod.toml; \
+	GNOROOT=$(GNO_DIR) $(GNO_DIR)/bin/gnodev staging --no-web --no-watch moderation/ realm/ > $(GNO_DIR)/gnodev.log 2>&1 & PID=$$!; \
+	for i in $$(seq 1 90); do curl -sf http://localhost:26657/status >/dev/null 2>&1 && break; sleep 1; done; \
+	curl -sf http://localhost:26657/status >/dev/null 2>&1 || { echo "gnodev did not start"; cat $(GNO_DIR)/gnodev.log; exit 1; }; \
+	GNOKEY=$(GNO_DIR)/bin/gnokey PKG_PATH=gno.land/r/$(TEST1_ADDR)/social ./realm/tests/test.sh
