@@ -17,7 +17,7 @@ Plan 1 finished on 2026-12-04 (branch `feat/moderation`). What later plans must 
 
 ## For plan 4 (onyx-1 deployment)
 
-- The account that submits the realm becomes its first admin **and** moderator (inert enable runs `init` as the submitter). Deploy with the intended key, or hand over at once: `ProposeAdmins` → `AcceptAdmin` from the new key, then `SetModerators` (the deployer stays a moderator otherwise).
+- The first admin **and** moderator is fixed in the realm source: Berty's account `g1qynsu9dwj9lq0m5fkje7jh6qy3md80ztqnshhm` (`initialAdmin`, decided by the user 2026-12-04), whatever key submits the package. Never deploy a tree where the integration patch replaced it with test1 (`make gno.integration` restores it; check `grep initialAdmin realm/moderation.gno` before deploying).
 - Deploy `gno.land/p/nym-berty000/moderation/v0` before the realm; the realm's gnomod `module` is overridden by the deploy path.
 - Run the moderator page's gnokey commands verbatim on gnodev, then on onyx-1, to confirm `-gas-wanted 50000000`.
 - A contract proposed with `ProposeAdminContract` must be able to call every admin act it will need.
