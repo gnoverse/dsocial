@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           repository: gnolang/gno
-          ref: 14fe3eb356c52dd325c9cc10fc77d248b3b88f32
+          ref: 296f29ac3a70e2110bdc84c0975aa43625b31132
           path: .gno
 
       - name: Cache Go build
@@ -40,16 +40,18 @@ jobs:
         run: go install ./gnovm/cmd/gno
 
       # Resolve imports from the pinned Gno examples workspace.
-      - name: Prepare realm unit tests
+      - name: Prepare unit tests
         run: |
+          mkdir -p .gno/examples/gno.land/p/nym-berty000/moderation/v0
+          cp -R moderation/. .gno/examples/gno.land/p/nym-berty000/moderation/v0/
           mkdir -p .gno/examples/gno.land/r/berty
           cp -R realm .gno/examples/gno.land/r/berty/social
 
-      - name: Run realm unit tests
+      - name: Run unit tests
         working-directory: .gno/examples
         env:
           GNOROOT: ${{ github.workspace }}/.gno
-        run: gno test -v ./gno.land/r/berty/social
+        run: gno test -v ./gno.land/p/nym-berty000/moderation/v0 ./gno.land/r/berty/social
 
   realm-tests:
     runs-on: ubuntu-latest
@@ -69,7 +71,7 @@ jobs:
           repository: gnolang/gno
           # Pin to the gno version this realm was developed against.
           # Update this ref when bumping gno compatibility.
-          ref: 14fe3eb356c52dd325c9cc10fc77d248b3b88f32
+          ref: 296f29ac3a70e2110bdc84c0975aa43625b31132
           path: .gno
 
       - name: Cache Go build
@@ -102,7 +104,7 @@ jobs:
         env:
           GNOROOT: ${{ github.workspace }}/.gno
         run: |
-          gnodev staging --no-web --no-watch realm/ > /tmp/gnodev.log 2>&1 &
+          gnodev staging --no-web --no-watch moderation/ realm/ > /tmp/gnodev.log 2>&1 &
           echo $! > /tmp/gnodev.pid
           # Wait up to 60s for the RPC endpoint to be ready
           for i in $(seq 1 60); do
