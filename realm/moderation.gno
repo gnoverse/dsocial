@@ -186,6 +186,7 @@ func check(err error) {
 }
 
 // Moderator acts. The library authorizes cur.Previous(): moderators and admin.
+// A note is at most 500 bytes.
 
 // HidePost hides a post from the app. The author is taken from the realm's
 // data. reason is one of the report reasons.
@@ -210,8 +211,8 @@ func UnhideAccount(cur realm, addr address, note string) {
 	check(mod.UnhideAccount(0, cur, addr, note))
 }
 
-// Ban bans addr for seconds (> 0), or for good with -1. A permanent ban also
-// hides the account.
+// Ban bans addr for seconds (1 to 3153600000, 100 years), or for good with
+// -1. A permanent ban also hides the account.
 func Ban(cur realm, addr address, seconds int64, reason, note string) {
 	check(mod.Ban(0, cur, addr, seconds, reason, note))
 }
@@ -229,13 +230,14 @@ func DismissReports(cur realm, target, reason, note string) {
 
 // Admin acts.
 
-// SetTerms publishes new terms of use: every account must accept them again.
+// SetTerms publishes new terms of use, at most 20000 bytes: every account
+// must accept them again.
 func SetTerms(cur realm, text string) {
 	check(mod.SetTerms(0, cur, text))
 }
 
-// SetForbiddenTerms replaces the forbidden terms, one per line. An empty list
-// turns the filter off.
+// SetForbiddenTerms replaces the forbidden terms, one per line, 200 at most.
+// An empty list turns the filter off.
 func SetForbiddenTerms(cur realm, newlineSeparated string) {
 	check(mod.SetForbiddenTerms(0, cur, splitLines(newlineSeparated)))
 }
