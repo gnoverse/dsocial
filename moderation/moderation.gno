@@ -49,6 +49,9 @@ type Moderation struct {
 	termsHash string
 	termsGen  int       // bumped by every SetTerms; see setTerms
 	accepted  *avl.Tree // address string -> termsGen at acceptance (int)
+
+	blocks *avl.Tree // blocker address string -> *avl.Tree (blocked address string -> true)
+	muted  *avl.Tree // account address string -> *avl.Tree (muted word -> true)
 }
 
 // New returns a Moderation whose admin and moderators are the given member
@@ -65,6 +68,8 @@ func New(admins []address, moderators []address, termsText string) *Moderation {
 		admin:      authz.NewWithMembers(admins...),
 		moderators: authz.NewWithMembers(moderators...),
 		accepted:   avl.NewTree(),
+		blocks:     avl.NewTree(),
+		muted:      avl.NewTree(),
 	}
 	m.setTerms(termsText)
 	return m
