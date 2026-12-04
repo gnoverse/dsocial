@@ -47,13 +47,20 @@ type PostCardProps = {
   onGnod?: (post: Post) => void;
   showActions?: boolean;
   /** Demo mode's guide targets in this card (see guidePostTargets). */
-  guide?: { card?: string; gnod?: string; replies?: string };
+  guide?: { card?: string; gnod?: string; replies?: string; name?: string };
 };
 
 export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop, showActions = true, guide }: PostCardProps) {
   const { openAccount, openHashtag, openRepost } = usePostNavigation();
   const reply = variant === "reply";
   const avatarSize = reply ? 36 : 42;
+  const name = (
+    <Pressable onPress={() => openAccount(post.user.name)} style={styles.nameBox} hitSlop={6}>
+      <Text style={[styles.name, reply && styles.nameReply]} numberOfLines={1}>
+        {post.user.name}
+      </Text>
+    </Pressable>
+  );
 
   const card = (
     <Pressable onPress={() => onPress(post)} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
@@ -64,11 +71,7 @@ export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop
         </Pressable>
         <View style={styles.content}>
           <View style={styles.meta}>
-            <Pressable onPress={() => openAccount(post.user.name)} style={styles.nameBox} hitSlop={6}>
-              <Text style={[styles.name, reply && styles.nameReply]} numberOfLines={1}>
-                {post.user.name}
-              </Text>
-            </Pressable>
+            {guide?.name ? <GuideTarget id={guide.name} style={styles.nameBox}>{name}</GuideTarget> : name}
             <TimeStampLabel timestamp={post.date} />
           </View>
           <PostContentLabel onMentionPress={openAccount} onHashtagPress={openHashtag}>
