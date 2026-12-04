@@ -4,7 +4,7 @@ GNO_DIR    := $(CURDIR)/.gno
 GNO_BIN    := $(GNO_DIR)/bin/gno
 EXAMPLES   := $(GNO_DIR)/examples
 PKG_MOD    := gno.land/p/nym-berty000/moderation/v0
-PKG_REALM  := gno.land/r/berty/social
+PKG_REALM  := gno.land/r/nym-berty000/social
 
 .PHONY: gno.setup gno.prepare gno.test gno.lint
 

@@ -6,7 +6,7 @@
 # ── Chain config ──────────────────────────────────────────────────────────────
 CHAIN_ID="${CHAIN_ID:-dev}"
 NODE_ADDR="${NODE_ADDR:-http://localhost:26657}"
-PKG_PATH="${PKG_PATH:-gno.land/r/berty/social}"
+PKG_PATH="${PKG_PATH:-gno.land/r/nym-berty000/social}"
 GAS_FEE="${GAS_FEE:-1000000ugnot}"
 GAS_WANTED="${GAS_WANTED:-50000000}"
 GNOKEY="${GNOKEY:-gnokey}"

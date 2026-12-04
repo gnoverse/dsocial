@@ -36,7 +36,7 @@ type blockEntry struct {
 // gRecentBlocks holds the last recentBlocksCap blocks, oldest first.
 var gRecentBlocks []blockEntry
 
-// gRealmPkgPath is the realm's full package path (e.g. "gno.land/r/berty/social"),
+// gRealmPkgPath is the realm's full package path (e.g. "gno.land/r/nym-berty000/social"),
 // captured in init so the commands of the moderator page fit any deployment.
 var gRealmPkgPath string
 

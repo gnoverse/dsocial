@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Integration tests for gno.land/r/berty/social.
+# Integration tests for gno.land/r/nym-berty000/social.
 #
 # Usage:
 #   ./test.sh

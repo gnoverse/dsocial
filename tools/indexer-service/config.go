@@ -6,13 +6,13 @@ import (
 
 const DEFAULT_LISTEN_ADDR = ":26660"
 const DEFAULT_REMOTE_ADDR = "http://127.0.0.1:8546/graphql/query"
-const DEFAULT_REALM = "gno.land/r/berty/social"
+const DEFAULT_REALM = "gno.land/r/nym-berty000/social"
 
 type Config struct {
 	Logger     *zap.Logger
 	RemoteAddr string
 	Listen     string
-	// The path of the dSocial realm on the chain, e.g. gno.land/r/berty/social.
+	// The path of the dSocial realm on the chain, e.g. gno.land/r/nym-berty000/social.
 	Realm string
 }
 

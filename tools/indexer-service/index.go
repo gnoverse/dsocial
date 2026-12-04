@@ -13,7 +13,7 @@ type call struct {
 	Func   string
 	Caller string
 	Args   []string
-	// The realm function's result, e.g. "(1 gno.land/r/berty/social.PostID)\n\n".
+	// The realm function's result, e.g. "(1 gno.land/r/nym-berty000/social.PostID)\n\n".
 	Data string
 }
 
@@ -41,7 +41,7 @@ type postReply struct {
 // index holds the home posts of every user, built from the realm calls. It is safe for concurrent
 // use: the subscription writes it while the gRPC handlers read it.
 type index struct {
-	// The end of a PostID result, e.g. " gno.land/r/berty/social.PostID)".
+	// The end of a PostID result, e.g. " gno.land/r/nym-berty000/social.PostID)".
 	postIDSuffix string
 
 	mu        sync.RWMutex

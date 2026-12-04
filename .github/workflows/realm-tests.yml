@@ -44,14 +44,14 @@ jobs:
         run: |
           mkdir -p .gno/examples/gno.land/p/nym-berty000/moderation/v0
           cp -R moderation/. .gno/examples/gno.land/p/nym-berty000/moderation/v0/
-          mkdir -p .gno/examples/gno.land/r/berty
-          cp -R realm .gno/examples/gno.land/r/berty/social
+          mkdir -p .gno/examples/gno.land/r/nym-berty000
+          cp -R realm .gno/examples/gno.land/r/nym-berty000/social
 
       - name: Run unit tests
         working-directory: .gno/examples
         env:
           GNOROOT: ${{ github.workspace }}/.gno
-        run: gno test -v ./gno.land/p/nym-berty000/moderation/v0 ./gno.land/r/berty/social
+        run: gno test -v ./gno.land/p/nym-berty000/moderation/v0 ./gno.land/r/nym-berty000/social
 
   realm-tests:
     runs-on: ubuntu-latest
@@ -98,7 +98,7 @@ jobs:
         env:
           TEST1_ADDR: g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
         run: |
-          sed -i "s|module = \"gno.land/r/berty/social\"|module = \"gno.land/r/${TEST1_ADDR}/social\"|" realm/gnomod.toml
+          sed -i "s|module = \"gno.land/r/nym-berty000/social\"|module = \"gno.land/r/${TEST1_ADDR}/social\"|" realm/gnomod.toml
           # The tests act as the realm's admin with test1's key.
           sed -i -E "s|^const initialAdmin = address\(\"g1[a-z0-9]+\"\)|const initialAdmin = address(\"${TEST1_ADDR}\")|" realm/moderation.gno
           grep -q "initialAdmin = address(\"${TEST1_ADDR}\")" realm/moderation.gno

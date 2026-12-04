@@ -76,12 +76,12 @@ func Render(rawPath string) string {
 
 	parts := strings.Split(path, "/")
 	if len(parts) == 2 && parts[0] == "_tag" {
-		// /r/berty/social:_tag/HASHTAG
+		// /r/nym-berty000/social:_tag/HASHTAG
 		return renderHashtagPosts(rawPath, parts[1])
 	}
 
 	if len(parts) == 1 {
-		// /r/berty/social:USER_NAME_OR_ADDR
+		// /r/nym-berty000/social:USER_NAME_OR_ADDR
 		userAddr := resolveAddr(path)
 		if mod.IsAccountHidden(userAddr) {
 			return hiddenAccountNotice
@@ -105,16 +105,16 @@ func Render(rawPath string) string {
 		}
 
 		if parts[1] == "home" {
-			// /r/berty/social:USER_NAME_OR_ADDR/home
+			// /r/nym-berty000/social:USER_NAME_OR_ADDR/home
 			return userPosts.RenderUserPosts(true)
 		} else if parts[1] == "followers" {
-			// /r/berty/social:USER_NAME_OR_ADDR/followers
+			// /r/nym-berty000/social:USER_NAME_OR_ADDR/followers
 			return userPosts.RenderFollowers()
 		} else if parts[1] == "following" {
-			// /r/berty/social:USER_NAME_OR_ADDR/following
+			// /r/nym-berty000/social:USER_NAME_OR_ADDR/following
 			return userPosts.RenderFollowing()
 		} else {
-			// /r/berty/social:USER_NAME_OR_ADDR/THREAD_ID
+			// /r/nym-berty000/social:USER_NAME_OR_ADDR/THREAD_ID
 			pid, err := strconv.Atoi(parts[1])
 			if err != nil {
 				return "invalid thread id: " + sanitize.InlineText(parts[1])
@@ -126,7 +126,7 @@ func Render(rawPath string) string {
 			return thread.RenderPost("", 5)
 		}
 	} else if len(parts) == 3 {
-		// /r/berty/social:USER_NAME_OR_ADDR/THREAD_ID/REPLY_ID
+		// /r/nym-berty000/social:USER_NAME_OR_ADDR/THREAD_ID/REPLY_ID
 		userAddr := resolveAddr(parts[0])
 		userPosts := getUserPosts(userAddr)
 		if userPosts == nil {
