@@ -11,7 +11,7 @@ const step = (id: string) => STEPS.find((s) => s.id === id)!;
 test("every step has its id, in order", () => {
   assert.deepEqual(
     STEPS.map((s) => s.id),
-    ["feed", "gnod", "reply", "post", "replied", "follow", "hashtag", "profile", "end"]
+    ["feed", "gnod", "post", "replied", "reply", "hashtag", "follow", "profile", "end"]
   );
 });
 

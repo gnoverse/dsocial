@@ -5,7 +5,7 @@
 export type GuideEvent =
   "post.gnoded" | "thread.replied" | "post.posted" | "reply.opened" | "account.followed" | "hashtag.opened";
 
-export type GuideStepId = "feed" | "gnod" | "reply" | "post" | "replied" | "follow" | "hashtag" | "profile" | "end";
+export type GuideStepId = "feed" | "gnod" | "post" | "replied" | "reply" | "hashtag" | "follow" | "profile" | "end";
 
 export interface GuideStep {
   id: GuideStepId;
@@ -15,13 +15,16 @@ export interface GuideStep {
   targets: string[];
   /** The body when the bubble points at one of these targets instead of the step's. */
   targetBodies?: Record<string, string>;
+  /** The feature in a sentence, said when none of the targets is on screen (then OFF_SCREEN_HINT follows). */
+  about?: string;
   /** The action that ends the step. */
   waitFor?: GuideEvent;
 }
 
-/** The body when none of the step's targets is on screen. */
-export const OFF_SCREEN_BODY = "Go back to the feed to continue.";
+/** After `about`, when none of the step's targets is on screen: Next shows the step wherever the user is. */
+export const OFF_SCREEN_HINT = "Tap Next to see it.";
 
+// In the order Next walks them: each step's first targets are on the screen the previous Next leaves the user on.
 export const STEPS: GuideStep[] = [
   {
     id: "feed",
@@ -33,20 +36,15 @@ export const STEPS: GuideStep[] = [
     id: "gnod",
     title: "Gnod a post",
     body: "A gnod is dSocial's like. Gnod this post: in the real app, your wallet signs it.",
+    about: "A gnod is dSocial's like. In the real app, your wallet signs it.",
     targets: ["feed.gnod"],
     waitFor: "post.gnoded",
-  },
-  {
-    id: "reply",
-    title: "Reply",
-    body: "Open this thread and reply to it.",
-    targets: ["thread.composer", "feed.thread"],
-    waitFor: "thread.replied",
   },
   {
     id: "post",
     title: "Write a post",
     body: "Tap + and write something. Add a hashtag, like #gnoland.",
+    about: "Share your own posts, with hashtags like #gnoland.",
     targets: ["post.input", "feed.newPost"],
     targetBodies: { "post.input": "Write something with a hashtag, like #gnoland, then tap Post." },
     waitFor: "post.posted",
@@ -55,34 +53,52 @@ export const STEPS: GuideStep[] = [
     id: "replied",
     title: "Someone replied",
     body: "maya_lin replied to your post. Tap to read it.",
+    about: "When someone replies to your post, dSocial lets you know.",
     targets: ["demo.banner", "feed.myReplies"],
     waitFor: "reply.opened",
   },
   {
-    id: "follow",
-    title: "Follow someone",
-    body: "Search for kenji_m, open the profile and follow. Their posts join your feed.",
-    targets: ["account.follow", "search.kenji", "search.input", "feed.search"],
-    targetBodies: { "search.input": "Type kenji to find kenji_m." },
-    waitFor: "account.followed",
+    id: "reply",
+    title: "Reply",
+    body: "Reply to maya_lin in the field below.",
+    about: "Reply to a post to start a conversation under it.",
+    targets: ["thread.composer", "feed.myReplies"],
+    targetBodies: { "feed.myReplies": "Open your post and reply to maya_lin." },
+    waitFor: "thread.replied",
   },
   {
     id: "hashtag",
     title: "Hashtags",
     body: "Tap #gnoland to see every post with it.",
-    targets: ["feed.hashtagPost"],
+    about: "A hashtag gathers every post that uses it.",
+    targets: ["thread.hashtag", "feed.hashtagPost"],
+    targetBodies: { "thread.hashtag": "Tap a hashtag in this post to see every post with it." },
     waitFor: "hashtag.opened",
+  },
+  {
+    id: "follow",
+    title: "Follow someone",
+    body: "Search for kenji_m, open the profile and follow. Their posts join your feed.",
+    about: "Follow people to bring their posts into your feed.",
+    targets: ["account.follow", "post.kenji", "search.kenji", "search.input", "feed.search"],
+    targetBodies: {
+      "post.kenji": "Tap kenji_m to open the profile, then follow. Their posts join your feed.",
+      "search.input": "Type kenji to find kenji_m.",
+    },
+    waitFor: "account.followed",
   },
   {
     id: "profile",
     title: "Your profile",
     body: "Your posts and who follows you. Tap your avatar to change it.",
+    about: "Your profile shows your posts and who follows you.",
     targets: ["profile.counts", "feed.profile"],
   },
   {
     id: "end",
     title: "That's the tour",
-    body: "Explore freely. To leave the demo, tap DEMO, or go to Profile › Demo mode.",
+    body: "Explore freely. To leave the demo, tap the DEMO band, or go to Profile › Demo mode.",
+    about: "To leave the demo, tap the DEMO band, or go to Profile › Demo mode.",
     targets: ["demo.badge"],
   },
 ];

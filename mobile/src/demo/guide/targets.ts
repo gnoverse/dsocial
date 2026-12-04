@@ -2,7 +2,7 @@
 // runs), and what the bubble points at. In memory only. Imports nothing from React Native, for Node's test runner.
 import type { World } from "../world.ts";
 import { GUIDE_POSTS } from "../seed.ts";
-import { OFF_SCREEN_BODY, type GuideStep } from "./steps.ts";
+import { OFF_SCREEN_HINT, type GuideStep } from "./steps.ts";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 
@@ -38,26 +38,31 @@ export function dropTarget(id: string, r: Rect | undefined) {
 export function pickAnchor(step: GuideStep, onScreen: Record<string, Rect>): { id?: string; body: string } {
   if (step.targets.length === 0) return { body: step.body };
   const id = step.targets.find((t) => onScreen[t]);
-  return id ? { id, body: step.targetBodies?.[id] ?? step.body } : { body: OFF_SCREEN_BODY };
+  return id ? { id, body: step.targetBodies?.[id] ?? step.body } : { body: `${step.about} ${OFF_SCREEN_HINT}` };
 }
 
 /** The guide targets a post card holds: parts of the guide's seed posts, and the replies of the user's first post. */
 export function guidePostTargets(
   post: { user_posts_addr: string; id: string | number },
   world: Pick<World, "seedPost" | "firstThreadId" | "me">
-): { card?: string; gnod?: string; replies?: string } {
+): { card?: string; gnod?: string; replies?: string; name?: string } {
   const is = (key: string) => {
     const ref = world.seedPost(key);
     return !!ref && ref.userPostAddr === post.user_posts_addr && String(ref.postID) === String(post.id);
   };
   if (is(GUIDE_POSTS.gnod)) return { gnod: "feed.gnod" };
-  if (is(GUIDE_POSTS.thread)) return { card: "feed.thread" };
   if (is(GUIDE_POSTS.hashtag)) return { card: "feed.hashtagPost" };
+  // On #gnoland, where the hashtag step's Next leads: its author is who the follow step follows.
+  if (is(GUIDE_POSTS.follow)) return { name: "post.kenji" };
   const first = world.firstThreadId();
   if (first !== undefined && post.user_posts_addr === world.me && String(post.id) === String(first))
     return { replies: "feed.myReplies" };
   return {};
 }
+
+/** The guide target an opened post holds: its text, when a hashtag in it can be tapped (the hashtag step). */
+export const openedPostTarget = (post: { post: string }): string | undefined =>
+  /#\w/.test(post.post) ? "thread.hashtag" : undefined;
 
 /** The user opened their first post once the scripted reply is in it (guide step 5). */
 export const opensRepliedFirstPost = (

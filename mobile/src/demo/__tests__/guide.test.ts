@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { guidePostTargets, pickAnchor, placeTarget, dropTarget, targetsStore, type Rect } from "../guide/targets.ts";
-import { OFF_SCREEN_BODY, STEPS } from "../guide/steps.ts";
+import { guidePostTargets, openedPostTarget, pickAnchor, placeTarget, dropTarget, targetsStore, type Rect } from "../guide/targets.ts";
+import { OFF_SCREEN_HINT, STEPS } from "../guide/steps.ts";
 import { createWorld } from "../world.ts";
 import { GUIDE_POSTS } from "../seed.ts";
 
@@ -10,15 +10,57 @@ const rects = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, R]))
 const step = (title: string) => STEPS.find((s) => s.title === title)!;
 
 test("the first target on screen wins", () => {
-  assert.deepEqual(pickAnchor(step("Reply"), rects("feed.thread", "thread.composer")), {
+  assert.deepEqual(pickAnchor(step("Reply"), rects("feed.myReplies", "thread.composer")), {
     id: "thread.composer",
     body: step("Reply").body,
   });
-  assert.deepEqual(pickAnchor(step("Reply"), rects("feed.thread")).id, "feed.thread");
+  assert.deepEqual(pickAnchor(step("Reply"), rects("feed.myReplies")).id, "feed.myReplies");
 });
 
-test("no target on screen: go back to the feed", () => {
-  assert.deepEqual(pickAnchor(step("Reply"), rects()), { body: OFF_SCREEN_BODY });
+test("no target on screen: the step's feature, and Next shows it", () => {
+  assert.equal(OFF_SCREEN_HINT, "Tap Next to see it.");
+  assert.deepEqual(pickAnchor(step("Reply"), rects()), {
+    body: "Reply to a post to start a conversation under it. Tap Next to see it.",
+  });
+  assert.deepEqual(pickAnchor(step("Your profile"), rects("account.follow")), {
+    body: "Your profile shows your posts and who follows you. Tap Next to see it.",
+  });
+});
+
+test("every step with targets says its feature, and none says go back", () => {
+  for (const s of STEPS) {
+    if (s.targets.length) assert.ok(s.about, s.id);
+    for (const text of [s.body, s.about ?? "", ...Object.values(s.targetBodies ?? {})])
+      assert.doesNotMatch(text, /go back/i, s.id);
+  }
+});
+
+test("each step's targets are where the previous Next leaves the user", () => {
+  const targets = (id: string) => STEPS.find((s) => s.id === id)!.targets;
+  assert.equal(targets("reply")[0], "thread.composer"); // replied's Next opens the user's post
+  assert.equal(targets("hashtag")[0], "thread.hashtag"); // reply's Next stays on it
+  assert.ok(targets("hashtag").includes("feed.hashtagPost")); // a post written without a hashtag
+  assert.deepEqual(targets("follow").slice(0, 2), ["account.follow", "post.kenji"]); // hashtag's Next opens #gnoland
+});
+
+test("the new targets' bodies", () => {
+  assert.equal(pickAnchor(step("Reply"), rects("thread.composer")).body, "Reply to maya_lin in the field below.");
+  assert.equal(pickAnchor(step("Reply"), rects("feed.myReplies")).body, "Open your post and reply to maya_lin.");
+  assert.equal(
+    pickAnchor(step("Hashtags"), rects("thread.hashtag")).body,
+    "Tap a hashtag in this post to see every post with it."
+  );
+  assert.equal(pickAnchor(step("Hashtags"), rects("feed.hashtagPost")).body, "Tap #gnoland to see every post with it.");
+  assert.equal(
+    pickAnchor(step("Follow someone"), rects("post.kenji", "search.input")).body,
+    "Tap kenji_m to open the profile, then follow. Their posts join your feed."
+  );
+  assert.match(pickAnchor(step("That's the tour"), rects("demo.badge")).body, /tap the DEMO band/);
+});
+
+test("openedPostTarget: a post with a hashtag", () => {
+  assert.equal(openedPostTarget({ post: "Hello dSocial! #gnoland" }), "thread.hashtag");
+  assert.equal(openedPostTarget({ post: "Hello! 👋" }), undefined);
 });
 
 test("a step without targets is centred with its own body", () => {
@@ -45,8 +87,9 @@ test("guidePostTargets maps the guide's posts and the user's first post", () => 
     return { user_posts_addr: r.userPostAddr, id: String(r.postID) };
   };
   assert.deepEqual(guidePostTargets(at(GUIDE_POSTS.gnod), world), { gnod: "feed.gnod" });
-  assert.deepEqual(guidePostTargets(at(GUIDE_POSTS.thread), world), { card: "feed.thread" });
+  assert.deepEqual(guidePostTargets(at(GUIDE_POSTS.thread), world), {});
   assert.deepEqual(guidePostTargets(at(GUIDE_POSTS.hashtag), world), { card: "feed.hashtagPost" });
+  assert.deepEqual(guidePostTargets(at("k1"), world), { name: "post.kenji" });
   assert.deepEqual(guidePostTargets(at("m3"), world), {});
   world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
   assert.deepEqual(guidePostTargets({ user_posts_addr: world.me, id: String(world.firstThreadId()) }, world), {

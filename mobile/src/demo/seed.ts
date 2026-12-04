@@ -107,7 +107,7 @@ export const SEED_POSTS: SeedPost[] = [
 ];
 
 /** The seed posts the guide points at: the one to gnod, the thread to open and reply in, the one with the hashtag. */
-export const GUIDE_POSTS = { gnod: "m1", thread: "t1", hashtag: "n1" };
+export const GUIDE_POSTS = { gnod: "m1", thread: "t1", hashtag: "n1", follow: "k1" };
 
 /** The scripted reply to the user's first post (spec §6.3). */
 export const WELCOME_REPLY = { from: "maya_lin", body: "Welcome to dSocial! 👋 Great to see you here." };

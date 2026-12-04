@@ -55,13 +55,12 @@ test("emit advances only on the awaited event", () => {
   store.emit("post.posted");
   assert.equal(store.get().guideStep, 0);
   store.next();
-  store.next();
-  store.next(); // step 4 (index 3) waits for post.posted
-  assert.equal(store.get().guideStep, 3);
+  store.next(); // step 3 (index 2) waits for post.posted
+  assert.equal(store.get().guideStep, 2);
   store.emit("post.gnoded");
-  assert.equal(store.get().guideStep, 3);
+  assert.equal(store.get().guideStep, 2);
   store.emit("post.posted");
-  assert.equal(store.get().guideStep, 4);
+  assert.equal(store.get().guideStep, 3);
 });
 
 test("emit is a no-op outside demo", () => {
@@ -172,7 +171,7 @@ test("steps are well formed", () => {
   for (const s of STEPS) for (const id of Object.keys(s.targetBodies ?? {})) assert.ok(s.targets.includes(id), id);
   assert.deepEqual(
     STEPS.map((s) => s.waitFor ?? null),
-    [null, "post.gnoded", "thread.replied", "post.posted", "reply.opened", "account.followed", "hashtag.opened", null, null]
+    [null, "post.gnoded", "post.posted", "reply.opened", "thread.replied", "hashtag.opened", "account.followed", null, null]
   );
 });
 
