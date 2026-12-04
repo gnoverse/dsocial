@@ -34,7 +34,7 @@ Badge (user picked A):
 
 - `GuideStep` gets `about: string`, a one-line description of the feature, for every step with targets.
 - `pickAnchor`, when no target is on screen, returns `{ body: \`${step.about} ${OFF_SCREEN_HINT}\` }`;
-  `OFF_SCREEN_HINT = "Tap Next and the demo does it for you, or go back to the feed to try it yourself."`
+  `OFF_SCREEN_HINT = "Tap Next to see it, or go back to the feed to try it yourself."` (Next shows the result on its own screen)
   `OFF_SCREEN_BODY` goes. The title stays the step's (it already does).
 - Texts:
   - gnod: "A gnod is dSocial's like. In the real app, your wallet signs it."
