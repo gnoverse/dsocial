@@ -81,11 +81,13 @@ export default function AppLayout() {
                         <DemoBanner />
                         <GuideBubble />
                       </DemoInsets>
-                      {/* Outside DemoInsets: it sits in the room DemoInsets makes. */}
-                      <DemoBadge />
                     </NotificationProvider>
-                    <FeedbackSnackbar />
-                    <WalletSheet />
+                    <DemoInsets>
+                      <FeedbackSnackbar />
+                      <WalletSheet />
+                    </DemoInsets>
+                    {/* Outside DemoInsets: it sits in the room DemoInsets makes. */}
+                    <DemoBadge />
                     {/* Dark icons on the app's light screens; the welcome screen sets light ones while it is shown. */}
                     <StatusBar style="dark" />
                   </Guard>

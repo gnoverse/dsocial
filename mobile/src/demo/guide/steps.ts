@@ -60,7 +60,7 @@ export const STEPS: GuideStep[] = [
   {
     id: "reply",
     title: "Reply",
-    body: "Reply to maya_lin in the field below.",
+    body: "Answer maya_lin in the field below.",
     about: "Reply to a post to start a conversation under it.",
     targets: ["thread.composer", "feed.myReplies"],
     targetBodies: { "feed.myReplies": "Open your post and reply to maya_lin." },
@@ -82,6 +82,7 @@ export const STEPS: GuideStep[] = [
     about: "Follow people to bring their posts into your feed.",
     targets: ["account.follow", "post.kenji", "search.kenji", "search.input", "feed.search"],
     targetBodies: {
+      "account.follow": "Tap Follow: kenji_m's posts join your feed.",
       "post.kenji": "Tap kenji_m to open the profile, then follow. Their posts join your feed.",
       "search.input": "Type kenji to find kenji_m.",
     },
@@ -93,6 +94,7 @@ export const STEPS: GuideStep[] = [
     body: "Your posts and who follows you. Tap your avatar to change it.",
     about: "Your profile shows your posts and who follows you.",
     targets: ["profile.counts", "feed.profile"],
+    targetBodies: { "feed.profile": "Tap your avatar to open your profile." },
   },
   {
     id: "end",

@@ -44,7 +44,8 @@ test("each step's targets are where the previous Next leaves the user", () => {
 });
 
 test("the new targets' bodies", () => {
-  assert.equal(pickAnchor(step("Reply"), rects("thread.composer")).body, "Reply to maya_lin in the field below.");
+  // The field says "Reply to demo_you…" (the reply goes in the user's thread): the bubble names whom it answers.
+  assert.equal(pickAnchor(step("Reply"), rects("thread.composer")).body, "Answer maya_lin in the field below.");
   assert.equal(pickAnchor(step("Reply"), rects("feed.myReplies")).body, "Open your post and reply to maya_lin.");
   assert.equal(
     pickAnchor(step("Hashtags"), rects("thread.hashtag")).body,
@@ -55,6 +56,11 @@ test("the new targets' bodies", () => {
     pickAnchor(step("Follow someone"), rects("post.kenji", "search.input")).body,
     "Tap kenji_m to open the profile, then follow. Their posts join your feed."
   );
+  // Already on the profile: no "search for" there.
+  assert.equal(pickAnchor(step("Follow someone"), rects("account.follow")).body, "Tap Follow: kenji_m's posts join your feed.");
+  // The feed's avatar opens the profile; the profile's own avatar changes it.
+  assert.equal(pickAnchor(step("Your profile"), rects("feed.profile")).body, "Tap your avatar to open your profile.");
+  assert.equal(pickAnchor(step("Your profile"), rects("profile.counts")).body, step("Your profile").body);
   assert.match(pickAnchor(step("That's the tour"), rects("demo.badge")).body, /tap the DEMO band/);
 });
 

@@ -66,12 +66,14 @@ Badge (user picked A):
 - Texts (title: body, then per-target bodies):
   - Write a post: "Tap + and write something. Add a hashtag, like #gnoland." / `post.input`: unchanged.
   - Someone replied: unchanged.
-  - Reply: "Reply to maya_lin in the field below." / `feed.myReplies` (user on the feed): "Open your post and reply to
-    maya_lin."
+  - Reply: "Answer maya_lin in the field below." (the field says "Reply to demo_you…": the reply goes in the user's
+    thread) / `feed.myReplies` (user on the feed): "Open your post and reply to maya_lin."
   - Hashtags: "Tap #gnoland to see every post with it." (both targets).
-  - Follow someone: body unchanged (search path) / `post.kenji`: "Tap kenji_m to open the profile, then follow. Their
+  - Follow someone: body unchanged (search path) / `account.follow`: "Tap Follow: kenji_m's posts join your feed." /
+    `post.kenji`: "Tap kenji_m to open the profile, then follow. Their
     posts join your feed." / `search.input`: unchanged.
-  - Your profile: unchanged.
+  - Your profile: unchanged / `feed.profile`: "Tap your avatar to open your profile." (the profile's own avatar
+    changes it; the feed's opens the profile).
 - Off screen (no target of the step on screen: the user wandered, or step 8 on kenji_m's profile): the bubble keeps the
   title and says the step's `about`, then "Tap Next to see it." `OFF_SCREEN_BODY` goes; nothing says go back.
   - gnod: "A gnod is dSocial's like. In the real app, your wallet signs it."
@@ -93,7 +95,7 @@ Badge (user picked A):
   to Profile › Demo mode."
 - Content moves down: in demo mode, the root layout provides safe-area insets with `top + BAND` to everything under it
   (a `SafeAreaInsetsContext.Provider` over the navigator). Every screen's header, the guide bubble, the banner and
-  the snackbar then keep clear of the band without each changing. The band itself reads the real insets.
+  the snackbar (and the wallet sheet) then keep clear of the band without each changing. The band itself reads the real insets.
 - Same place on iOS and Android (under the inset, where Android's status bar does not take the touches).
 - iOS modal sheets (post, repost, push-notifications) start under the status bar, where the band would cover their
   grabber and Cancel row: the band is not drawn while one of these routes is shown. The wallet sheet keeps its own
