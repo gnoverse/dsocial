@@ -12,7 +12,8 @@ export type GuideShow =
   | { kind: "reply"; address: string; threadId: number; replyId: number }
   | { kind: "account"; name: string }
   | { kind: "hashtag"; tag: string }
-  | { kind: "profile" };
+  | { kind: "profile" }
+  | { kind: "composer"; text: string };
 
 export const NEXT_REPLY = "Hello! 👋";
 export const NEXT_POST = "Hello dSocial! #gnoland";
@@ -21,9 +22,15 @@ const HASHTAG = "gnoland";
 
 /**
  * The call and the screen of a step's Next. Never undoes: a gnod or a follow already there is not done again.
+ * Next goes one screen at a time, as the user would: `stay` when it only opened the step's screen (the guide stays).
+ * `screen.composer`: the post composer's text, when it is open.
  * At steps 4 and 5, first brings maya_lin's scripted reply (world.hurryWelcomeReply), if the user was too quick for it.
  */
-export function nextAction(step: GuideStep, world: World): { call?: WorldCall; show: GuideShow } {
+export function nextAction(
+  step: GuideStep,
+  world: World,
+  screen: { composer?: string } = {}
+): { call?: WorldCall; show: GuideShow; stay?: true } {
   const call = (fnc: string, args: [string, string][]): WorldCall => ({ packagePath: world.realm, fnc, args });
   const onPost = (key: string): [string, string][] => {
     const ref = world.seedPost(key)!;
@@ -63,8 +70,11 @@ export function nextAction(step: GuideStep, world: World): { call?: WorldCall; s
       }
       return { call: reply(world.me, first, welcome), show: { kind: "reply", address: world.me, threadId: first, replyId: welcome } };
     }
-    case "post":
-      return { call: call("PostMessage", [["body", NEXT_POST]]), show: { kind: "feed" } };
+    case "post": {
+      // Opens the composer with a post to send; there, sends what it holds (the user may have changed it).
+      if (screen.composer === undefined) return { show: { kind: "composer", text: NEXT_POST }, stay: true };
+      return { call: call("PostMessage", [["body", screen.composer.trim() || NEXT_POST]]), show: { kind: "feed" } };
+    }
     case "replied": {
       const first = world.firstThreadId();
       return { show: first === undefined ? { kind: "feed" } : { kind: "thread", address: world.me, postId: first } };

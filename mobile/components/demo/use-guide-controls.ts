@@ -6,6 +6,7 @@ import { demoStore } from "@gno/demo/use-demo";
 import { STEPS } from "@gno/demo/guide/steps";
 import { nextAction, type GuideShow } from "@gno/demo/guide/autopilot";
 import { postRoute } from "@gno/utils/post-route";
+import { composerDraft } from "@gno/demo/guide/composer-draft";
 
 /** The least time between two Nexts. */
 const HOLD_MS = 500;
@@ -54,6 +55,9 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
         return;
       case "stay":
         return;
+      case "composer":
+        router.navigate({ pathname: "/post", params: { text: where.text } });
+        return;
     }
   };
 
@@ -71,8 +75,13 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
     setBusy(true);
     const started = Date.now();
     try {
-      const { call, show: where } = nextAction(step, world);
+      const { call, show: where, stay } = nextAction(step, world, { composer: composerDraft.get() });
       if (call) world.apply(call, world.me);
+      if (stay) {
+        // Next only opened the step's screen: the step is still to do there.
+        await show(where);
+        return;
+      }
       // Before showing: a screen that moves the guide on when it opens (step 5's thread, step 7's hashtag) must find
       // the guide already on the following step.
       demoStore.next();

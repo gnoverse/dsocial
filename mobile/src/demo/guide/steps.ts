@@ -43,7 +43,7 @@ export const STEPS: GuideStep[] = [
   {
     id: "post",
     title: "Write a post",
-    body: "Tap + and write something. Add a hashtag, like #gnoland.",
+    body: "Tap this button to write a post.",
     about: "Share your own posts, with hashtags like #gnoland.",
     targets: ["post.input", "feed.newPost"],
     targetBodies: { "post.input": "Write something with a hashtag, like #gnoland, then tap Post." },

@@ -80,10 +80,19 @@ test("reply before the user posted anything: PostReply to the guide's thread, th
   world.apply(a.call!, world.me); // the world takes it
 });
 
-test("post: PostMessage, then the feed", () => {
-  assert.deepEqual(nextAction(step("post"), newWorld()), {
-    call: { packagePath: "r", fnc: "PostMessage", args: [["body", NEXT_POST]] },
+test("post, from anywhere but the composer: opens the composer with a post to send, the guide stays", () => {
+  assert.deepEqual(nextAction(step("post"), newWorld()), { show: { kind: "composer", text: NEXT_POST }, stay: true });
+});
+
+test("post, in the composer: posts what it holds (the guide's post if empty), then the feed", () => {
+  assert.deepEqual(nextAction(step("post"), newWorld(), { composer: " Hi there #gno " }), {
+    call: { packagePath: "r", fnc: "PostMessage", args: [["body", "Hi there #gno"]] },
     show: { kind: "feed" },
+  });
+  assert.deepEqual(nextAction(step("post"), newWorld(), { composer: "  " }).call, {
+    packagePath: "r",
+    fnc: "PostMessage",
+    args: [["body", NEXT_POST]],
   });
 });
 

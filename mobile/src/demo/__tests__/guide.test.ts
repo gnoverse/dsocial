@@ -191,3 +191,8 @@ test("opening the first post moves the guide on only once someone replied", asyn
   assert.equal(opensRepliedFirstPost(mine, world), true);
   assert.equal(opensRepliedFirstPost({ user_posts_addr: world.me, id: "999" }, world), false);
 });
+
+test("Write a post: the bubble names no '+', the button is a pen", () => {
+  const a = pickAnchor(step("Write a post"), rects("feed.newPost"));
+  assert.equal(a.body, "Tap this button to write a post.");
+});

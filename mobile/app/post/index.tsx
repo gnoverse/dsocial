@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useNavigation, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { postTxAndRedirectToSign, selectAccount, useAppSelector } from "@gno/redux";
@@ -12,11 +12,14 @@ import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { GuideSheet } from "@gno/components/demo/guide-sheet";
+import { composerDraft } from "@gno/demo/guide/composer-draft";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
 
 export default function Search() {
-  const [postContent, setPostContent] = useState("");
+  // `text`: a post to start from (the demo guide's Next opens the composer with one).
+  const text = useRef(useLocalSearchParams<{ text?: string }>().text ?? "").current;
+  const [postContent, setPostContent] = useState(text);
   // True while waiting for the indexer.
   const [indexing, setIndexing] = useState(false);
 
@@ -37,12 +40,16 @@ export default function Search() {
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("focus", async () => {
-      setPostContent("");
+      setPostContent(text);
       setIndexing(false);
       if (!account) throw new Error("No active account");
     });
     return unsubscribe;
   }, [navigation]);
+
+  // For the demo guide's Next, which posts what the composer holds.
+  useEffect(() => composerDraft.set(postContent), [postContent]);
+  useEffect(() => () => composerDraft.set(undefined), []);
 
   const onPressPost = async () => {
     if (!account || !account.bech32) throw new Error("No active account: " + JSON.stringify(account));
