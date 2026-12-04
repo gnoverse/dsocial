@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigation } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
-import { gnodTxAndRedirectToSign, replyTxAndRedirectToSign, selectAccount, selectIsGuest, selectPostToReply, useAppSelector } from "@gno/redux";
+import {
+  gnodTxAndRedirectToSign,
+  replyTxAndRedirectToSign,
+  selectAccount,
+  selectIsGuest,
+  selectPostToReply,
+  setPostToReply,
+  useAppDispatch,
+  useAppSelector,
+} from "@gno/redux";
+import { isRoutePost, postRoute } from "@gno/utils/post-route";
 import Alert from "@gno/components/alert";
 import { describeCaught } from "@gno/utils/describe-error";
 import { orderReplies } from "@gno/utils/reply-order";
@@ -12,17 +22,45 @@ import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header
 import { Post } from "@gno/types";
 import { useFeed } from "@gno/hooks/use-feed";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
+import { useWorldChanged } from "@gno/demo/demo-provider";
+import { demoStore, isDemo } from "@gno/demo/use-demo";
+import { composerTarget, opensRepliedFirstPost, replyCardTarget } from "@gno/demo/guide/targets";
+import { GuideTarget } from "@gno/components/demo/guide-target";
+import { useGuideScreen } from "@gno/components/demo/use-guide-screen";
 import { theme } from "@gno/styles/theme";
 import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function Page() {
-  const [replyContent, setReplyContent] = useState("");
+  // `text`: an answer to start from (the demo guide's Next opens a reply with one).
+  const params = useLocalSearchParams<{ post_id?: string; address?: string; text?: string }>();
+  const [replyContent, setReplyContent] = useState(params.text ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [thread, setThread] = useState<Post[]>([]);
 
-  const post = useAppSelector(selectPostToReply);
+  // The opened post is one global: keep this screen's own when a reply opened above it takes the global.
+  const opened = useAppSelector(selectPostToReply);
+  const own = useRef(opened);
+  if (opened && isRoutePost(params, opened)) own.current = opened;
+  const post = own.current;
+  // This screen's post with the counts fetched again with its replies (fetchData).
+  const [refreshed, setRefreshed] = useState<Post | undefined>(undefined);
+  const fresh = (p: Post): Post =>
+    refreshed && String(refreshed.id) === String(p.id) && refreshed.user_posts_addr === p.user_posts_addr ? refreshed : p;
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  // For the demo guide's Next, which answers with what the field holds.
+  useGuideScreen(
+    post
+      ? {
+          kind: "post",
+          post: { user_posts_addr: post.user_posts_addr, thread_id: post.thread_id, id: post.id },
+          text: replyContent,
+          sent: () => setReplyContent(""),
+        }
+      : undefined
+  );
   const account = useAppSelector(selectAccount);
   const guest = useAppSelector(selectIsGuest);
   const navigation = useNavigation();
@@ -41,7 +79,14 @@ function Page() {
 
   useEffect(() => {
     fetchData();
+    openedRepliedFirstPost();
   }, [post]);
+
+  // Demo mode's guide: the user reads the reply to their first post (now, or when it arrives while they are here).
+  const openedRepliedFirstPost = () => {
+    const world = demoStore.get().world;
+    if (post && world && opensRepliedFirstPost(post, world)) demoStore.emit("reply.opened");
+  };
 
   const fetchData = async () => {
     if (!post) return;
@@ -49,8 +94,9 @@ function Page() {
     console.log("fetching post: ", post.user_posts_addr, post.thread_id, post.id);
     setLoading(true);
     try {
-      const thread = await feed.fetchThread(post);
+      const [thread, fresh] = await Promise.all([feed.fetchThread(post), feed.refreshPost(post)]);
       setThread(orderReplies(thread.data, String(post.user.address)));
+      setRefreshed(fresh);
     } catch (error) {
       console.error("failed on [post_id].tsx screen", error);
       setError(describeCaught(error));
@@ -59,13 +105,23 @@ function Page() {
     }
   };
 
+  // In demo mode the world's change refetches, own actions included (so onCommitted doesn't too).
+  useWorldChanged(() => {
+    fetchData();
+    openedRepliedFirstPost();
+  });
+
+  // Demo mode's guide: the reply field (inert outside demo mode). Re-read when the world changes (fetchData renders).
+  const world = demoStore.get().world;
+  const composerId = world && post ? composerTarget(post, world) : "thread.composer";
+
   const replyTx = useWalletTx(() => {
     setReplyContent("");
-    fetchData();
+    if (!isDemo()) fetchData();
   });
 
   const gnodTx = useWalletTx(() => {
-    fetchData();
+    if (!isDemo()) fetchData();
   });
 
   const onPressReply = async () => {
@@ -78,8 +134,10 @@ function Page() {
     await replyTx.send(replyTxAndRedirectToSign({ post, replyContent, callerAddressBech32: account.bech32 }));
   };
 
-  const onPressPost = (post: Post) => {
-    // TODO: on press a post inside the reply thread
+  // A reply opens on its own screen, above this one: its replies, and a field that answers it.
+  const onPressPost = async (reply: Post) => {
+    await dispatch(setPostToReply(reply));
+    router.push(postRoute(reply));
   };
 
   const onGnod = async (post: Post) => {
@@ -110,10 +168,13 @@ function Page() {
           // Without the reply field (guest), keep the last reply above the home indicator.
           contentContainerStyle={guest ? { paddingBottom: insets.bottom } : undefined}
           ListHeaderComponent={
-            <OpenedPost post={post} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
+            <OpenedPost post={fresh(post)} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
           }
           ListFooterComponent={loading ? <ActivityIndicator style={styles.loading} color={theme.colors.action} /> : undefined}
-          renderItem={({ item }) => <PostCard post={item} variant="reply" onPress={onPressPost} onGnod={onGnod} />}
+          renderItem={({ item }) => {
+            const welcome = world ? replyCardTarget(item, world) : undefined;
+            return <PostCard post={item} variant="reply" onPress={onPressPost} onGnod={onGnod} guide={welcome ? { card: welcome } : undefined} />;
+          }}
         />
         {error ? (
           <View style={styles.errorBox}>
@@ -121,15 +182,17 @@ function Page() {
           </View>
         ) : null}
         {guest ? null : (
-          <ReplyComposer
-            replyToName={post.user.name}
-            value={replyContent}
-            onChangeText={setReplyContent}
-            onSend={onPressReply}
-            sending={replyTx.pending}
-            author={account}
-            inputRef={replyInputRef}
-          />
+          <GuideTarget id={composerId}>
+            <ReplyComposer
+              replyToName={post.user.name}
+              value={replyContent}
+              onChangeText={setReplyContent}
+              onSend={onPressReply}
+              sending={replyTx.pending}
+              author={account}
+              inputRef={replyInputRef}
+            />
+          </GuideTarget>
         )}
       </KeyboardAvoidingView>
     </View>

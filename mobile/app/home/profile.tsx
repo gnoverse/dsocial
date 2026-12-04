@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
-import { useGnoNativeContext } from "@gnolang/gnonative";
+import { useGno } from "@gno/provider/gno-provider";
 import {
   avatarTxAndRedirectToSign,
   clearLinking,
@@ -27,6 +27,11 @@ import { useUserCache } from "@gno/hooks/use-user-cache";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
 import { useActiveNetwork } from "@gno/utils/network-store";
+import { demoStore, useDemo } from "@gno/demo/use-demo";
+import { OfferSheet } from "@gno/components/demo/offer-sheet";
+import { GuideTarget } from "@gno/components/demo/guide-target";
+import { confirmLeave, confirmRestart } from "@gno/components/demo/confirm";
+import { useWorldChanged } from "@gno/demo/demo-provider";
 import { shortAddress } from "@gno/utils/format";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { SettingsGroup, SettingsRow } from "@gno/components/ui/settings";
@@ -40,13 +45,14 @@ import * as Application from "expo-application";
 export default function Page() {
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [demoOffer, setDemoOffer] = useState(false);
   const [chainID, setChainID] = useState("");
   const [followersCount, setFollowersCount] = useState({ n_followers: 0, n_following: 0 });
   const [postsTotal, setPostsTotal] = useState<number | undefined>(undefined);
 
   const account = useAppSelector(selectAccount);
   const guest = useAppSelector(selectIsGuest);
-  const { gnonative } = useGnoNativeContext();
+  const { gnonative } = useGno();
   const search = useSearch();
   const navigation = useNavigation();
   const dispatch = useAppDispatch();
@@ -55,6 +61,7 @@ export default function Page() {
   const userCache = useUserCache();
   const postsCount = usePostsCount();
   const network = useActiveNetwork();
+  const demo = useDemo((s) => s.on);
   const insets = useSafeAreaInsets();
 
   const avatarTx = useWalletTx(() => {
@@ -72,6 +79,8 @@ export default function Page() {
     });
     return unsubscribe;
   }, [navigation]);
+
+  useWorldChanged(() => fetchAccountData().catch(console.log));
 
   // Turning on or off may ask the OS, then call the notification service.
   const onPushAction = async (action: () => Promise<void>) => {
@@ -173,7 +182,9 @@ export default function Page() {
             <>
               <View style={styles.card}>
                 <View style={styles.identity}>
-                  <AvatarPicker onChanged={onAvatarChanged} />
+                  <GuideTarget id="profile.avatar">
+                    <AvatarPicker onChanged={onAvatarChanged} />
+                  </GuideTarget>
                   <View style={styles.identityTexts}>
                     <Text style={styles.name} numberOfLines={1}>
                       {account?.name}
@@ -192,20 +203,22 @@ export default function Page() {
                     ) : null}
                   </View>
                 </View>
-                <View style={styles.tiles}>
-                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                    <Text style={styles.tileNumber}>{postsTotal ?? "–"}</Text>
-                    <Text style={styles.tileLabel}>Posts</Text>
-                  </Pressable>
-                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                    <Text style={styles.tileNumber}>{followersCount.n_followers}</Text>
-                    <Text style={styles.tileLabel}>Followers</Text>
-                  </Pressable>
-                  <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
-                    <Text style={styles.tileNumber}>{followersCount.n_following}</Text>
-                    <Text style={styles.tileLabel}>Following</Text>
-                  </Pressable>
-                </View>
+                <GuideTarget id="profile.counts">
+                  <View style={styles.tiles}>
+                    <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                      <Text style={styles.tileNumber}>{postsTotal ?? "–"}</Text>
+                      <Text style={styles.tileLabel}>Posts</Text>
+                    </Pressable>
+                    <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                      <Text style={styles.tileNumber}>{followersCount.n_followers}</Text>
+                      <Text style={styles.tileLabel}>Followers</Text>
+                    </Pressable>
+                    <Pressable onPress={openMyAccount} accessibilityRole="button" style={styles.tile}>
+                      <Text style={styles.tileNumber}>{followersCount.n_following}</Text>
+                      <Text style={styles.tileLabel}>Following</Text>
+                    </Pressable>
+                  </View>
+                </GuideTarget>
               </View>
 
               <BalanceCard activeAccount={account} />
@@ -217,8 +230,8 @@ export default function Page() {
               icon={<Ionicons name="globe-outline" size={18} color={theme.colors.action} />}
               tint={{ background: theme.colors.actionTint, foreground: theme.colors.action }}
               title="Network"
-              subtitle={`${network.label} · chain ${chainID}`}
-              onPress={() => router.navigate("/network")}
+              subtitle={demo ? "Demo · simulated" : `${network.label} · chain ${chainID}`}
+              onPress={demo ? undefined : () => router.navigate("/network")}
             />
             <PushNotificationsRow
               state={push.state}
@@ -234,8 +247,40 @@ export default function Page() {
             />
           </SettingsGroup>
 
+          <SettingsGroup title="Demo mode">
+            {demo ? (
+              <>
+                <SettingsRow
+                  icon={<Ionicons name="refresh" size={18} color={theme.colors.action} />}
+                  tint={{ background: theme.colors.actionTint, foreground: theme.colors.action }}
+                  title="Restart the guide"
+                  subtitle="The demo starts over"
+                  onPress={async () => {
+                    if (await confirmRestart()) demoStore.restart();
+                  }}
+                />
+                <SettingsRow
+                  title="Leave demo mode"
+                  destructive
+                  onPress={async () => {
+                    if (await confirmLeave()) demoStore.leave();
+                  }}
+                />
+              </>
+            ) : (
+              <SettingsRow
+                icon={<Ionicons name="flask-outline" size={18} color={theme.colors.action} />}
+                tint={{ background: theme.colors.actionTint, foreground: theme.colors.action }}
+                title="Try demo mode"
+                subtitle="Everything simulated, nothing kept"
+                onPress={() => setDemoOffer(true)}
+              />
+            )}
+          </SettingsGroup>
+
           <SettingsGroup>
-            <SettingsRow title={guest ? "Leave guest mode" : "Log out"} onPress={onPressLogout} />
+            {/* In demo mode, the way out is Leave demo mode. */}
+            <SettingsRow title={guest ? "Leave guest mode" : "Log out"} onPress={onPressLogout} disabled={demo} />
           </SettingsGroup>
 
           <Text style={styles.version}>dSocial v{Application.nativeApplicationVersion}</Text>
@@ -243,6 +288,14 @@ export default function Page() {
       </View>
       <ProgressViewModal visible={modalVisible} onRequestClose={() => setModalVisible(false)} />
       <LoadingModal visible={avatarTx.pending} />
+      <OfferSheet
+        visible={demoOffer}
+        onClose={() => setDemoOffer(false)}
+        onTry={() => {
+          setDemoOffer(false);
+          demoStore.enter(account ? { account, guest } : undefined);
+        }}
+      />
     </>
   );
 }

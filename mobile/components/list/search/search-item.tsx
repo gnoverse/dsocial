@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { theme } from "@gno/styles/theme";
+import { GuideTarget } from "@gno/components/demo/guide-target";
 
 type Props = {
   name: string;
@@ -13,7 +14,7 @@ type Props = {
 function SearchItem({ name, highlight, onPress }: Props) {
   const prefixLength = highlight && name.toLowerCase().startsWith(highlight.toLowerCase()) ? highlight.length : 0;
 
-  return (
+  const row = (
     <Pressable
       onPress={() => onPress(name)}
       accessibilityRole="button"
@@ -30,6 +31,8 @@ function SearchItem({ name, highlight, onPress }: Props) {
       <Ionicons name="chevron-forward" size={18} color={theme.colors.textMuted} />
     </Pressable>
   );
+  // Demo mode's guide has the user follow kenji_m.
+  return name === "kenji_m" ? <GuideTarget id="search.kenji">{row}</GuideTarget> : row;
 }
 
 const styles = StyleSheet.create({

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useNavigation, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { postTxAndRedirectToSign, selectAccount, useAppSelector } from "@gno/redux";
@@ -10,11 +10,16 @@ import { SheetHeader } from "@gno/components/ui/sheet-header";
 import { RichTextInput } from "@gno/components/ui/rich-text-input";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { SigningNote } from "@gno/components/feed/signing-note";
+import { GuideTarget } from "@gno/components/demo/guide-target";
+import { GuideSheet } from "@gno/components/demo/guide-sheet";
+import { useGuideScreen } from "@gno/components/demo/use-guide-screen";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
 
 export default function Search() {
-  const [postContent, setPostContent] = useState("");
+  // `text`: a post to start from (the demo guide's Next opens the composer with one).
+  const text = useRef(useLocalSearchParams<{ text?: string }>().text ?? "").current;
+  const [postContent, setPostContent] = useState(text);
   // True while waiting for the indexer.
   const [indexing, setIndexing] = useState(false);
 
@@ -35,12 +40,15 @@ export default function Search() {
 
   useEffect(() => {
     const unsubscribe = navigation.addListener("focus", async () => {
-      setPostContent("");
+      setPostContent(text);
       setIndexing(false);
       if (!account) throw new Error("No active account");
     });
     return unsubscribe;
   }, [navigation]);
+
+  // For the demo guide's Next, which posts what the composer holds.
+  useGuideScreen({ kind: "composer", text: postContent });
 
   const onPressPost = async () => {
     if (!account || !account.bech32) throw new Error("No active account: " + JSON.stringify(account));
@@ -50,7 +58,7 @@ export default function Search() {
   const canPost = postContent.trim() !== "";
 
   return (
-    <View style={styles.screen}>
+    <GuideSheet style={styles.screen}>
       <SheetHeader
         title="New post"
         onCancel={() => router.back()}
@@ -71,18 +79,20 @@ export default function Search() {
             <Text style={styles.postingAs}>
               Posting as <Text style={styles.postingAsName}>{account?.name}</Text>
             </Text>
-            <RichTextInput
-              value={postContent}
-              onChangeText={setPostContent}
-              placeholder="What's happening?"
-              placeholderTextColor={theme.colors.textMuted}
-              multiline
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoFocus
-              accessibilityLabel="Post"
-              style={styles.input}
-            />
+            <GuideTarget id="post.input">
+              <RichTextInput
+                value={postContent}
+                onChangeText={setPostContent}
+                placeholder="What's happening?"
+                placeholderTextColor={theme.colors.textMuted}
+                multiline
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoFocus
+                accessibilityLabel="Post"
+                style={styles.input}
+              />
+            </GuideTarget>
           </View>
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: keyboardVisible ? 12 : insets.bottom + 12 }]}>
@@ -90,7 +100,7 @@ export default function Search() {
           <SigningNote networkLabel={network.label} />
         </View>
       </KeyboardAvoidingView>
-    </View>
+    </GuideSheet>
   );
 }
 

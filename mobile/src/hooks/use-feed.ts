@@ -1,10 +1,13 @@
 import { ParentPost, Post, User } from "@gno/types";
 import { getActiveNetwork } from "@gno/utils/network-store";
-import { ErrCode, errDetailOf, useGnoNativeContext } from "@gnolang/gnonative";
+import { ErrCode, errDetailOf } from "@gnolang/gnonative";
+import { useGno } from "@gno/provider/gno-provider";
 import { useUserCache } from "./use-user-cache";
 import useGnoJsonParser from "./use-gno-json-parser";
 import { useIndexerContext } from "@gno/provider/indexer-provider";
 import { isReply } from "@gno/utils/post-utils";
+import { repliesHolding, withCounts } from "@gno/utils/opened-post";
+import { buildQuery } from "@gno/utils/realm-queries";
 
 interface ThreadPosts {
   data: Post[];
@@ -18,7 +21,7 @@ const isNoUserPosts = (error: unknown): boolean => {
 };
 
 export const useFeed = () => {
-  const { gnonative } = useGnoNativeContext();
+  const { gnonative } = useGno();
   const cache = useUserCache();
   const parser = useGnoJsonParser();
   const indexer = useIndexerContext();
@@ -26,7 +29,7 @@ export const useFeed = () => {
   async function fetchThreadPosts(address: string, startIndex: number, endIndex: number): Promise<ThreadPosts> {
     let result;
     try {
-      result = await gnonative.qEval(getActiveNetwork().realm, `GetThreadPosts("${address}",0, 0, ${startIndex}, ${endIndex})`);
+      result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetThreadPosts", address, threadId: 0, replyId: 0, start: startIndex, end: endIndex }));
     } catch (error) {
       if (isNoUserPosts(error)) return { data: [], n_posts: 0 };
       throw error;
@@ -36,8 +39,7 @@ export const useFeed = () => {
 
   // Get the posts with the hashtag (without the '#'). Set startIndex and endIndex to 0 to just get n_posts.
   async function fetchHashtagPosts(hashtag: string, startIndex: number, endIndex: number): Promise<ThreadPosts> {
-    // JSON.stringify quotes the hashtag as a string literal which is also valid in Gno.
-    const result = await gnonative.qEval(getActiveNetwork().realm, `GetHashtagPosts(${JSON.stringify(hashtag)}, ${startIndex}, ${endIndex})`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetHashtagPosts", hashtag, start: startIndex, end: endIndex }));
     return await enrichData(result);
   }
 
@@ -45,7 +47,7 @@ export const useFeed = () => {
   // reply are not its creator and id.
   async function fetchThread(post: Post): Promise<ThreadPosts> {
     const replyId = isReply(post) ? Number(post.id) : 0;
-    const result = await gnonative.qEval(getActiveNetwork().realm, `GetThreadPosts("${post.user_posts_addr}",${post.thread_id},${replyId}, 0, 100)`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetThreadPosts", address: post.user_posts_addr, threadId: post.thread_id, replyId, start: 0, end: 100 }));
     const json = await enrichData(result);
 
     return json;
@@ -111,8 +113,7 @@ export const useFeed = () => {
   }
 
   async function fetchParentPost(postId: number, address: string) {
-    const payload = `[]UserAndPostID{{\"${address}\", ${postId}},}`
-    const result = await gnonative.qEval(getActiveNetwork().realm, `GetJsonTopPostsByID(${payload})`);
+    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonTopPostsByID", items: [{ userPostAddr: address, postID: postId }] }));
     const jsonResult = parser.toJson(result);
     return jsonResult[0];
   }
@@ -130,5 +131,30 @@ export const useFeed = () => {
     return convertToPost(json, await cache.getUser(json.creator));
   }
 
-  return { fetchFeed, fetchCount, fetchThread, fetchThreadPosts, fetchHashtagPosts, fetchPost };
+  // The post again (a thread by its id, a reply among its parent's replies), for its counts.
+  async function fetchAgain(post: ParentPost): Promise<Post | undefined> {
+    if (!isReply(post)) return fetchPost(post.user_posts_addr, Number(post.id));
+    const { threadId, replyId } = repliesHolding(post);
+    const result = await gnonative.qEval(
+      getActiveNetwork().realm,
+      buildQuery({ fn: "GetThreadPosts", address: post.user_posts_addr, threadId, replyId, start: 0, end: 100 })
+    );
+    return (await enrichData(result)).data.find((p) => String(p.id) === String(post.id));
+  }
+
+  // An opened post with fresh counts, its quoted post's too for a repost. A count it can't fetch stays as it was.
+  async function refreshPost(post: Post): Promise<Post> {
+    const settle = (p: Promise<Post | undefined>) =>
+      p.catch((error) => {
+        console.error("refreshPost", error);
+        return undefined;
+      });
+    const [fresh, freshParent] = await Promise.all([
+      settle(fetchAgain(post)),
+      post.repost_parent ? settle(fetchAgain(post.repost_parent)) : undefined,
+    ]);
+    return withCounts(post, fresh, freshParent);
+  }
+
+  return { fetchFeed, fetchCount, fetchThread, fetchThreadPosts, fetchHashtagPosts, fetchPost, refreshPost };
 };

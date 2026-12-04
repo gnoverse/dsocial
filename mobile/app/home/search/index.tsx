@@ -6,6 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSearch } from "@gno/hooks/use-search";
 import SearchResults from "@gno/components/list/search/search-result-list";
 import { HeaderBackButton } from "@gno/components/ui/screen-header";
+import { GuideTarget } from "@gno/components/demo/guide-target";
 import { selectAccount, selectIsGuest, useAppDispatch, useAppSelector, setProfileAccountName } from "@gno/redux";
 import { hashtagFromQuery, peopleQueryFrom } from "@gno/utils/search-query";
 import { theme } from "@gno/styles/theme";
@@ -59,7 +60,7 @@ export default function Search() {
       <View style={[styles.header, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>
           <HeaderBackButton />
-          <View style={styles.field}>
+          <GuideTarget id="search.input" style={styles.field}>
             <Ionicons name="search" size={18} color={theme.colors.textMuted} />
             <TextInput
               style={styles.input}
@@ -78,7 +79,7 @@ export default function Search() {
                 <Ionicons name="close-circle" size={20} color={theme.colors.textMuted} />
               </Pressable>
             ) : null}
-          </View>
+          </GuideTarget>
         </View>
       </View>
       <SearchResults

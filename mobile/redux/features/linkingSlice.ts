@@ -7,6 +7,12 @@ import { issueState } from "@gno/utils/callback-state";
 import { CALLBACK_URL, LaunchHost, makeLaunchLink } from "@gno/utils/gnoconnect";
 import { getActiveNetwork } from "@gno/utils/network-store";
 import { broadcastSignedTx } from "@gno/utils/tm2-rpc";
+import { demoStore } from "@gno/demo/use-demo";
+import { isCurrentEpoch, walletRequests, type SignRequest } from "@gno/demo/wallet";
+import { eventOfCall } from "@gno/demo/guide/steps";
+
+/** How long the simulated wallet's "Sending…" lasts. */
+const DEMO_SEND_MS = 1000;
 
 /** The outcome of a transaction request, which is identified by the `state` of its launch link. */
 export interface TxOutcome {
@@ -66,14 +72,18 @@ export type MakeCallTxParams = {
  * Ask the wallet to sign a realm call (it chooses the gas). Return the `state` of the request. The
  * wallet's answer goes to LinkingProvider, which broadcasts it. See useWalletTx to follow the outcome.
  */
-export const makeCallTx = ({ packagePath = getActiveNetwork().realm, fnc, args, callerAddressBech32 }: MakeCallTxParams): Promise<string> =>
-  openWallet("signtx", [
+export const makeCallTx = async ({ packagePath = getActiveNetwork().realm, fnc, args, callerAddressBech32 }: MakeCallTxParams): Promise<string> => {
+  // In demo mode the simulated wallet's sheet asks instead (see WalletSheet and demoSigned).
+  const demo = demoStore.get();
+  if (demo.on) return walletRequests.open({ packagePath, fnc, args }, callerAddressBech32, demo.epoch);
+  return openWallet("signtx", [
     ["path", packagePath],
     ["func", fnc],
     ...args.map(([name, value]): [string, string] => [`arg.${name}`, value]),
     // Pin the account, since the user can select another one in the wallet.
     ["signer", callerAddressBech32],
   ]);
+};
 
 type MakeTxAndRedirectParams = {
   postContent: string;
@@ -112,6 +122,17 @@ export const broadcastTx = createAppAsyncThunk<void, { state: string; signedTx: 
   ({ signedTx }) => broadcastSignedTx(getActiveNetwork().rpc, signedTx)
 );
 
+/** The user signed on the simulated wallet: after a short "Sending…", apply the call to the demo's world. */
+export const demoSigned = createAppAsyncThunk<void, SignRequest, ThunkExtra>("tx/demoSigned", async (request) => {
+  await new Promise((resolve) => setTimeout(resolve, DEMO_SEND_MS));
+  const demo = demoStore.get();
+  // Left or restarted meanwhile: the request belongs to a world which is gone.
+  if (!demo.world || !isCurrentEpoch(request, demo.epoch)) throw new Error("The demo was left.");
+  demo.world.apply(request.call, request.signer);
+  const event = eventOfCall(request.call.fnc);
+  if (event) demoStore.emit(event);
+});
+
 /**
  * Slice to handle linking between the app and the GnokeyMobile app
  */
@@ -141,6 +162,15 @@ export const linkingSlice = createSlice({
       state.lastTx = { state: action.meta.arg.state, status: "committed" };
     });
     builder.addCase(broadcastTx.rejected, (state, action) => {
+      state.lastTx = { state: action.meta.arg.state, status: "failed" };
+    });
+    builder.addCase(demoSigned.pending, (state, action) => {
+      state.lastTx = { state: action.meta.arg.state, status: "broadcasting" };
+    });
+    builder.addCase(demoSigned.fulfilled, (state, action) => {
+      state.lastTx = { state: action.meta.arg.state, status: "committed" };
+    });
+    builder.addCase(demoSigned.rejected, (state, action) => {
       state.lastTx = { state: action.meta.arg.state, status: "failed" };
     });
   },

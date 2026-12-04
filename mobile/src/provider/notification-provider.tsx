@@ -20,6 +20,8 @@ import {
   shouldOfferPush,
   threadOfNotification,
 } from "@gno/utils/push";
+import { demoStore, isDemo, useDemo } from "@gno/demo/use-demo";
+import { demoPushState } from "@gno/demo/push";
 
 // Push notifications of replies. See docs/superpowers/specs/2026-12-01-push-notifications-design.md.
 
@@ -53,17 +55,18 @@ export interface NotificationContextProps {
   openSettings: () => void;
   /** Called once the feed is shown: open the thread of a tapped notification, or offer notifications once. */
   onFeedShown: () => Promise<void>;
+  /** Open a thread, as a tap on its notification does. */
+  openThread: (thread: Thread) => Promise<void>;
 }
 
 const NotificationContext = createContext<NotificationContextProps | null>(null);
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  // In demo mode the real notifications (the user may have entered it while signed in) are not shown.
+  handleNotification: async () => {
+    const show = !isDemo();
+    return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: false, shouldSetBadge: false };
+  },
 });
 
 const UNREAD_PERMISSION: PushPermission = { status: "undetermined", canAskAgain: true };
@@ -121,6 +124,9 @@ const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
   const guest = useAppSelector(selectIsGuest);
   const network = useActiveNetwork();
   const [state, setState] = useState<PushState | undefined>(undefined);
+  // In demo mode: only the user's choice, in memory (see the spec §6.4). No OS permission, no service.
+  const demo = useDemo((s) => s.on);
+  const demoChoice = useDemo((s) => s.pushChoice);
 
   // The listeners outlive renders: they read the current values from here.
   const current = useRef({ account, guest, network, feed });
@@ -136,7 +142,10 @@ const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
     return { ...rest, permission };
   };
 
-  const refresh = async () => setState(pushState(await inputs()));
+  const refresh = async () => {
+    if (isDemo()) return;
+    setState(pushState(await inputs()));
+  };
 
   /** The signed-in account's address, or undefined for nobody or a guest. */
   const signedInAddress = () => {
@@ -169,6 +178,7 @@ const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
   // Register on sign-in if turned on, unregister when signing out (log out, network switch).
   const lastAddress = useRef<string | undefined>(undefined);
   useEffect(() => {
+    if (isDemo()) return;
     const address = signedInAddress();
     if (address === lastAddress.current) return;
     lastAddress.current = address;
@@ -190,6 +200,8 @@ const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
   // A tap on a notification: open its thread now if signed in, else once the feed is shown.
   useEffect(() => {
     const onResponse = (response: Notifications.NotificationResponse) => {
+      // A real notification tapped during the demo: its thread isn't in the demo's world.
+      if (isDemo()) return;
       const thread = threadOfNotification(response.notification.request.content.data);
       if (!thread) return;
       if (current.current.account) openThread(thread);
@@ -211,6 +223,7 @@ const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   const turnOn = async () => {
+    if (isDemo()) return demoStore.setPushChoice("on");
     const address = signedInAddress();
     if (!address) return;
 
@@ -235,12 +248,14 @@ const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const turnOff = async () => {
+    if (isDemo()) return demoStore.setPushChoice("off");
     save({ choice: "off" });
     await unregister();
     await refresh();
   };
 
   const decline = () => {
+    if (isDemo()) return demoStore.setPushChoice("off");
     save({ choice: "off" });
     refresh();
   };
@@ -252,12 +267,21 @@ const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
       await openThread(thread);
       return;
     }
-    if (offered.current || !signedInAddress()) return;
+    // The demo offers notifications after the first post instead (see DemoEffects).
+    if (isDemo() || offered.current || !signedInAddress()) return;
     offered.current = true;
     if (shouldOfferPush(await inputs())) router.push("/push-notifications");
   };
 
-  const value = { state, turnOn, turnOff, decline, openSettings: () => Linking.openSettings(), onFeedShown };
+  const value = {
+    state: demo ? demoPushState(demoChoice) : state,
+    turnOn,
+    turnOff,
+    decline,
+    openSettings: () => Linking.openSettings(),
+    onFeedShown,
+    openThread,
+  };
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;
 };

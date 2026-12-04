@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useGnoNativeContext } from "@gnolang/gnonative";
+import { useGno } from "@gno/provider/gno-provider";
 import { User } from "@gno/types";
 import { theme } from "@gno/styles/theme";
 import { formatCoin } from "@gno/utils/format";
@@ -13,7 +13,7 @@ interface Props {
 export function BalanceCard({ activeAccount }: Props) {
   const [balance, setBalance] = useState<string | undefined>(undefined);
 
-  const { gnonative } = useGnoNativeContext();
+  const { gnonative } = useGno();
 
   useEffect(() => {
     if (!activeAccount) {

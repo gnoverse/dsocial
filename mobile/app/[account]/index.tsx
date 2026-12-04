@@ -4,6 +4,8 @@ import { AccountView } from "@gno/components/view";
 import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useSearch } from "@gno/hooks/use-search";
 import { Following, Post, User } from "@gno/types";
+import { postRoute } from "@gno/utils/post-route";
+import { useGuideScreen } from "@gno/components/demo/use-guide-screen";
 import { setPostToReply, useAppDispatch, useAppSelector, selectAccount, gnodTxAndRedirectToSign } from "@gno/redux";
 import { followTxAndRedirectToSign, selectProfileAccountName, setFollows, unfollowTxAndRedirectToSign } from "redux/features/profileSlice";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
@@ -13,9 +15,12 @@ import ErrorView from "@gno/components/view/account/no-account-view";
 import { StyleSheet, View } from "react-native";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { theme } from "@gno/styles/theme";
+import { useWorldChanged } from "@gno/demo/demo-provider";
 
 export default function Page() {
   const accountName = useAppSelector(selectProfileAccountName)
+  // For the demo guide's Next, which follows kenji_m from his profile.
+  useGuideScreen(accountName ? { kind: "account", name: accountName } : undefined);
 
   const [error, setError] = useState<string | undefined>(undefined);
   const [user, setUser] = useState<User | undefined>(undefined);
@@ -83,6 +88,8 @@ export default function Page() {
     }
   }, [accountName]);
 
+  useWorldChanged(() => fetchData());
+
   const walletTx = useWalletTx(() => {
     fetchData();
     // A gnod shows on its post, without moving the feed.
@@ -116,8 +123,7 @@ export default function Page() {
 
   const onPressPost = async (item: Post) => {
     await dispatch(setPostToReply(item));
-    // Posts come from the indexer, the address is a bech32 address.
-    router.navigate({ pathname: "/post/[post_id]", params: { post_id: item.id, address: String(item.user.address) } });
+    router.navigate(postRoute(item));
   };
 
   return (

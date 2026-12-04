@@ -12,6 +12,8 @@ import GnodLabel from "./gnod-label";
 import RepostButton from "./repost-button";
 import { QuotedPost, usePostNavigation } from "./post-card";
 import { selectIsGuest, useAppSelector } from "@gno/redux";
+import { GuideTarget } from "@gno/components/demo/guide-target";
+import { openedPostTarget } from "@gno/demo/guide/targets";
 
 type Props = {
   post: Post;
@@ -26,6 +28,13 @@ export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props)
   const { openAccount, openHashtag } = usePostNavigation();
   const guest = useAppSelector(selectIsGuest);
   const gnods = (post.repost_parent ? post.repost_parent.n_gnods : post.n_gnods) ?? 0;
+  const content = (
+    <PostContentLabel size="large" onMentionPress={openAccount} onHashtagPress={openHashtag}>
+      {post.post}
+    </PostContentLabel>
+  );
+  // Demo mode's guide: the hashtag step points at a hashtag here (GuideTarget is inert outside demo mode).
+  const hashtagTarget = openedPostTarget(post);
 
   return (
     <View style={styles.container}>
@@ -39,9 +48,7 @@ export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props)
         </View>
       </Pressable>
 
-      <PostContentLabel size="large" onMentionPress={openAccount} onHashtagPress={openHashtag}>
-        {post.post}
-      </PostContentLabel>
+      {hashtagTarget ? <GuideTarget id={hashtagTarget}>{content}</GuideTarget> : content}
       {post.repost_parent ? <QuotedPost post={post.repost_parent} /> : null}
 
       <Text style={styles.meta}>{format(new Date(post.date), "HH:mm · MMM d, yyyy")}</Text>

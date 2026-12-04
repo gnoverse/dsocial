@@ -9,6 +9,7 @@ import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
 import FeedView, { FeedController } from "../feed/feed-view";
+import { GuideTarget } from "@gno/components/demo/guide-target";
 
 interface Props {
   onPressFollowing: () => void;
@@ -86,12 +87,14 @@ function AccountView(props: Props) {
         {isSelf || guest ? null : isFollowed ? (
           <PillButton title="Unfollow" variant="outline" onPress={() => onPressUnfollow(user.bech32)} />
         ) : (
-          <PillButton
-            title="Follow"
-            variant="primary"
-            onPress={() => onPressFollow(user.bech32)}
-            icon={<Ionicons name="add" size={18} color={theme.colors.white} />}
-          />
+          <GuideTarget id="account.follow">
+            <PillButton
+              title="Follow"
+              variant="primary"
+              onPress={() => onPressFollow(user.bech32)}
+              icon={<Ionicons name="add" size={18} color={theme.colors.white} />}
+            />
+          </GuideTarget>
         )}
       </View>
 
