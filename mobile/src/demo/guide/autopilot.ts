@@ -37,10 +37,18 @@ export function nextAction(step: GuideStep, world: World): { call?: WorldCall; s
       return world.gnodded(ref, world.me) ? { show } : { call: call("AddReaction", [...onPost(GUIDE_POSTS.gnod), ["reaction", "0"]]), show };
     }
     case "reply": {
-      const ref = world.seedPost(GUIDE_POSTS.thread)!;
+      // Under the user's first post, where the previous step's Next left them; the guide's thread if they have none.
+      const first = world.firstThreadId();
+      const guide = world.seedPost(GUIDE_POSTS.thread)!;
+      const at = first === undefined ? { address: guide.userPostAddr, id: guide.postID } : { address: world.me, id: first };
       return {
-        call: call("PostReply", [...onPost(GUIDE_POSTS.thread), ["body", NEXT_REPLY]]),
-        show: { kind: "thread", address: ref.userPostAddr, postId: ref.postID },
+        call: call("PostReply", [
+          ["userPostsAddr", at.address],
+          ["threadid", String(at.id)],
+          ["postid", String(at.id)],
+          ["body", NEXT_REPLY],
+        ]),
+        show: { kind: "thread", address: at.address, postId: at.id },
       };
     }
     case "post":

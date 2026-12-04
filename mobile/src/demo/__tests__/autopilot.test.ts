@@ -39,7 +39,26 @@ test("gnod: AddReaction on the guide's gnod post, then not again", () => {
   assert.deepEqual(nextAction(step("gnod"), world), { show: { kind: "feed" } });
 });
 
-test("reply: PostReply to the guide's thread, then that thread", () => {
+test("reply: PostReply to the user's first post, which stays shown", () => {
+  const world = newWorld();
+  world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi #gnoland"]] }, world.me);
+  const first = world.firstThreadId()!;
+  const a = nextAction(step("reply"), world);
+  assert.deepEqual(a.call, {
+    packagePath: "r",
+    fnc: "PostReply",
+    args: [
+      ["userPostsAddr", world.me],
+      ["threadid", String(first)],
+      ["postid", String(first)],
+      ["body", NEXT_REPLY],
+    ],
+  });
+  assert.deepEqual(a.show, { kind: "thread", address: world.me, postId: first });
+  world.apply(a.call!, world.me); // the world takes it
+});
+
+test("reply before the user posted anything: PostReply to the guide's thread, then that thread", () => {
   const world = newWorld();
   const ref = world.seedPost(GUIDE_POSTS.thread)!;
   const a = nextAction(step("reply"), world);
