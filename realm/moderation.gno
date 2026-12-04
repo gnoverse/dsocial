@@ -9,10 +9,8 @@ import (
 	"gno.land/r/sys/users"
 )
 
-// initialAdmin is the first admin and moderator: gnodev's test1.
-const initialAdmin = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
-
-// mod holds the realm's moderation state and authorities. It is set in init
+// mod holds the realm's moderation state and authorities. It is set in init,
+// with the deploying account as the first admin and moderator,
 // and must stay unexported: whoever holds it holds every authority of the
 // realm. No exported function returns it or a closure over it.
 var mod *moderation.Moderation

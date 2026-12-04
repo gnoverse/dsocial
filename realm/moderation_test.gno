@@ -230,7 +230,33 @@ func TestReportMissing(cur realm, t *testing.T) {
 	}
 }
 
-const test1 = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+// deployer deploys the realm in these tests, so it is the first admin and
+// moderator. gno test runs init with an empty origin caller: this var
+// initializer sets one first, as var initializers run before init.
+var deployer = deployAs(testutils.TestAddress("deployer"))
+
+func deployAs(addr address) address {
+	testing.SetOriginCaller(addr)
+	return addr
+}
+
+// The deploying account is the first admin and moderator; gnodev's test1,
+// whose mnemonic is public, has no authority unless it deployed the realm.
+func TestDeployerIsFirstAdmin(cur realm, t *testing.T) {
+	want := "member_authority[" + deployer.String() + "]"
+	uassert.Equal(t, want, mod.AdminAuthority())
+	uassert.Equal(t, want, mod.ModeratorAuthority())
+
+	test1 := address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+	victim := testutils.TestAddress("deployer_victim")
+	testing.SetRealm(testing.NewUserRealm(test1))
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() {
+		Ban(cross(cur), victim, 60, "spam", "")
+	})
+	uassert.AbortsWithMessage(t, cur, "unauthorized", func() {
+		SetTerms(cross(cur), "x")
+	})
+}
 
 func TestNoTermsNoAct(cur realm, t *testing.T) {
 	alice := testutils.TestAddress("noterms_alice")
@@ -275,7 +301,7 @@ func TestBannedCannotWrite(cur realm, t *testing.T) {
 	Follow(cross(cur), bob)
 	AddReaction(cross(cur), bob, thread, thread, Gnod)
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, 3600, "spam", "")
 
 	writes := map[string]func(){
@@ -302,14 +328,14 @@ func TestBannedCannotWrite(cur realm, t *testing.T) {
 	ReportAccount(cross(cur), bob, "spam", "")
 
 	// A permanent ban aborts too.
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, -1, "spam", "")
 	testing.SetRealm(testing.NewUserRealm(alice))
 	uassert.AbortsWithMessage(t, cur, "banned permanently", func() {
 		PostMessage(cross(cur), "Hi")
 	})
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	Unban(cross(cur), alice, "")
 	testing.SetRealm(testing.NewUserRealm(alice))
 	PostMessage(cross(cur), "Back")
@@ -321,13 +347,13 @@ func TestForbiddenDormant(cur realm, t *testing.T) {
 	AcceptTerms(cross(cur), termsHash())
 	PostMessage(cross(cur), "a slur")
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	SetForbiddenTerms(cross(cur), " slur \n\n  \nother ")
 	testing.SetRealm(testing.NewUserRealm(alice))
 	uassert.AbortsWithMessage(t, cur, "moderation: forbidden term: slur", func() {
 		PostMessage(cross(cur), "a slur")
 	})
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	SetForbiddenTerms(cross(cur), "")
 	testing.SetRealm(testing.NewUserRealm(alice))
 	PostMessage(cross(cur), "a slur")
@@ -355,7 +381,7 @@ func TestModeratorActs(cur realm, t *testing.T) {
 	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { Unban(cross(cur), alice, "") })
 	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { DismissReports(cross(cur), "content:"+id, "spam", "") })
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	before := mod.PendingCount()
 	DismissReports(cross(cur), "content:"+id, "spam", "fine")
 	if mod.PendingCount() != before-1 {
@@ -392,8 +418,8 @@ func TestAdminOnly(cur realm, t *testing.T) {
 	carol := testutils.TestAddress("adminonly_carol")
 	dave := testutils.TestAddress("adminonly_dave")
 
-	testing.SetRealm(testing.NewUserRealm(test1))
-	SetModerators(cross(cur), test1.String()+"\n "+carol.String()+" \n")
+	testing.SetRealm(testing.NewUserRealm(deployer))
+	SetModerators(cross(cur), deployer.String()+"\n "+carol.String()+" \n")
 
 	testing.SetRealm(testing.NewUserRealm(carol))
 	uassert.AbortsWithMessage(t, cur, "unauthorized", func() { SetTerms(cross(cur), "x") })
@@ -409,16 +435,16 @@ func TestAdminOnly(cur realm, t *testing.T) {
 	Unban(cross(cur), dave, "")
 
 	// An admin handover needs the proposed admin's acceptance.
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	ProposeAdmins(cross(cur), carol.String())
 	CancelAdminProposal(cross(cur))
-	ProposeAdmins(cross(cur), test1.String())
+	ProposeAdmins(cross(cur), deployer.String())
 	AcceptAdmin(cross(cur))
 }
 
 func TestTermsReadRoundTrip(cur realm, t *testing.T) {
 	text := "He said \"hi\"\nÉté"
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	SetTerms(cross(cur), text)
 	if GetTermsText() != text {
 		t.Fatalf("GetTermsText = %q, want %q", GetTermsText(), text)
@@ -456,7 +482,7 @@ func TestModerationStateJSON(cur realm, t *testing.T) {
 	Mute(cross(cur), `a"b`)
 	ReportPost(cross(cur), bob, thread, thread, "spam", "")
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, 60, "spam", "")
 
 	until := mod.History(alice)[0].Until.UTC().Format(time.RFC3339)
@@ -471,11 +497,11 @@ func TestModerationStateJSON(cur realm, t *testing.T) {
 
 	sanctions := GetJsonSanctions(alice)
 	if !strings.Contains(sanctions, `"kind":"ban"`) ||
-		!strings.Contains(sanctions, `"by":"`+test1.String()+`"`) {
+		!strings.Contains(sanctions, `"by":"`+deployer.String()+`"`) {
 		t.Fatalf("sanctions = %s", sanctions)
 	}
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, -1, "spam", "")
 	got = GetJsonModerationState(alice)
 	if !strings.Contains(got, `"ban_permanent":true,"ban_until":""`) {
@@ -502,7 +528,7 @@ func TestHiddenReplyStub(cur realm, t *testing.T) {
 	r2 := PostReply(cross(cur), alice, thread, thread, "Reply two")
 	PostReply(cross(cur), alice, thread, thread, "Reply three")
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	HidePost(cross(cur), alice, thread, r2, "spam", "")
 
 	got := GetThreadPosts(alice, int(thread), 0, 0, 10)
@@ -541,7 +567,7 @@ func TestHiddenThreadLeftOut(cur realm, t *testing.T) {
 	hidden := PostMessage(cross(cur), "Hidden #leftout8")
 	shown := PostMessage(cross(cur), "Shown #leftout8")
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	HidePost(cross(cur), alice, hidden, hidden, "spam", "")
 
 	byID := GetJsonTopPostsByID([]UserAndPostID{{alice, hidden}, {alice, shown}})
@@ -584,7 +610,7 @@ func TestHiddenAccount(cur realm, t *testing.T) {
 
 	assertAccountShown(t, carol, dave)
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), carol, -1, "spam", "")
 
 	assertAccountHidden(t, carol, dave)
@@ -611,7 +637,7 @@ func TestUnhide(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(dave))
 	Follow(cross(cur), carol)
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	HidePost(cross(cur), dave, thread, reply, "spam", "")
 	HidePost(cross(cur), dave, thread, thread, "spam", "")
 	Ban(cross(cur), carol, -1, "spam", "")
@@ -746,7 +772,7 @@ func TestModerationPage(cur realm, t *testing.T) {
 		t.Fatal("page 2 broken")
 	}
 
-	testing.SetRealm(testing.NewUserRealm(test1))
+	testing.SetRealm(testing.NewUserRealm(deployer))
 	DismissReports(cross(cur), "content:"+id, "spam", "fine")
 	if strings.Contains(Render("_moderation"), id) {
 		t.Fatal("dismissed report still listed")

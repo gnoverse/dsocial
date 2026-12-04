@@ -26,5 +26,11 @@ func init(cur realm) {
 	if idx := strings.Index(pkgPath, "/"); idx >= 0 {
 		gRealmPath = pkgPath[idx:]
 	}
-	mod = moderation.New([]address{initialAdmin}, []address{initialAdmin}, initialTerms)
+	// The deploying account is the first admin and moderator. It must be a
+	// user account calling directly: a realm or a MsgRun script is refused.
+	if !cur.Previous().IsUserCall() {
+		panic("realm must be deployed by a user account")
+	}
+	deployer := cur.Previous().Address()
+	mod = moderation.New([]address{deployer}, []address{deployer}, initialTerms)
 }
