@@ -30,10 +30,14 @@ func AcceptTerms(cur realm, hash string) {
 func Block(cur realm, addr address) {
 	caller := cur.Previous().Address()
 	assertAccepted(caller)
+	already := mod.IsBlocked(caller, addr)
 	if err := mod.Block(0, cur, addr); err != nil {
 		panic(err.Error())
 	}
-	recordBlock(caller, addr)
+	// Blocking again must not flood the recent blocks.
+	if !already {
+		recordBlock(caller, addr)
+	}
 	if userPosts := getUserPosts(caller); userPosts != nil && userPosts.following.Has(addr.String()) {
 		userPosts.unfollow(addr)
 	}
@@ -77,6 +81,10 @@ func ReportPost(cur realm, userPostsAddr address, threadid, postid PostID, reaso
 	assertAccepted(cur.Previous().Address())
 	// The author comes from the realm's own data, never from the caller.
 	post := findPost(userPostsAddr, threadid, postid)
+	// A hidden post cannot be reported again: the moderator page would show it.
+	if post.isHidden() {
+		panic("post is hidden")
+	}
 	id := contentID(userPostsAddr, threadid, postid)
 	if err := mod.ReportContent(0, cur, id, post.creator, reason, comment); err != nil {
 		panic(err.Error())
@@ -90,6 +98,9 @@ func ReportAccount(cur realm, addr address, reason, comment string) {
 	assertAccepted(cur.Previous().Address())
 	if getUserPosts(addr) == nil && users.ResolveAddress(addr) == nil {
 		panic("account does not exist")
+	}
+	if mod.IsAccountHidden(addr) {
+		panic("account is hidden")
 	}
 	if err := mod.ReportAccount(0, cur, addr, reason, comment); err != nil {
 		panic(err.Error())
@@ -212,12 +223,15 @@ func UnhideAccount(cur realm, addr address, note string) {
 }
 
 // Ban bans addr for seconds (1 to 3153600000, 100 years), or for good with
-// -1. A permanent ban also hides the account.
+// -1. A permanent ban also hides the account. Unbanning, or replacing the
+// permanent ban with a timed one, leaves the account hidden: UnhideAccount is
+// explicit.
 func Ban(cur realm, addr address, seconds int64, reason, note string) {
 	check(mod.Ban(0, cur, addr, seconds, reason, note))
 }
 
-// Unban lifts the ban in force on addr.
+// Unban lifts the ban in force on addr. If the ban was permanent, the account
+// stays hidden until UnhideAccount.
 func Unban(cur realm, addr address, note string) {
 	check(mod.Unban(0, cur, addr, note))
 }

@@ -62,7 +62,7 @@ func gnokeyCall(fn string, args ...string) string {
 	for _, a := range args {
 		b.WriteString(" -args '" + strings.ReplaceAll(a, "'", "") + "'")
 	}
-	b.WriteString(" -gas-fee 1000000ugnot -gas-wanted 20000000 -broadcast -chainid <CHAIN_ID> -remote <RPC> <KEY>")
+	b.WriteString(" -gas-fee 1000000ugnot -gas-wanted 50000000 -broadcast -chainid <CHAIN_ID> -remote <RPC> <KEY>")
 	return b.String()
 }
 
@@ -108,6 +108,9 @@ func renderModeration(rawPath string) string {
 			b.WriteString("```\n" + gnokeyCall("HideAccount", tr.Account.String(), firstReason, "") + "\n```\n\n")
 		}
 		b.WriteString("```\n" + gnokeyCall("Ban", author.String(), "86400", firstReason, "") + "\n```\n\n")
+		if tr.Kind == "content" {
+			b.WriteString("A ban answers the account's reports; also run HidePost or DismissReports for this post.\n\n")
+		}
 		b.WriteString("```\n" + gnokeyCall("DismissReports", tr.Target, firstReason, "") + "\n```\n\n")
 
 		reports := tr.Reports
@@ -194,6 +197,9 @@ func renderReportedPost(parts []string) string {
 		if post == nil {
 			return "(post not found)"
 		}
+	}
+	if post.isHidden() {
+		return hiddenPostNotice
 	}
 	return oneLine(post.GetSummary())
 }

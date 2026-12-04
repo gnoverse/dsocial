@@ -135,8 +135,12 @@ func (userPosts *UserPosts) RenderUserPosts(includeFollowed bool) string {
 		posts = &userPosts.threads
 	}
 	posts.ReverseIterate("", "", func(key string, postI interface{}) bool {
+		post := postI.(*Post)
+		if includeFollowed && mod.IsBlocked(userPosts.userAddr, post.creator) {
+			return false
+		}
 		str += "----------------------------------------\n"
-		str += postI.(*Post).RenderSummary() + "\n"
+		str += post.RenderSummary() + "\n"
 		return false
 	})
 

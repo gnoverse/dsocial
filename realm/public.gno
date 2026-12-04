@@ -244,7 +244,7 @@ func GetJsonHomePosts(userPostsAddr address, startIndex int, endIndex int) strin
 	for i := startIndex; i < endIndex && i < allPosts.Size(); i++ {
 		_, postI := allPosts.GetByIndex(i)
 		post := postI.(*Post)
-		if post.isHidden() {
+		if post.isHidden() || mod.IsBlocked(userPostsAddr, post.creator) {
 			continue
 		}
 		if postsJson != "" {

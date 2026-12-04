@@ -853,3 +853,143 @@ func TestRecentBlocksCap(cur realm, t *testing.T) {
 		t.Fatal("newest block not last")
 	}
 }
+
+// A hidden post or account cannot be reported again: that would bring the
+// hidden content back onto the public moderator page.
+func TestReportHiddenRefused(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("rephid_alice")
+	bob := testutils.TestAddress("rephid_bob")
+	carol := testutils.TestAddress("rephid_carol")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	thread := PostMessage(cross(cur), "Alice rephid thread")
+	testing.SetRealm(testing.NewUserRealm(carol))
+	AcceptTerms(cross(cur), termsHash())
+	PostMessage(cross(cur), "Carol")
+
+	testing.SetRealm(testing.NewUserRealm(deployer))
+	HidePost(cross(cur), alice, thread, thread, "spam", "")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	uassert.AbortsWithMessage(t, cur, "post is hidden", func() {
+		ReportPost(cross(cur), alice, thread, thread, "spam", "")
+	})
+
+	testing.SetRealm(testing.NewUserRealm(deployer))
+	Ban(cross(cur), carol, -1, "spam", "")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	uassert.AbortsWithMessage(t, cur, "account is hidden", func() {
+		ReportAccount(cross(cur), carol, "spam", "")
+	})
+}
+
+// A report filed before the hide stays pending, but the page shows the hidden
+// notice instead of the post.
+func TestModerationPageHiddenPost(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("pghid_alice")
+	bob := testutils.TestAddress("pghid_bob")
+	carol := testutils.TestAddress("pghid_carol")
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	t1 := PostMessage(cross(cur), "SECRETWORDONE")
+	testing.SetRealm(testing.NewUserRealm(carol))
+	AcceptTerms(cross(cur), termsHash())
+	t2 := PostMessage(cross(cur), "SECRETWORDTWO")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	ReportPost(cross(cur), alice, t1, t1, "spam", "")
+	ReportPost(cross(cur), carol, t2, t2, "spam", "")
+	page := Render("_moderation")
+	if !strings.Contains(page, "SECRETWORDONE") || !strings.Contains(page, "SECRETWORDTWO") {
+		t.Fatalf("setup: the reported posts are not shown:\n%s", page)
+	}
+
+	testing.SetRealm(testing.NewUserRealm(deployer))
+	HidePost(cross(cur), alice, t1, t1, "spam", "")
+	Ban(cross(cur), carol, -1, "spam", "") // hides the account
+	page = Render("_moderation")
+	if strings.Contains(page, "SECRETWORDONE") || strings.Contains(page, "SECRETWORDTWO") {
+		t.Fatalf("hidden content on the page:\n%s", page)
+	}
+	if !strings.Contains(page, hiddenPostNotice) {
+		t.Fatalf("page lacks the hidden notice:\n%s", page)
+	}
+	// HidePost answers its own report; hiding the account does not answer the
+	// content report, which stays pending.
+	if !strings.Contains(page, contentID(carol, t2, t2)) {
+		t.Fatal("a report filed before the account was hidden must stay pending")
+	}
+}
+
+func TestReBlockDoesNotFlood(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("reblock_alice")
+	bob := testutils.TestAddress("reblock_bob")
+	carol := testutils.TestAddress("reblock_carol")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	Block(cross(cur), carol)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	for i := 0; i < 25; i++ {
+		Block(cross(cur), carol)
+	}
+	page := Render("_moderation")
+	if !strings.Contains(page, bob.String()+" blocked "+carol.String()) {
+		t.Fatalf("the other entry was pushed out:\n%s", page)
+	}
+	if n := strings.Count(page, alice.String()+" blocked "+carol.String()); n != 1 {
+		t.Fatalf("alice's block listed %d times, want 1", n)
+	}
+}
+
+func TestModerationPageCommands(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("pgcmd_alice")
+	bob := testutils.TestAddress("pgcmd_bob")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	thread := PostMessage(cross(cur), "pgcmd thread")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	ReportPost(cross(cur), alice, thread, thread, "spam", "")
+	page := Render("_moderation")
+	if !strings.Contains(page, "-gas-wanted 50000000") || strings.Contains(page, "-gas-wanted 20000000") {
+		t.Fatalf("page gas-wanted wrong:\n%s", page)
+	}
+	if !strings.Contains(page, "-gas-fee 1000000ugnot") {
+		t.Fatal("page lacks the gas fee")
+	}
+	if !strings.Contains(page, "A ban answers the account's reports; also run HidePost or DismissReports for this post.") {
+		t.Fatalf("page lacks the content ban hint:\n%s", page)
+	}
+}
+
+func TestBlockedPostsLeaveHome(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("homeblk_alice")
+	bob := testutils.TestAddress("homeblk_bob")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	PostMessage(cross(cur), "Alice homeblk")
+	testing.SetRealm(testing.NewUserRealm(bob))
+	AcceptTerms(cross(cur), termsHash())
+	PostMessage(cross(cur), "Bob first")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Follow(cross(cur), bob)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	PostMessage(cross(cur), "BOBHOMEBLK")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	RefreshHomePosts(cross(cur), alice)
+	if h := GetJsonHomePosts(alice, 0, 10); !strings.Contains(h, "BOBHOMEBLK") {
+		t.Fatalf("setup: home lacks bob's post: %s", h)
+	}
+	Block(cross(cur), bob)
+	h := GetJsonHomePosts(alice, 0, 10)
+	if strings.Contains(h, "BOBHOMEBLK") || !strings.Contains(h, "Alice homeblk") {
+		t.Fatalf("home posts = %s, want bob's post left out", h)
+	}
+	r := Render(alice.String() + "/home")
+	if strings.Contains(r, "BOBHOMEBLK") || !strings.Contains(r, "Alice homeblk") {
+		t.Fatalf("home page = %s, want bob's post left out", r)
+	}
+}
