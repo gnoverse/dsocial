@@ -217,7 +217,7 @@
 - [ ] **Step 2:** Fix every confirmed finding with a test that pins it; re-run `make gno.test`, `make gno.lint`, and Task 10's integration run → all PASS.
 - [ ] **Step 3:** Commit `fix(moderation): audit findings` (if any), then push `feat/moderation` and open a draft PR on `gnoverse/dsocial` **only after asking the user**.
 
-### Task 12: Upstream proposal to `gno/examples` (prepared, not sent)
+### Task 12: ~~Upstream proposal to `gno/examples`~~ — CANCELLED by the user on 2026-12-04 (no upstream proposal)
 
 **Files:** in a branch of the user's gno fork (`~/gno`, remote `aeddi` is not the user's: ask which fork to use)
 

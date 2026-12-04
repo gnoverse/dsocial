@@ -25,7 +25,7 @@ The user's own aims, beyond the stores:
 - **Freedom of expression**: forbid the minimum the stores and the law require, nothing more.
 - **Decentralisation**: moderation lives on chain, is public, and its authority can move from Berty to a DAO or an
   automatic oracle (like GPAS on the testnet) without redeploying.
-- **Reuse**: the moderation mechanism is a library proposed to the whole gno ecosystem, in `gno/examples`.
+- **Reuse**: the moderation mechanism is a generic library (a `/p/` package). Proposing it to `gno/examples` was dropped by the user on 2026-12-04.
 
 ## 2. Goals, non-goals, anti-goals
 
