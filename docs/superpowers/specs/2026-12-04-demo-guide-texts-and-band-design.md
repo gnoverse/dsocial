@@ -1,27 +1,35 @@
-# Demo guide: feature texts off the feed, and a DEMO band
+# Demo guide: steps in the order Next walks them, and a DEMO band
 
 Follow-up to `2026-12-03-demo-mode-design.md` and `2026-12-03-demo-guide-next-back-design.md` (PR gnoverse/dsocial#186).
+Storyboard of the tour by Next: https://claude.ai/artifact/Vfd4ypYQZLEig2A4uX2m1w
 
 ## Why
 
-A reviewer who tours the demo by tapping Next only reads "Go back to the feed to continue." four steps in a row: Next
-shows each step's result on its own screen (the thread, kenji_m's profile, #gnoland, the profile), and the following
-step's targets are all on the feed, so the bubble falls back to `OFF_SCREEN_BODY`. The tour then explains nothing.
-And the DEMO badge, a 14 pt pill squeezed between the notch and the header, is hard to see.
+A reviewer who tours the demo by tapping Next reads "Go back to the feed to continue." at four steps out of nine,
+three in a row: Next shows each step's result on its own screen (a thread, kenji_m's profile, #gnoland), and the
+following step's targets are all on the feed, so the bubble falls back to `OFF_SCREEN_BODY`. The tour then explains
+nothing, and asks the user to go back to try things that, often, could be done right where they are. The user also
+mistook the thread's reply field for "Write a post". And the DEMO badge, a 14 pt pill squeezed between the notch and
+the header, is hard to see.
 
 ## Goals
 
-- Every step explains its feature, wherever the user is when it starts.
+- Each step can be done on the screen the previous Next opened: Next leads the user from one feature to the next.
+- No bubble asks to go back to the feed.
 - Demo mode is obvious at a glance on every screen, and the mark keeps clear of the notch / Dynamic Island.
 
-Non-goals: changing what Next does or where it goes; changing the steps' order or their on-target texts.
+Non-goals: Back's behaviour (previous step, from the feed, undoing nothing); the number of steps.
 Anti-goal: Next going back to the feed before the next step, which would hide the result it has just shown.
 
 ## Approaches
 
-Guide texts: one sensible way (the user did not object): when none of a step's targets is on screen, the bubble keeps
-the step's title and shows the step's own feature sentence, then a hint. Rejected: Next also going back to the feed
-(hides the result); a single generic sentence (the repetition stays).
+Guide (user picked A):
+- **A, picked:** reorder the steps so that the screen each Next opens holds the next step's target, and add the
+  targets those screens need.
+- B: keep the order, add targets on the screens Next opens: fixes Hashtags and Your profile only; Write a post (+ is
+  on the feed alone) and Follow (nobody not yet followed on the user's own thread) still need the feed.
+- Rejected earlier: keep the order and only replace "Go back to the feed" with a feature sentence: still sends the user
+  back to try anything.
 
 Badge (user picked A):
 - **A, picked:** a full-width amber band about 20 pt high, right under the top safe area, on every screen; content moves
@@ -30,23 +38,52 @@ Badge (user picked A):
 
 ## Design
 
-### Off-screen texts
+### The steps
 
-- `GuideStep` gets `about: string`, a one-line description of the feature, for every step with targets.
-- `pickAnchor`, when no target is on screen, returns `{ body: \`${step.about} ${OFF_SCREEN_HINT}\` }`;
-  `OFF_SCREEN_HINT = "Tap Next to see it, or go back to the feed to try it yourself."` (Next shows the result on its own screen)
-  `OFF_SCREEN_BODY` goes. The title stays the step's (it already does).
-- Texts:
+| # | Step | Where Next left the user | Target there | Next does, then shows |
+|---|------|--------------------------|--------------|-----------------------|
+| 1 | Your feed | feed | none (centred) | nothing; feed |
+| 2 | Gnod a post | feed | `feed.gnod` (maya_lin's m1) | gnods m1; feed |
+| 3 | Write a post | feed | `post.input`, `feed.newPost` | posts `NEXT_POST` ("Hello dSocial! #gnoland"); feed |
+| 4 | Someone replied | feed | `demo.banner`, `feed.myReplies` | nothing; the user's first post |
+| 5 | Reply | the user's first post | `thread.composer` | replies `NEXT_REPLY` to the user's first post; stays |
+| 6 | Hashtags | the user's first post | `thread.hashtag`, then `feed.hashtagPost` | nothing; #gnoland |
+| 7 | Follow someone | #gnoland | `account.follow`, `post.kenji`, then the search path | follows kenji_m; kenji_m's profile |
+| 8 | Your profile | kenji_m's profile | `profile.counts`, `feed.profile` | nothing; profile |
+| 9 | That's the tour | profile | `demo.badge` (the band) | ends |
+
+- `GuideStepId` order and `STEPS` follow the table. Events are unchanged (`reply.opened` still fires when the user's first
+  post is opened once maya_lin's scripted reply is in it; `thread.replied` on any reply; `hashtag.opened` on any hashtag
+  screen).
+- New targets:
+  - `thread.hashtag`: in the opened post of the user's first thread, around its content, when it holds a hashtag. (A
+    user who wrote their post without one falls back to `feed.hashtagPost`.)
+  - `post.kenji`: kenji_m's name and avatar on his #gnoland post (k1), wherever the card is (the #gnoland screen, the
+    feed). k1 is on #gnoland: `#gnoland #buildinpublic`.
+- `nextAction` changes: `reply` replies to the user's first thread (address `world.me`, `world.firstThreadId()`) and
+  shows it (already there: a no-op navigation is fine); falls back to the seed thread t1 if the user has no post yet.
+  The others keep their call and their screen.
+- Texts (title: body, then per-target bodies):
+  - Write a post: "Tap + and write something. Add a hashtag, like #gnoland." / `post.input`: unchanged.
+  - Someone replied: unchanged.
+  - Reply: "Reply to maya_lin in the field below." / `feed.myReplies` (user on the feed): "Open your post and reply to
+    maya_lin."
+  - Hashtags: "Tap #gnoland to see every post with it." (both targets).
+  - Follow someone: body unchanged (search path) / `post.kenji`: "Tap kenji_m to open the profile, then follow. Their
+    posts join your feed." / `search.input`: unchanged.
+  - Your profile: unchanged.
+- Off screen (no target of the step on screen: the user wandered, or step 8 on kenji_m's profile): the bubble keeps the
+  title and says the step's `about`, then "Tap Next to see it." `OFF_SCREEN_BODY` goes; nothing says go back.
   - gnod: "A gnod is dSocial's like. In the real app, your wallet signs it."
-  - reply: "Reply to a post to start a conversation under it."
   - post: "Share your own posts, with hashtags like #gnoland."
   - replied: "When someone replies to your post, dSocial lets you know."
-  - follow: "Follow people to bring their posts into your feed."
+  - reply: "Reply to a post to start a conversation under it."
   - hashtag: "A hashtag gathers every post that uses it."
+  - follow: "Follow people to bring their posts into your feed."
   - profile: "Your profile shows your posts and who follows you."
-  - (feed has no targets; end points at the band, always on screen.)
-- The "Scroll up / down to find it." suffixes are unchanged (they apply to a target that is laid out).
-- Tests in `guide.test.ts` follow: off screen gives the step's `about` and the hint; every step with targets has an `about`.
+- The "Scroll up / down to find it." suffixes are unchanged.
+- Tests follow: `guide.test.ts` (order, off-screen body, new targets in `guidePostTargets`), `autopilot.test.ts` (reply
+  on the user's first thread, its fallback).
 
 ### The DEMO band
 
@@ -63,6 +100,9 @@ Badge (user picked A):
   DEMO pill.
 
 ## Left to the builder
+
+- Where exactly `thread.hashtag` wraps (the whole content label is fine: the frame shows the post, the text names
+  #gnoland).
 
 - Whether the inset override reaches iOS modal screens (if native-stack gives them their own provider, nothing to do:
   the band is hidden there anyway) and Android ones (they must move down).
