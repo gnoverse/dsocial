@@ -145,3 +145,10 @@ the step's action with what the screen holds.
 - Found on the iPhone SE: with the keyboard up, the New post field leaves the bubble less room under it than above,
   and the bubble covered Cancel / Post. The bubble keeps off every screen's 44 pt top bar, and the DEMO band's room is
   not kept where the band is not drawn (iOS sheets).
+
+## Addendum: a draggable bubble, no arrow
+
+The user asked to move the bubble when it is in the way, and to drop its arrow. The bubble has a grabber at its top
+and drags from anywhere on it (a tap stays a tap: Next, Back, Skip); it stays 8 pt inside the free area (under the band,
+above the keyboard or the home indicator), draws over the target's frame, and goes back to its place at the next
+step. No arrow: the blinking frame alone shows the target. VoiceOver users don't drag it; it hides nothing from them.

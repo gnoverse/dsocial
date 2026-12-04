@@ -1,4 +1,4 @@
-// Where the guide's bubble goes, with its arrow and the frame around its target, for a target's rect, the window and the keyboard. The
+// Where the guide's bubble goes, and the frame around its target, for a target's rect, the window and the keyboard. The
 // bubble rests at the bottom, and never sits on its target nor under the keyboard. Imports nothing from React Native, for Node's test runner.
 import type { Rect } from "./targets.ts";
 
@@ -7,8 +7,7 @@ export const FRAME_PAD = 9;
 export const FRAME_HALO = 4;
 /** The frame's least distance from the window's sides. */
 export const EDGE = 2;
-export const ARROW = 12;
-/** Between a target and the bubble against it: the frame and its halo, then the arrow's tip. */
+/** Between a target and the bubble against it: the frame and its halo, then a little room. */
 export const GAP = 16;
 /** Room kept for the bubble when its target sits near an edge of the free area: about its height, generously. */
 const ROOM = 170;
@@ -22,7 +21,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, Ma
 type At = { left: number; top?: number; bottom?: number };
 
 /** `compact`: the bubble drops its title and tightens, to fit where the full one wouldn't. */
-export type Placement = { bubble: At; arrow: At | null; frame: Rect | null; compact: boolean };
+export type Placement = { bubble: At; frame: Rect | null; compact: boolean };
 
 /**
  * The bubble rests at the bottom: above the feed's + button and the buttons screens have at the bottom, or right above
@@ -74,9 +73,9 @@ export function placeBubble(p: {
     const field = keyboard > 0 && p.focused ? lift(p.focused) : undefined;
     if (field && !clearAbove(field)) {
       const { at, compact } = side(field, centredLeft);
-      return { bubble: at, arrow: null, frame: null, compact };
+      return { bubble: at, frame: null, compact };
     }
-    return { bubble: { left: centredLeft, bottom: rest }, arrow: null, frame: null, compact: false };
+    return { bubble: { left: centredLeft, bottom: rest }, frame: null, compact: false };
   }
 
   rect = lift(rect);
@@ -86,12 +85,25 @@ export function placeBubble(p: {
   const fx = Math.max(EDGE, rect.x - FRAME_PAD);
   const fw = Math.min(width - EDGE, rect.x + rect.w + FRAME_PAD) - fx;
   const frame = { x: fx, y: rect.y - FRAME_PAD, w: fw, h: rect.h + 2 * FRAME_PAD };
-  // At rest, away from the target: centred and without an arrow, the frame alone shows the target.
-  if (clearAbove(rect)) return { bubble: { left: centredLeft, bottom: rest }, arrow: null, frame, compact: false };
-  // Against the target: shifted toward it, the arrow pointing at it.
+  // The frame alone shows the target. At rest, away from the target: centred.
+  if (clearAbove(rect)) return { bubble: { left: centredLeft, bottom: rest }, frame, compact: false };
+  // Against the target: shifted toward it.
   const left = clamp(cx - bw / 2, 16, width - 16 - bw);
-  const { below, at: bubble, compact } = side(rect, left);
-  const ax = clamp(cx - left - ARROW / 2, 14, bw - 14 - ARROW);
-  const arrow = below ? { left: ax, top: -ARROW / 2 } : { left: ax, bottom: -ARROW / 2 };
-  return { bubble, arrow, frame, compact };
+  const { at: bubble, compact } = side(rect, left);
+  return { bubble, frame, compact };
+}
+
+/**
+ * The user's drag of the bubble, `o` from where placeBubble put it (`box`, as laid out), kept so that the bubble stays
+ * in `area` (the free area: under the status bar, above the keyboard or the home indicator).
+ */
+export function clampDrag(
+  o: { x: number; y: number },
+  box: Rect,
+  area: { top: number; bottom: number; left: number; right: number }
+): { x: number; y: number } {
+  return {
+    x: clamp(o.x, area.left - box.x, area.right - (box.x + box.w)),
+    y: clamp(o.y, area.top - box.y, area.bottom - (box.y + box.h)),
+  };
 }

@@ -1,11 +1,24 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, Animated, Easing, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Keyboard,
+  PanResponder,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname } from "expo-router";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
 import { STEPS } from "@gno/demo/guide/steps";
 import { pickAnchor, targetsStore, type Rect } from "@gno/demo/guide/targets";
-import { ARROW, FRAME_HALO, placeBubble } from "@gno/demo/guide/place";
+import { clampDrag, FRAME_HALO, placeBubble } from "@gno/demo/guide/place";
 import { useKeyboardHeight } from "@gno/hooks/use-keyboard-visible";
 import { theme } from "@gno/styles/theme";
 import { confirmLeave } from "./confirm";
@@ -15,10 +28,13 @@ import { useGuideControls } from "./use-guide-controls";
 
 const MAX_WIDTH = 360;
 const YELLOW = "#ffcc00";
+/** The least room between a dragged bubble and the free area's edges. */
+const MARGIN = 8;
 
 /**
- * The guide's step in a white bubble with an arrow at what it is about and a blinking yellow frame around it; the app around
- * stays usable, and the bubble keeps clear of the keyboard and of the field it points at. Next does the step (see
+ * The guide's step in a white bubble and a blinking yellow frame around what it is about; the app around stays usable,
+ * and the bubble keeps clear of the keyboard and of the field it is about. The user can drag it away by its handle (or
+ * anywhere on it) when it is in the way; it goes back to its place at the next step. Next does the step (see
  * useGuideControls), Back goes to the previous one, Skip asks whether to leave the demo (Stay closes the guide).
  * Nothing outside demo mode or once the guide is over.
  */
@@ -35,6 +51,17 @@ export function GuideBubble() {
   // Only while the bubble shows: the bubble is mounted in the real app too.
   const focused = useFocusedField(on && stepIndex !== null && !hidden && keyboard > 0);
 
+  // Where the bubble was laid out, in the window, for its drag to stay in the free area.
+  const [box, setBox] = useState<Rect | undefined>(undefined);
+  const area = {
+    top: insets.top + MARGIN,
+    bottom: height - Math.max(insets.bottom, keyboard) - MARGIN,
+    left: MARGIN,
+    right: width - MARGIN,
+  };
+  const bound = (o: { x: number; y: number }) => (box ? clampDrag(o, box, area) : o);
+  const drag = useDrag(stepIndex, bound);
+
   const step = on && stepIndex !== null && !hidden ? STEPS[stepIndex] : undefined;
   const anchor = step ? pickAnchor(step, rects) : undefined;
 
@@ -47,7 +74,7 @@ export function GuideBubble() {
   if (!step || !anchor || stepIndex === null) return null;
 
   const target = anchor.id ? rects[anchor.id] : undefined;
-  // A target can be laid out but scrolled out of view (a card lower in the feed): no arrow then, say where it is.
+  // A target can be laid out but scrolled out of view (a card lower in the feed): no frame then, say where it is.
   // The demo's own badge and banner are fixed over the screens: never scrolled.
   const scrolls = !!target && !anchor.id?.startsWith("demo.");
   const above = scrolls && target.y + target.h < insets.top + 44;
@@ -61,7 +88,7 @@ export function GuideBubble() {
   const last = stepIndex === STEPS.length - 1;
   const bw = Math.min(width - 32, MAX_WIDTH);
 
-  const { bubble: place, arrow, frame, compact } = placeBubble({
+  const { bubble: place, frame, compact } = placeBubble({
     rect,
     width,
     height,
@@ -78,10 +105,17 @@ export function GuideBubble() {
 
   return (
     <TopOverlay>
-      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      {/* The frame, then the bubble over it, each in its own layer: a dragged bubble covers the frame. */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {frame ? <Frame at={frame} /> : null}
-        <View style={[styles.bubble, compact && styles.compact, { width: bw }, place]}>
-          {arrow ? <View style={[styles.arrow, arrow]} /> : null}
+      </View>
+      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <View
+          style={[styles.bubble, compact && styles.compact, { width: bw }, place, { transform: translate(bound(drag)) }]}
+          onLayout={(e) => setBox(rectOf(e.nativeEvent.layout))}
+          {...drag.panHandlers}
+        >
+          <View style={styles.handle} importantForAccessibility="no" accessibilityElementsHidden />
           {/* Compact where the full bubble would cover the field being typed in (a small phone). */}
           {compact ? null : <Text style={styles.title}>{step.title}</Text>}
           <Text style={styles.body} accessibilityLiveRegion="polite">
@@ -126,6 +160,34 @@ export function GuideBubble() {
       </View>
     </TopOverlay>
   );
+}
+
+const rectOf = (l: { x: number; y: number; width: number; height: number }): Rect => ({ x: l.x, y: l.y, w: l.width, h: l.height });
+const translate = (o: { x: number; y: number }) => [{ translateX: o.x }, { translateY: o.y }];
+
+/**
+ * The user's drag of the bubble, from where it is placed, kept in bounds by `bound`; back to its place when `reset`
+ * changes (a new step). A tap stays a tap (Next, Back, Skip): only a move drags.
+ */
+function useDrag(reset: unknown, bound: (o: { x: number; y: number }) => { x: number; y: number }) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const latest = useRef({ offset, bound });
+  latest.current = { offset: bound(offset), bound };
+  const start = useRef(offset);
+  useEffect(() => setOffset({ x: 0, y: 0 }), [reset]);
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 6,
+        onPanResponderGrant: () => {
+          start.current = latest.current.offset;
+        },
+        onPanResponderMove: (_, g) => setOffset(latest.current.bound({ x: start.current.x + g.dx, y: start.current.y + g.dy })),
+        onPanResponderTerminationRequest: () => false,
+      }),
+    []
+  );
+  return { ...offset, panHandlers: pan.panHandlers };
 }
 
 /** Where the text field being typed in is, while `active` (the keyboard is up), measured again as it moves. */
@@ -206,6 +268,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.white,
     borderRadius: 14,
     padding: 14,
+    paddingTop: 8,
     gap: 4,
     shadowColor: "#040D20",
     shadowOpacity: 0.28,
@@ -213,16 +276,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
-  arrow: {
-    position: "absolute",
-    width: ARROW,
-    height: ARROW,
-    backgroundColor: theme.colors.white,
-    transform: [{ rotate: "45deg" }],
-  },
+  // Like an iOS sheet's grabber: the bubble can be dragged.
+  handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: theme.colors.line, marginBottom: 4 },
   title: { ...theme.type.sectionLabel, fontSize: 11, color: theme.colors.textMuted },
   body: { ...theme.type.body, fontSize: 14, lineHeight: 20, color: theme.colors.text },
-  compact: { paddingVertical: 10 },
+  compact: { paddingTop: 6, paddingBottom: 10 },
   foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, gap: 8 },
   footCompact: { marginTop: 4 },
   skip: { ...theme.type.button, fontSize: 14, color: theme.colors.textMuted },
