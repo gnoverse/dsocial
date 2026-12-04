@@ -18,7 +18,8 @@ Plan 1 finished on 2026-12-04 (branch `feat/moderation`). What later plans must 
 ## For plan 4 (onyx-1 deployment)
 
 - The first admin **and** moderator is fixed in the realm source: Berty's account `g1qynsu9dwj9lq0m5fkje7jh6qy3md80ztqnshhm` (`initialAdmin`, decided by the user 2026-12-04), whatever key submits the package. Never deploy a tree where the integration patch replaced it with test1 (`make gno.integration` restores it; check `grep initialAdmin realm/moderation.gno` before deploying).
-- Deploy `gno.land/p/nym-berty000/moderation/v0` before the realm; the realm's gnomod `module` is overridden by the deploy path.
+- The realm path is `gno.land/r/nym-berty000/social` on every network (user's decision 2026-12-04): onyx-1, the Berty server, local gnodev. Deploy `gno.land/p/nym-berty000/moderation/v0` before the realm.
+- The Berty server (`tools/infra`, a gnodev) must be redeployed from this tree to serve the new path; its gnodev now loads `/dsocial/moderation` before `/dsocial/realm`. Posts made on the old `r/berty/social` do not move to the new path.
 - Run the moderator page's gnokey commands verbatim on gnodev, then on onyx-1, to confirm `-gas-wanted 50000000`.
 - A contract proposed with `ProposeAdminContract` must be able to call every admin act it will need.
 
