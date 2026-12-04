@@ -49,6 +49,21 @@ test("a tall field on a small phone with the keyboard up: a compact bubble betwe
   assert.ok(p.bubble.top! + COMPACT_HEIGHT <= 667 - 260, `top ${p.bubble.top} under the keyboard`);
 });
 
+test("the New post field as measured on an iPhone SE: the bubble under it, never over the Cancel / Post bar", () => {
+  // The field 145-305, the keyboard 261 tall: 109 points above the field, 85 under it.
+  const se = { width: 375, height: 667, insets: { top: 20, bottom: 0 }, bubbleWidth: 343, keyboard: 261 };
+  const p = placeBubble({ ...se, rect: { x: 72, y: 145, w: 287, h: 160 } });
+  assert.equal(p.compact, true);
+  assert.notEqual(p.bubble.top, undefined, "under the field");
+  assert.ok(p.bubble.top! + COMPACT_HEIGHT <= 667 - 261, `top ${p.bubble.top} under the keyboard`);
+});
+
+test("above a target, the bubble keeps off the screen's top bar", () => {
+  // A short target high on the screen, the keyboard taking the room under it.
+  const p = placeBubble({ ...base, rect: { x: 0, y: 250, w: 390, h: 200 }, keyboard: 336 });
+  if (p.bubble.bottom !== undefined) assert.ok(H - p.bubble.bottom - COMPACT_HEIGHT >= insets.top + 44, "over the top bar");
+});
+
 test("with room, the bubble is not compact", () => {
   assert.equal(placeBubble({ ...base, rect: { x: 60, y: 55, w: 310, h: 40 }, keyboard: 336 }).compact, false);
   assert.equal(placeBubble({ ...base, rect: { x: 0, y: 300, w: 390, h: 40 }, keyboard: 336 }).compact, false);

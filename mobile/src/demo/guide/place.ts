@@ -12,6 +12,8 @@ export const ARROW = 12;
 export const GAP = 16;
 /** Room kept for the bubble when its target sits near an edge of the free area: about its height, generously. */
 const ROOM = 170;
+/** Every screen's top bar (its title, Back, Cancel / Post), under the top safe area: the bubble keeps off it. */
+const TOP_BAR = 44;
 /** The same for the compact bubble (no title, tighter padding), used where the full one doesn't fit. */
 export const COMPACT_HEIGHT = 104;
 
@@ -53,13 +55,13 @@ export function placeBubble(p: {
   // when the full bubble fits on neither.
   const side = (r: Rect, left: number): { below: boolean; at: At; compact: boolean } => {
     const roomBelow = height - freeBottom - (r.y + r.h) - GAP;
-    const roomAbove = r.y - insets.top - GAP;
+    const roomAbove = r.y - insets.top - TOP_BAR - GAP;
     const below = roomBelow >= ROOM || roomBelow >= roomAbove;
     const compact = Math.max(roomBelow, roomAbove) < ROOM;
     const size = compact ? COMPACT_HEIGHT : ROOM;
     const at = below
       ? { left, top: clamp(r.y + r.h + GAP, insets.top + 8, height - freeBottom - size) }
-      : { left, bottom: clamp(height - r.y + GAP, freeBottom + 8, height - insets.top - size) };
+      : { left, bottom: clamp(height - r.y + GAP, freeBottom + 8, height - insets.top - TOP_BAR - size) };
     return { below, at, compact };
   };
 

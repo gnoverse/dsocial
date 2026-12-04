@@ -129,3 +129,19 @@ reply from the reply itself. The user picked: open a reply, and have step 5 go t
 - maya_lin's reply becomes "Welcome to dSocial! 👋 Great to see you on #gnoland.": step 6's `thread.hashtag` is then on
   the screen step 5 leaves the user on (her opened reply), whichever way they did step 5.
 - `openedPostTarget` finds a hashtag with the realm's rules (`HASHTAG_PATTERN`).
+
+## Addendum: Next goes one screen at a time
+
+The user found Next at "Write a post" posting at once, skipping the composer. Next now does what the user would, one
+screen at a time: where the step needs a screen first, Next opens it and the guide stays on the step; there, Next does
+the step's action with what the screen holds.
+
+- Step 3: Next opens the composer with "Hello dSocial! #gnoland" in it; in the composer, Next posts what it holds (that
+  text if emptied) and shows the feed. The feed's button is a pen: its bubble says "Tap this button to write a post."
+- Step 5: Next opens maya_lin's reply with "Hello! 👋" in its field; on her reply, Next sends what the field holds, and
+  the field empties.
+- Step 7: Next opens kenji_m's profile; there, Next follows.
+- The focused composer, opened post or profile tells Next what it is (`guide/screen.ts`, `useGuideScreen`).
+- Found on the iPhone SE: with the keyboard up, the New post field leaves the bubble less room under it than above,
+  and the bubble covered Cancel / Post. The bubble keeps off every screen's 44 pt top bar, and the DEMO band's room is
+  not kept where the band is not drawn (iOS sheets).

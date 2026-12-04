@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname } from "expo-router";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
-import { hidesBandOnIos } from "@gno/demo/band";
+import { bandRoom } from "@gno/demo/band";
 import { theme } from "@gno/styles/theme";
 import { confirmLeave } from "./confirm";
 import { DEMO_AMBER } from "./demo-pill";
@@ -20,7 +20,9 @@ export const DEMO_BAND = 20;
 export function DemoInsets({ children }: { children: React.ReactNode }) {
   const on = useDemo((s) => s.on);
   const insets = useSafeAreaInsets();
-  const value = useMemo(() => (on ? { ...insets, top: insets.top + DEMO_BAND } : insets), [on, insets]);
+  // None where the band is not drawn (an iOS sheet): the sheet's content and the guide's bubble keep their place.
+  const room = bandRoom({ on, ios: Platform.OS === "ios", pathname: usePathname() }, DEMO_BAND);
+  const value = useMemo(() => (room ? { ...insets, top: insets.top + room } : insets), [room, insets]);
   return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
 }
 
@@ -30,7 +32,7 @@ export function DemoBadge() {
   // The real insets: this sits outside DemoInsets.
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  if (!on || (Platform.OS === "ios" && hidesBandOnIos(pathname))) return null;
+  if (!bandRoom({ on, ios: Platform.OS === "ios", pathname }, DEMO_BAND)) return null;
   return (
     <TopOverlay>
       <View style={[styles.row, { top: insets.top }]} pointerEvents="box-none">

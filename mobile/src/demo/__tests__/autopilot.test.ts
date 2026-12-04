@@ -39,27 +39,41 @@ test("gnod: AddReaction on the guide's gnod post, then not again", () => {
   assert.deepEqual(nextAction(step("gnod"), world), { show: { kind: "feed" } });
 });
 
-test("reply: PostReply to maya_lin's reply under the user's first post (brought now if late), which opens", () => {
+test("reply, away from maya_lin's reply: brings it if late, opens it with an answer to send, the guide stays", () => {
   const world = newWorld(); // its scheduler never fires: the reply is late
   world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi #gnoland"]] }, world.me);
   const first = world.firstThreadId()!;
-  const a = nextAction(step("reply"), world);
+  const a = nextAction(step("reply"), world, { kind: "post", post: { user_posts_addr: world.me, thread_id: first, id: String(first) }, text: "" });
   const welcome = world.welcomeReplyId()!;
   assert.notEqual(welcome, undefined);
-  assert.deepEqual(a.call, {
-    packagePath: "r",
-    fnc: "PostReply",
-    args: [
-      ["userPostsAddr", world.me],
-      ["threadid", String(first)],
-      ["postid", String(welcome)],
-      ["body", NEXT_REPLY],
-    ],
+  assert.deepEqual(a, { show: { kind: "reply", address: world.me, threadId: first, replyId: welcome, text: NEXT_REPLY }, stay: true });
+});
+
+test("reply, on maya_lin's reply: answers it with what the field holds (the guide's answer if empty), stays there", () => {
+  const world = newWorld();
+  world.apply({ packagePath: "r", fnc: "PostMessage", args: [["body", "hi"]] }, world.me);
+  world.hurryWelcomeReply();
+  const first = world.firstThreadId()!;
+  const welcome = world.welcomeReplyId()!;
+  const on = (text: string) =>
+    nextAction(step("reply"), world, { kind: "post", post: { user_posts_addr: world.me, thread_id: first, id: String(welcome) }, text });
+  const a = on(" Thanks! ");
+  assert.deepEqual(a, {
+    call: {
+      packagePath: "r",
+      fnc: "PostReply",
+      args: [
+        ["userPostsAddr", world.me],
+        ["threadid", String(first)],
+        ["postid", String(welcome)],
+        ["body", "Thanks!"],
+      ],
+    },
+    show: { kind: "stay" },
   });
-  assert.deepEqual(a.show, { kind: "reply", address: world.me, threadId: first, replyId: welcome });
-  world.apply(a.call!, world.me); // the world takes it
-  const under = world.threadPosts(world.me, first, welcome, 0, 10).posts.map((p) => p.post.body);
-  assert.deepEqual(under, [NEXT_REPLY]);
+  assert.deepEqual(on("").call!.args.at(-1), ["body", NEXT_REPLY]);
+  world.apply(a.call!, world.me); // the world takes it: under her reply
+  assert.deepEqual(world.threadPosts(world.me, first, welcome, 0, 10).posts.map((p) => p.post.body), ["Thanks!"]);
 });
 
 test("reply before the user posted anything: PostReply to the guide's thread, then that thread", () => {
@@ -85,11 +99,11 @@ test("post, from anywhere but the composer: opens the composer with a post to se
 });
 
 test("post, in the composer: posts what it holds (the guide's post if empty), then the feed", () => {
-  assert.deepEqual(nextAction(step("post"), newWorld(), { composer: " Hi there #gno " }), {
+  assert.deepEqual(nextAction(step("post"), newWorld(), { kind: "composer", text: " Hi there #gno " }), {
     call: { packagePath: "r", fnc: "PostMessage", args: [["body", "Hi there #gno"]] },
     show: { kind: "feed" },
   });
-  assert.deepEqual(nextAction(step("post"), newWorld(), { composer: "  " }).call, {
+  assert.deepEqual(nextAction(step("post"), newWorld(), { kind: "composer", text: "  " }).call, {
     packagePath: "r",
     fnc: "PostMessage",
     args: [["body", NEXT_POST]],
@@ -121,17 +135,19 @@ test("replied: Next brings maya_lin's reply now if it has not come, once", () =>
   assert.equal(replies, 1);
 });
 
-test("follow: Follow kenji_m, then not again; kenji_m's profile", () => {
+test("follow: opens kenji_m's profile (the guide stays); there, follows; once followed, the profile and on", () => {
   const world = newWorld();
   const kenji = world.userByName("kenji_m")!.address;
-  const a = nextAction(step("follow"), world);
-  assert.deepEqual(a, {
-    call: { packagePath: "r", fnc: "Follow", args: [["followedAddr", kenji]] },
+  assert.deepEqual(nextAction(step("follow"), world), { show: { kind: "account", name: "kenji_m" }, stay: true });
+  assert.deepEqual(nextAction(step("follow"), world, { kind: "account", name: "theo_dev" }), {
     show: { kind: "account", name: "kenji_m" },
+    stay: true,
   });
+  const a = nextAction(step("follow"), world, { kind: "account", name: "kenji_m" });
+  assert.deepEqual(a, { call: { packagePath: "r", fnc: "Follow", args: [["followedAddr", kenji]] }, show: { kind: "stay" } });
   world.apply(a.call!, world.me);
-  assert.equal(world.follows(world.me, kenji), true);
   assert.deepEqual(nextAction(step("follow"), world), { show: { kind: "account", name: "kenji_m" } });
+  assert.deepEqual(nextAction(step("follow"), world, { kind: "account", name: "kenji_m" }), { show: { kind: "stay" } });
 });
 
 test("hashtag, profile, end", () => {

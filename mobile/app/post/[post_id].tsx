@@ -26,18 +26,20 @@ import { useWorldChanged } from "@gno/demo/demo-provider";
 import { demoStore, isDemo } from "@gno/demo/use-demo";
 import { composerTarget, opensRepliedFirstPost, replyCardTarget } from "@gno/demo/guide/targets";
 import { GuideTarget } from "@gno/components/demo/guide-target";
+import { useGuideScreen } from "@gno/components/demo/use-guide-screen";
 import { theme } from "@gno/styles/theme";
 import { RichTextInputRef } from "@gno/components/ui/rich-text-input";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 function Page() {
-  const [replyContent, setReplyContent] = useState("");
+  // `text`: an answer to start from (the demo guide's Next opens a reply with one).
+  const params = useLocalSearchParams<{ post_id?: string; address?: string; text?: string }>();
+  const [replyContent, setReplyContent] = useState(params.text ?? "");
   const [error, setError] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [thread, setThread] = useState<Post[]>([]);
 
   // The opened post is one global: keep this screen's own when a reply opened above it takes the global.
-  const params = useLocalSearchParams<{ post_id?: string; address?: string }>();
   const opened = useAppSelector(selectPostToReply);
   const own = useRef(opened);
   if (opened && isRoutePost(params, opened)) own.current = opened;
@@ -48,6 +50,17 @@ function Page() {
     refreshed && String(refreshed.id) === String(p.id) && refreshed.user_posts_addr === p.user_posts_addr ? refreshed : p;
   const router = useRouter();
   const dispatch = useAppDispatch();
+  // For the demo guide's Next, which answers with what the field holds.
+  useGuideScreen(
+    post
+      ? {
+          kind: "post",
+          post: { user_posts_addr: post.user_posts_addr, thread_id: post.thread_id, id: post.id },
+          text: replyContent,
+          sent: () => setReplyContent(""),
+        }
+      : undefined
+  );
   const account = useAppSelector(selectAccount);
   const guest = useAppSelector(selectIsGuest);
   const navigation = useNavigation();

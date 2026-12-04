@@ -5,6 +5,7 @@ import type { FeedController } from "@gno/components/view/feed/feed-view";
 import { useSearch } from "@gno/hooks/use-search";
 import { Following, Post, User } from "@gno/types";
 import { postRoute } from "@gno/utils/post-route";
+import { useGuideScreen } from "@gno/components/demo/use-guide-screen";
 import { setPostToReply, useAppDispatch, useAppSelector, selectAccount, gnodTxAndRedirectToSign } from "@gno/redux";
 import { followTxAndRedirectToSign, selectProfileAccountName, setFollows, unfollowTxAndRedirectToSign } from "redux/features/profileSlice";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
@@ -18,6 +19,8 @@ import { useWorldChanged } from "@gno/demo/demo-provider";
 
 export default function Page() {
   const accountName = useAppSelector(selectProfileAccountName)
+  // For the demo guide's Next, which follows kenji_m from his profile.
+  useGuideScreen(accountName ? { kind: "account", name: accountName } : undefined);
 
   const [error, setError] = useState<string | undefined>(undefined);
   const [user, setUser] = useState<User | undefined>(undefined);

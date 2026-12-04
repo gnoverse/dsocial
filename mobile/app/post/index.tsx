@@ -12,7 +12,7 @@ import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { GuideSheet } from "@gno/components/demo/guide-sheet";
-import { composerDraft } from "@gno/demo/guide/composer-draft";
+import { useGuideScreen } from "@gno/components/demo/use-guide-screen";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
 
@@ -48,8 +48,7 @@ export default function Search() {
   }, [navigation]);
 
   // For the demo guide's Next, which posts what the composer holds.
-  useEffect(() => composerDraft.set(postContent), [postContent]);
-  useEffect(() => () => composerDraft.set(undefined), []);
+  useGuideScreen({ kind: "composer", text: postContent });
 
   const onPressPost = async () => {
     if (!account || !account.bech32) throw new Error("No active account: " + JSON.stringify(account));

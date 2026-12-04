@@ -68,7 +68,7 @@ export const openedPostTarget = (post: { post: string }): string | undefined =>
 type ThreadPost = { user_posts_addr: string; thread_id: string | number; id: string | number };
 
 /** maya_lin's scripted reply to the user's first post. */
-const isWelcomeReply = (post: ThreadPost, world: Pick<World, "firstThreadId" | "welcomeReplyId" | "me">): boolean => {
+export const isWelcomeReply = (post: ThreadPost, world: Pick<World, "firstThreadId" | "welcomeReplyId" | "me">): boolean => {
   const welcome = world.welcomeReplyId();
   return (
     welcome !== undefined &&

@@ -6,7 +6,7 @@ import { demoStore } from "@gno/demo/use-demo";
 import { STEPS } from "@gno/demo/guide/steps";
 import { nextAction, type GuideShow } from "@gno/demo/guide/autopilot";
 import { postRoute } from "@gno/utils/post-route";
-import { composerDraft } from "@gno/demo/guide/composer-draft";
+import { guideScreen } from "@gno/demo/guide/screen";
 
 /** The least time between two Nexts. */
 const HOLD_MS = 500;
@@ -40,7 +40,8 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
         const reply = (await feed.fetchThread(thread)).data.find((p) => Number(p.id) === where.replyId);
         if (!reply) throw new Error(`No reply ${where.replyId} in thread ${where.threadId} of ${where.address}`);
         await dispatch(setPostToReply(reply));
-        router.push(postRoute(reply));
+        const route = postRoute(reply);
+        router.push({ ...route, params: { ...route.params, text: where.text } });
         return;
       }
       case "account":
@@ -75,8 +76,10 @@ export function useGuideControls(): { next: () => void; back: () => void; busy: 
     setBusy(true);
     const started = Date.now();
     try {
-      const { call, show: where, stay } = nextAction(step, world, { composer: composerDraft.get() });
+      const screen = guideScreen.get();
+      const { call, show: where, stay } = nextAction(step, world, screen);
       if (call) world.apply(call, world.me);
+      if (call && screen?.kind === "post") screen.sent?.();
       if (stay) {
         // Next only opened the step's screen: the step is still to do there.
         await show(where);

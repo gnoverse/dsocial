@@ -8,3 +8,7 @@
 const IOS_SHEETS = ["/post", "/repost", "/push-notifications", "/account/following", "/account/followers"];
 
 export const hidesBandOnIos = (pathname: string): boolean => IOS_SHEETS.includes(pathname);
+
+/** The room the band takes under the top safe area: `band` where it is drawn, 0 where it is not. */
+export const bandRoom = (s: { on: boolean; ios: boolean; pathname: string }, band: number): number =>
+  s.on && !(s.ios && hidesBandOnIos(s.pathname)) ? band : 0;
