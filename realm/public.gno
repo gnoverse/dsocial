@@ -23,6 +23,8 @@ func PostMessage(cur realm, body string) PostID {
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
+	checkText(body)
 	userPosts := getOrCreateUserPosts(caller, usernameOf(caller))
 	thread := userPosts.addThread(body)
 	return thread.id
@@ -39,6 +41,8 @@ func PostReply(cur realm, userPostsAddr address, threadid, postid PostID, body s
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
+	checkText(body)
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
 		panic("posts for userPostsAddr do not exist")
@@ -47,6 +51,7 @@ func PostReply(cur realm, userPostsAddr address, threadid, postid PostID, body s
 	if thread == nil {
 		panic("threadid in user posts does not exist")
 	}
+	assertNotBlocked(thread.creator, caller)
 	if postid == threadid {
 		reply := thread.addReply(caller, body)
 		return reply.id
@@ -55,6 +60,7 @@ func PostReply(cur realm, userPostsAddr address, threadid, postid PostID, body s
 		if post == nil {
 			panic("postid does not exist")
 		}
+		assertNotBlocked(post.creator, caller)
 		reply := post.addReply(caller, body)
 		return reply.id
 	}
@@ -69,11 +75,11 @@ func RepostThread(cur realm, userPostsAddr address, threadid PostID, comment str
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
+	checkText(comment)
 	if userPostsAddr == caller {
 		panic("Cannot repost a user's own message")
 	}
-
-	dstUserPosts := getOrCreateUserPosts(caller, usernameOf(caller))
 
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
@@ -83,6 +89,9 @@ func RepostThread(cur realm, userPostsAddr address, threadid PostID, comment str
 	if thread == nil {
 		panic("threadid in user posts does not exist")
 	}
+	assertNotBlocked(thread.creator, caller)
+
+	dstUserPosts := getOrCreateUserPosts(caller, usernameOf(caller))
 	repost := thread.addRepostTo(caller, comment, dstUserPosts)
 	return repost.id
 }
@@ -241,9 +250,11 @@ func Follow(cur realm, followedAddr address) PostID {
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
 	if followedAddr == caller {
 		panic("you can't follow yourself")
 	}
+	assertNotBlocked(followedAddr, caller)
 
 	// A user can follow someone before doing any posts, so create the UserPosts if needed.
 	userPosts := getOrCreateUserPosts(caller, usernameOf(caller))
@@ -256,6 +267,7 @@ func Unfollow(cur realm, followedAddr address) {
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
 	userPosts := getUserPosts(caller)
 	if userPosts == nil {
 		// We don't expect this, but just do nothing.
@@ -276,6 +288,7 @@ func AddReaction(cur realm, userPostsAddr address, threadid, postid PostID, reac
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
 		panic("posts for userPostsAddr do not exist")
@@ -285,12 +298,14 @@ func AddReaction(cur realm, userPostsAddr address, threadid, postid PostID, reac
 		panic("threadid in user posts does not exist")
 	}
 	if postid == threadid {
+		assertNotBlocked(thread.creator, caller)
 		return thread.addReaction(caller, reaction)
 	} else {
 		post := thread.GetReply(postid)
 		if post == nil {
 			panic("postid does not exist")
 		}
+		assertNotBlocked(post.creator, caller)
 		return post.addReaction(caller, reaction)
 	}
 }
@@ -306,6 +321,7 @@ func RemoveReaction(cur realm, userPostsAddr address, threadid, postid PostID, r
 		panic("spoofed realm")
 	}
 	caller := cur.Previous().Address()
+	assertCanWrite(caller)
 	userPosts := getUserPosts(userPostsAddr)
 	if userPosts == nil {
 		panic("posts for userPostsAddr do not exist")
