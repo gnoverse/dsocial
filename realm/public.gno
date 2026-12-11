@@ -403,6 +403,36 @@ func GetJsonUserPostsInfo(addr address) string {
 	return string(json)
 }
 
+// RefreshName updates the name under which the realm lists addr (search, and the URL of its page and threads) to
+// the one addr has in r/sys/users now, or its address if it has none. The realm takes an account's name when it first
+// posts or follows: an account which did so before registering a name, or which changed it since, stays listed under
+// the old one until a refresh. Anyone can call it: it only reads r/sys/users. It does nothing for an account the realm
+// doesn't know. The old URLs, by address, still work.
+func RefreshName(cur realm, addr address) {
+	if !cur.IsCurrent() {
+		panic("spoofed realm")
+	}
+	userPosts := getUserPosts(addr)
+	if userPosts == nil {
+		return
+	}
+	name := usernameOf(addr)
+	if name == "" {
+		name = addr.String()
+	}
+	prefix := gRealmPath + ":"
+	if userPosts.url == prefix+name {
+		return
+	}
+	// Drop the old name, unless it already lists another account (who took the name since).
+	oldName := strings.TrimPrefix(userPosts.url, prefix)
+	if listed := gUserAddressByName.Get(oldName); listed != nil && listed.(address) == addr {
+		gUserAddressByName.Remove(oldName)
+	}
+	gUserAddressByName.Set(name, addr)
+	userPosts.url = prefix + name
+}
+
 // Get the UserPosts for the user with the given address, and return
 // the list of followers. If the user address is not found, return "".
 // Limit the response to entries from startIndex up to (not including) endIndex.
