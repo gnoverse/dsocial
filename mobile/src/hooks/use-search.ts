@@ -2,6 +2,7 @@ import { GetJsonFollowersResult, GetJsonFollowingResult, User } from "@gno/types
 import { getActiveNetwork } from "@gno/utils/network-store";
 import { useGno } from "@gno/provider/gno-provider";
 import { buildQuery, parseQEvalJson } from "@gno/utils/realm-queries";
+import { lookUpAccount } from "@gno/utils/account-lookup";
 
 const MAX_RESULT = 10;
 
@@ -33,17 +34,33 @@ export const useSearch = () => {
     return json ?? { n_following: 0, following: [] };
   }
 
-  async function getJsonUserByName(username: string) : Promise<User | undefined> {
-
-    const result = await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonUserByName", name: username }));
-    const json = (await convertToJson(result));
-    if (!json) return undefined;
-    // GetJsonUserByName returns an address as bech32 hex.
-    // To keep consistency with the rest of the app, we'll convert it to a ui8int string.
-    json.bech32 = json.address as string;
-    json.address = await gnonative.addressFromBech32(json.address as string);
-
-    return json as User;
+  // The account of a name as search lists it: a registered name, or the address of an account without one (see
+  // lookUpAccount).
+  async function getJsonUserByName(username: string): Promise<User | undefined> {
+    const userOf = async (fn: "GetJsonUserByName" | "GetJsonUserByAddress", key: string) => {
+      const q = fn === "GetJsonUserByName" ? buildQuery({ fn, name: key }) : buildQuery({ fn, address: key });
+      // The realm returns "" for no such user, or a hidden one; the address in bech32.
+      const json = await convertToJson(await gnonative.qEval(getActiveNetwork().realm, q));
+      return json ? { name: json.name as string, bech32: json.address as string } : undefined;
+    };
+    const found = await lookUpAccount(username, {
+      byName: (name) => userOf("GetJsonUserByName", name),
+      byAddress: (address) => userOf("GetJsonUserByAddress", address),
+      // GetJsonFollowers returns "" for an address the realm has no posts or follows for.
+      known: async (address) =>
+        !!(await convertToJson(
+          await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonFollowers", address, start: 0, end: 0 }))
+        )),
+      hidden: async (address) => {
+        const state = await convertToJson(
+          await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonModerationState", address }))
+        );
+        return !!state?.account_hidden;
+      },
+    });
+    if (!found) return undefined;
+    // To keep consistency with the rest of the app, address is the account's bytes, bech32 its bech32.
+    return { name: found.name, bech32: found.bech32, address: await gnonative.addressFromBech32(found.bech32) } as User;
   }
 
   async function searchUser(q: string, accountToExclude?: User) {

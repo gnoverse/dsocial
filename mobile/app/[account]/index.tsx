@@ -67,9 +67,7 @@ export default function Page() {
     if (!accountName) return;
 
     try {
-      // TODO: This doesn't work for an unregistered user. Will fix after
-      // two updates: Using the new gnoconnect protocol, and updating
-      // to use vm/qeval_json.
+      // A registered name, or the address of an account without one (as search lists it).
       const response = await search.getJsonUserByName(accountName);
 
       if (!response) {
