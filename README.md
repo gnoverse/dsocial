@@ -26,9 +26,11 @@ To send coins to your user account, in another terminal enter the following (wit
 
     curl --location --request POST 'http://localhost:8545' --header 'Content-Type: application/json' --data '{"To": "g1juz2yxmdsa6audkp6ep9vfv80c8p5u76e03vvh"}'
 
-To register the user, enter the following (change jefft000 to your account username):
+To register the user's name, enter the following (change nym-jefft000 to the name you want and the last jefft000 to your gnokey key name).
+Names are registered through `gno.land/r/sys/namereg/v0`, which writes them into `gno.land/r/sys/users` where dSocial reads them.
+A name must match `nym-[a-z]{5,13}[0-9]{3}`. Registration is free: do not pass `-send`.
 
-    gnokey maketx call -pkgpath "gno.land/r/gnoland/users/v1" -func "Register" -args "jefft000" -gas-fee "10000000ugnot" -gas-wanted "100000000" -send "1000000ugnot" -broadcast -chainid dev -remote 127.0.0.1:26657 jefft000
+    gnokey maketx call -pkgpath "gno.land/r/sys/namereg/v0" -func "Register" -args "nym-jefft000" -gas-fee "10000000ugnot" -gas-wanted "100000000" -broadcast -chainid dev -remote 127.0.0.1:26657 jefft000
 
 To post a message, enter the following (change jefft000 to your account username):
 
@@ -36,9 +38,9 @@ To post a message, enter the following (change jefft000 to your account username
 
 Note that this returns the "thread ID" of the new post like "(1 gno.land/r/nym-berty000/social.PostID)".
 
-To view the result in a browser, go to the following URL (change jefft000 to your account username):
+To view the result in a browser, go to the following URL (change nym-jefft000 to your registered name):
 
-    http://127.0.0.1:8888/r/nym-berty000/social:jefft000
+    http://127.0.0.1:8888/r/nym-berty000/social:nym-jefft000
 
 To post a reply, enter the following where THREADID and POSTID are both the thread ID from PostMessage
 (change the account address and jefft000 to your account):
