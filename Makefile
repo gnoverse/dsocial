@@ -29,12 +29,15 @@ gno.lint: gno.prepare
 
 # Run the realm integration tests against a local gnodev, like CI.
 # Patches realm/gnomod.toml to test1's namespace and the realm's initialAdmin to
-# test1 (whose key the tests hold), and restores both afterwards.
+# test1 (whose key the tests hold), and restores both afterwards with git
+# checkout: it refuses to run while either file has uncommitted changes.
 TEST1_ADDR := g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
 
 .PHONY: gno.integration
 gno.integration:
 	@if lsof -i :26657 >/dev/null 2>&1; then echo "port 26657 is already in use"; exit 1; fi
+	@if [ -n "$$(git status --porcelain -- realm/gnomod.toml realm/moderation.gno)" ]; then \
+		echo "realm/gnomod.toml or realm/moderation.gno has uncommitted changes, which this run would discard: commit or stash them first"; exit 1; fi
 	cd $(GNO_DIR) && GOBIN=$(GNO_DIR)/bin go install ./gno.land/cmd/gnokey
 	cd $(GNO_DIR)/contribs/gnodev && GOBIN=$(GNO_DIR)/bin go install .
 	@trap 'kill $$PID 2>/dev/null; git checkout realm/gnomod.toml realm/moderation.gno' EXIT INT TERM; \
