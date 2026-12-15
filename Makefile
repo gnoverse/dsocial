@@ -41,7 +41,7 @@ gno.integration:
 	perl -pi -e 's|module = "$(PKG_REALM)"|module = "gno.land/r/$(TEST1_ADDR)/social"|' realm/gnomod.toml; \
 	perl -pi -e 's|^const initialAdmin = address\("g1[a-z0-9]+"\)|const initialAdmin = address("$(TEST1_ADDR)")|' realm/moderation.gno; \
 	grep -q 'initialAdmin = address("$(TEST1_ADDR)")' realm/moderation.gno || { echo "could not patch initialAdmin"; exit 1; }; \
-	GNOROOT=$(GNO_DIR) $(GNO_DIR)/bin/gnodev staging --no-web --no-watch moderation/ realm/ > $(GNO_DIR)/gnodev.log 2>&1 & PID=$$!; \
+	GNOROOT=$(GNO_DIR) $(GNO_DIR)/bin/gnodev staging --no-web --no-watch --paths gno.land/r/sys/namereg/v0 moderation/ realm/ > $(GNO_DIR)/gnodev.log 2>&1 & PID=$$!; \
 	for i in $$(seq 1 90); do curl -sf http://localhost:26657/status >/dev/null 2>&1 && break; sleep 1; done; \
 	curl -sf http://localhost:26657/status >/dev/null 2>&1 || { echo "gnodev did not start"; cat $(GNO_DIR)/gnodev.log; exit 1; }; \
 	GNOKEY=$(GNO_DIR)/bin/gnokey PKG_PATH=gno.land/r/$(TEST1_ADDR)/social ./realm/tests/test.sh

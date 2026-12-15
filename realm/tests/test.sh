@@ -276,6 +276,101 @@ fi
 
 echo ""
 
+# ── 16. A dismissal takes a post out of its reporter's reports ───────────────
+echo "--- 16. Dismissal ---"
+
+CAROL_ADDR=$(generate_key "$CAROL_NAME")
+[ -n "$CAROL_ADDR" ] && ok "carol generated ($CAROL_ADDR) as $CAROL_NAME" || fail "could not generate carol key"
+OUT=$(fund "$CAROL_ADDR" 50000000ugnot)
+assert_contains "carol funded" "$OUT" "OK"
+OUT=$(tx AcceptTerms "$CAROL_NAME" --args "$TERMS_HASH" 2>&1)
+assert_contains "carol accepts the terms" "$OUT" "OK"
+
+OUT=$(tx PostMessage "$ALICE_NAME" --args "A post carol reports" 2>&1)
+assert_contains "alice posts" "$OUT" "OK"
+REPORTED_ID=$(parse_uint "$OUT")
+REPORTED_KEY="content:$ALICE_ADDR/$REPORTED_ID/$REPORTED_ID"
+REPORTED_TOP="[]UserAndPostID{{UserPostAddr: address(\"$ALICE_ADDR\"), PostID: $REPORTED_ID}}"
+
+OUT=$(tx ReportPost "$CAROL_NAME" \
+    --args "$ALICE_ADDR" --args "$REPORTED_ID" --args "$REPORTED_ID" \
+    --args "spam" --args "" 2>&1)
+assert_contains "carol reports alice's post" "$OUT" "OK"
+OUT=$(qeval "GetJsonModerationState(address(\"$CAROL_ADDR\"))")
+assert_contains "the post is among carol's reports" "$OUT" "$REPORTED_KEY"
+
+OUT=$(tx DismissReports "$CAROL_NAME" --args "$REPORTED_KEY" --args "spam" --args "" 2>&1) || true
+assert_contains "carol cannot dismiss" "$OUT" "unauthorized"
+
+OUT=$(tx DismissReports "$TEST1_NAME" --args "$REPORTED_KEY" --args "spam" --args "integration test" 2>&1)
+echo "$OUT"
+assert_contains "the admin dismisses the reports" "$OUT" "OK"
+OUT=$(qeval "GetJsonModerationState(address(\"$CAROL_ADDR\"))")
+assert_not_contains "the post is no longer among carol's reports" "$OUT" "$REPORTED_KEY"
+OUT=$(qeval "GetJsonTopPostsByID($REPORTED_TOP)")
+assert_contains "the post is still shown to everyone" "$OUT" "A post carol reports"
+
+OUT=$(tx ReportPost "$CAROL_NAME" \
+    --args "$ALICE_ADDR" --args "$REPORTED_ID" --args "$REPORTED_ID" \
+    --args "spam" --args "" 2>&1)
+assert_contains "carol can report it again" "$OUT" "OK"
+OUT=$(tx HidePost "$TEST1_NAME" \
+    --args "$ALICE_ADDR" --args "$REPORTED_ID" --args "$REPORTED_ID" \
+    --args "spam" --args "integration test" 2>&1)
+assert_contains "the admin hides it" "$OUT" "OK"
+OUT=$(qeval "GetJsonTopPostsByID($REPORTED_TOP)")
+assert_not_contains "a hidden post is shown to no one" "$OUT" "A post carol reports"
+OUT=$(qeval "GetJsonModerationState(address(\"$CAROL_ADDR\"))")
+assert_contains "a hidden post stays among carol's reports" "$OUT" "$REPORTED_KEY"
+
+echo ""
+
+# ── 17. RefreshName refreshes the signer's own name ──────────────────────────
+echo "--- 17. RefreshName ---"
+
+# Carol posts before registering a name: the realm lists her under her address.
+OUT=$(tx PostMessage "$CAROL_NAME" --args "Carol before her name" 2>&1)
+assert_contains "carol posts before registering a name" "$OUT" "OK"
+OUT=$(qeval "ListJsonUsersByPrefix(\"$CAROL_ADDR\", 5)")
+assert_contains "carol is listed under her address" "$OUT" "$CAROL_ADDR"
+
+OUT=$(register_nym "$CAROL_NAME" "$CAROL_NYM" 2>&1)
+echo "$OUT"
+assert_contains "carol registers $CAROL_NYM through r/sys/namereg/v0" "$OUT" "OK"
+OUT=$(qeval "ListJsonUsersByPrefix(\"$CAROL_NYM\", 5)")
+assert_not_contains "search does not know her name before a refresh" "$OUT" "$CAROL_NYM"
+
+# Someone else's refresh is about the signer, never carol.
+OUT=$(tx RefreshName "$ALICE_NAME" 2>&1)
+assert_contains "alice's RefreshName succeeds" "$OUT" "OK"
+OUT=$(qeval "ListJsonUsersByPrefix(\"$CAROL_NYM\", 5)")
+assert_not_contains "alice's refresh leaves carol under her address" "$OUT" "$CAROL_NYM"
+
+# Carol refreshes through a session key: the realm sees carol, the master account.
+OUT=$(generate_key "$CAROL_SESSION_NAME")
+[ -n "$OUT" ] && ok "carol's session key generated ($OUT)" || fail "could not generate the session key"
+OUT=$(create_session "$CAROL_NAME" "$CAROL_SESSION_NAME" 2>&1)
+echo "$OUT"
+assert_contains "carol authorizes the session key" "$OUT" "OK"
+OUT=$(tx_session RefreshName "$CAROL_SESSION_NAME" "$CAROL_ADDR" 2>&1)
+echo "$OUT"
+assert_contains "RefreshName signed by carol's session key succeeds" "$OUT" "OK"
+OUT=$(qeval "ListJsonUsersByPrefix(\"$CAROL_NYM\", 5)")
+assert_contains "search lists carol under $CAROL_NYM" "$OUT" "$CAROL_NYM"
+OUT=$(qeval "ListJsonUsersByPrefix(\"$CAROL_ADDR\", 5)")
+assert_not_contains "carol is no longer listed under her address" "$OUT" "$CAROL_ADDR"
+OUT=$(qeval "GetJsonUserByName(\"$CAROL_NYM\")")
+assert_contains "her name opens her account" "$OUT" "$CAROL_ADDR"
+
+# An account the realm doesn't know gets an error.
+DAVE_ADDR=$(generate_key "$DAVE_NAME")
+OUT=$(fund "$DAVE_ADDR" 10000000ugnot)
+assert_contains "dave funded" "$OUT" "OK"
+OUT=$(tx RefreshName "$DAVE_NAME" 2>&1) || true
+assert_contains "RefreshName fails for an account without posts or follows" "$OUT" "no posts or follows for the caller"
+
+echo ""
+
 # ── Result ────────────────────────────────────────────────────────────────────
 if [ "$FAILURES" -eq 0 ]; then
     echo "=== All tests passed ==="
