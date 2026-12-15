@@ -403,18 +403,19 @@ func GetJsonUserPostsInfo(addr address) string {
 	return string(json)
 }
 
-// RefreshName updates the name under which the realm lists addr (search, and the URL of its page and threads) to
-// the one addr has in r/sys/users now, or its address if it has none. The realm takes an account's name when it first
-// posts or follows: an account which did so before registering a name, or which changed it since, stays listed under
-// the old one until a refresh. Anyone can call it: it only reads r/sys/users. It does nothing for an account the realm
-// doesn't know. The old URLs, by address, still work.
-func RefreshName(cur realm, addr address) {
+// RefreshName updates the name under which the realm lists the caller (search, and the URL of its page and threads)
+// to the one the caller has in r/sys/users now, or its address if it has none. The realm takes an account's name when
+// it first posts or follows: an account which did so before registering a name, or which changed it since, stays
+// listed under the old one until it refreshes. A session key refreshes its master account, the caller the realm sees.
+// It panics for an account the realm doesn't know. The old URLs, by address, still work.
+func RefreshName(cur realm) {
 	if !cur.IsCurrent() {
 		panic("spoofed realm")
 	}
+	addr := cur.Previous().Address()
 	userPosts := getUserPosts(addr)
 	if userPosts == nil {
-		return
+		panic("no posts or follows for the caller")
 	}
 	name := usernameOf(addr)
 	if name == "" {
