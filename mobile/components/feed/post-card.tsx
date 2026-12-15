@@ -2,7 +2,8 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ParentPost, Post } from "@gno/types";
-import { setPostToReply, useAppDispatch, setProfileAccountName } from "@gno/redux";
+import { selectViewer, setPostToReply, useAppDispatch, useAppSelector, setProfileAccountName } from "@gno/redux";
+import { isReportedBy } from "@gno/moderation/filter";
 import { isReply } from "@gno/utils/post-utils";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { theme } from "@gno/styles/theme";
@@ -65,6 +66,7 @@ export function PostCard({
   guide,
 }: PostCardProps) {
   const { openAccount, openHashtag, openRepost } = usePostNavigation();
+  const reported = isReportedBy(post, useAppSelector(selectViewer));
   const reply = variant === "reply";
   // The quoted post is hidden: nothing to repost or gnod.
   const quoteHidden = !!post.repost_parent?.hidden;
@@ -77,10 +79,10 @@ export function PostCard({
     </Pressable>
   );
 
-  if (post.hidden) {
+  if (post.hidden || reported) {
     return (
       <View style={styles.card}>
-        <HiddenPost variant="reply" />
+        <HiddenPost variant="reply" reason={reported ? "reported" : "moderation"} />
       </View>
     );
   }
@@ -136,10 +138,11 @@ type QuotedPostProps = {
 // A reposted post, framed inside the card of the repost.
 export function QuotedPost({ post, onPress = noop }: QuotedPostProps) {
   const { openAccount, openHashtag } = usePostNavigation();
-  if (post.hidden) {
+  const reported = isReportedBy(post, useAppSelector(selectViewer));
+  if (post.hidden || reported) {
     return (
       <View style={styles.quote}>
-        <HiddenPost variant="quote" />
+        <HiddenPost variant="quote" reason={reported ? "reported" : "moderation"} />
       </View>
     );
   }

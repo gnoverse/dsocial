@@ -1,4 +1,7 @@
-/** What a viewer sees: pure rules that hide posts from their blocks, muted words and reports. */
+/**
+ * What a viewer sees: pure rules that hide posts from their blocks and muted words, and that show the posts they
+ * reported as a stub.
+ */
 
 export type Viewer = {
   /** The viewer's own address, when signed in: their own posts are not hidden by their muted words. */
@@ -55,11 +58,18 @@ export function accountKey(bech32: string): string {
   return `account:${bech32}`;
 }
 
+/**
+ * True when the viewer reported the post and moderation did not hide it: it shows as a "reported" stub. A dismissal
+ * takes the post out of the viewer's reports, so it shows again.
+ */
+export function isReportedBy(post: FilterablePost, viewer: Viewer): boolean {
+  return !post.hidden && viewer.reported.includes(contentKey(post));
+}
+
 export function isVisibleTo(post: FilterablePost, viewer: Viewer): boolean {
   // A hidden stub keeps its line in the thread.
   if (post.hidden) return true;
   if (viewer.blocks.includes(post.creator)) return false;
-  if (viewer.reported.includes(contentKey(post))) return false;
   if (post.creator !== viewer.me && containsMutedWord(post.post, viewer.muted)) return false;
   if (post.repost_parent && !isVisibleTo(post.repost_parent, viewer)) return false;
   return true;

@@ -6,6 +6,7 @@ import {
   containsMutedWord,
   contentKey,
   isHiddenPostJson,
+  isReportedBy,
   isVisibleTo,
   type FilterablePost,
   type Viewer,
@@ -45,12 +46,23 @@ test("visibility", () => {
   assert.equal(isVisibleTo(post(), EMPTY_VIEWER), true);
   assert.equal(isVisibleTo(post(), viewer({ blocks: ["g1bob"] })), false);
   assert.equal(isVisibleTo(post({ post: "A Bad day" }), viewer({ muted: ["bad day"] })), false);
-  assert.equal(isVisibleTo(post(), viewer({ reported: [contentKey(post())] })), false);
+  // A reported post stays, as a stub: see isReportedBy.
+  assert.equal(isVisibleTo(post(), viewer({ reported: [contentKey(post())] })), true);
   const repost = post({ id: "9", repost_parent: post({ creator: "g1evil" }) });
   assert.equal(isVisibleTo(repost, viewer({ blocks: ["g1evil"] })), false);
   assert.equal(isVisibleTo(repost, EMPTY_VIEWER), true);
   const stub = post({ hidden: true, creator: "g1bob", post: "" });
   assert.equal(isVisibleTo(stub, viewer({ blocks: ["g1bob"] })), true);
+});
+
+test("reported posts", () => {
+  assert.equal(isReportedBy(post(), viewer({ reported: [contentKey(post())] })), true);
+  assert.equal(isReportedBy(post(), EMPTY_VIEWER), false);
+  assert.equal(isReportedBy(post({ id: "7" }), viewer({ reported: [contentKey(post())] })), false);
+  // Reporting an account does not stand for reporting its posts.
+  assert.equal(isReportedBy(post(), viewer({ reported: [accountKey("g1bob")] })), false);
+  // A post hidden by moderation shows as hidden, not as reported.
+  assert.equal(isReportedBy(post({ hidden: true }), viewer({ reported: [contentKey(post())] })), false);
 });
 
 test("one's own posts are not hidden by one's muted words", () => {

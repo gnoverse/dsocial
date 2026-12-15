@@ -51,10 +51,10 @@ type TargetReports struct {
 }
 
 // ReportContent reports the content id, written by author. Any account may
-// report, once per content; one's own content cannot be reported. reason must
-// satisfy ValidReason; the comment is optional, required with "other", and at
-// most MaxCommentLen bytes. A report on a handled target makes it pending
-// again.
+// report, once per content until a dismissal; one's own content cannot be
+// reported. reason must satisfy ValidReason; the comment is optional, required
+// with "other", and at most MaxCommentLen bytes. A report on a handled target
+// makes it pending again.
 //
 // rlm is the calling realm's live cur; the reporter is rlm.Previous().
 func (m *Moderation) ReportContent(_ int, rlm realm, id string, author address, reason string, comment string) error {
@@ -140,9 +140,11 @@ func (m *Moderation) report(_ int, rlm realm, key string, fresh TargetReports, r
 }
 
 // Dismiss handles the pending target without sanction: it is no longer
-// pending, and a dismiss sanction is recorded on the account concerned (the
-// author for content). target is a key as in TargetReports.Target. Moderators
-// and admin only. reason must satisfy ValidReason.
+// pending, it leaves the ReportedBy of each of its reporters (who may report it
+// again), and a dismiss sanction is recorded on the account concerned (the
+// author for content). The reports stay in the target's TargetReports.
+// target is a key as in TargetReports.Target. Moderators and admin only.
+// reason must satisfy ValidReason.
 func (m *Moderation) Dismiss(_ int, rlm realm, target string, reason string, note string) error {
 	return m.authorizeModerator(0, rlm, "dismiss", func() error {
 		if !ValidReason(reason) {
@@ -159,6 +161,9 @@ func (m *Moderation) Dismiss(_ int, rlm realm, target string, reason string, not
 			return errNotPending
 		}
 		m.markHandled(target)
+		for _, r := range tr.Reports {
+			removeFrom(m.reportedBy, r.Reporter.String(), target)
+		}
 		s := Sanction{Kind: KindDismiss, Reason: reason, Note: note, Target: target,
 			Start: time.Now(), By: rlm.Previous().Address()}
 		m.record(tr.Account, s)

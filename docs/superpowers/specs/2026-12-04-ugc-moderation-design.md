@@ -225,7 +225,9 @@ says a block should "notify the developer").
 - From a post's or reply's menu (new: a "…" menu on post cards and on an opened post) and from a profile.
 - A sheet: the nine reasons, a comment field (required with Other) with a warning that it is public on chain, a
   note that reporting is a transaction. Signs `Report`.
-- Once reported, the post shows "Reported" and is hidden from the reporter's views (D5).
+- Once reported, the post shows "Reported" and, everywhere else in the reporter's views, a "You reported this post"
+  line stands in its place (D5; a line rather than nothing, 2026-12-15). A moderator's hide removes it for everyone;
+  a moderator's dismissal takes it out of its reporters' reports, so it shows again for them.
 - A guest gets "Report by email" instead: the mail app opens to `contact@berty.tech` with the post's gnoweb link
   and the reason (D3, D10).
 
@@ -234,8 +236,8 @@ says a block should "notify the developer").
 - Block / Unblock on a profile (and in the post menu); Mute / Unmute words in Profile › a "Muted words" screen
   (my call for the place). Each is a transaction, with a note that the list is public.
 - The app hides, everywhere it shows posts (feed, threads, hashtags, profile, notifications list if any): posts of
-  accounts the user blocked, posts containing a muted word (case-insensitive, whole word: my call), posts the user
-  reported.
+  accounts the user blocked, posts containing a muted word (case-insensitive, whole word: my call). Posts the user
+  reported show as a line (see Report).
 - A guest who taps Block or Mute is asked to sign in.
 
 **Sanctions and hidden content**

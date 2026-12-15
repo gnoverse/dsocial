@@ -386,6 +386,10 @@ func TestModeratorActs(cur realm, t *testing.T) {
 	if mod.PendingCount() != before-1 {
 		t.Fatalf("pending = %d, want %d", mod.PendingCount(), before-1)
 	}
+	// Dismissed, the post is no longer among what Bob reported.
+	if mod.HasReported(bob, "content:"+id) {
+		t.Fatal("a dismissed post is still reported by its reporter")
+	}
 	// The author comes from the realm: unknown posts are refused.
 	uassert.AbortsWithMessage(t, cur, "postid does not exist", func() {
 		HidePost(cross(cur), alice, thread, thread+1000, "spam", "")

@@ -66,6 +66,7 @@ func main(cur realm) {
 	println("dismiss unknown:", Dismiss(cross(cur), "content:nope"))
 	println("dismiss:", Dismiss(cross(cur), key), Dismiss(cross(cur), "account:"+alice.String()))
 	println("pending:", m.PendingCount(), len(m.Pending(0, 10)))
+	println("reported by after dismiss:", len(m.ReportedBy(alice)), m.HasReported(alice, key), len(m.ReportedBy(bob)))
 	h := m.History(bob)
 	println("history:", h[len(h)-1].Kind, h[len(h)-1].Target, h[len(h)-1].Reason, h[len(h)-1].By == mod)
 	println("dismiss again:", Dismiss(cross(cur), key))
@@ -109,6 +110,7 @@ func main(cur realm) {
 // dismiss unknown: moderation: unknown report target
 // dismiss: undefined undefined
 // pending: 0 0
+// reported by after dismiss: 0 false 0
 // history: dismiss content:g1abc/1/1 spam true
 // dismiss again: moderation: report target is not pending
 // carol: undefined
