@@ -342,8 +342,9 @@ func GetJsonModerationState(addr address) string {
 			banUntil = rfc3339(ban.Until)
 		}
 	}
+	// The app filters with the whole lists: they are read in one page.
 	var blocks []string
-	for _, b := range mod.Blocks(addr) {
+	for _, b := range mod.Blocks(addr, 0, mod.BlockCount(addr)) {
 		blocks = append(blocks, b.String())
 	}
 	return `{"accepted":` + strconv.FormatBool(mod.HasAccepted(addr)) +
@@ -354,7 +355,7 @@ func GetJsonModerationState(addr address) string {
 		`,"ban_reason":` + jsonQuote(banReason) +
 		`,"blocks":` + jsonStrings(blocks) +
 		`,"muted":` + jsonStrings(mod.MutedWords(addr)) +
-		`,"reported":` + jsonStrings(mod.ReportedBy(addr)) +
+		`,"reported":` + jsonStrings(mod.ReportedBy(addr, 0, mod.ReportedCount(addr))) +
 		`,"account_hidden":` + strconv.FormatBool(mod.IsAccountHidden(addr)) + `}`
 }
 
@@ -362,7 +363,7 @@ func GetJsonModerationState(addr address) string {
 func GetJsonSanctions(addr address) string {
 	var b strings.Builder
 	b.WriteString("[")
-	for i, s := range mod.History(addr) {
+	for i, s := range mod.History(addr, 0, mod.HistoryCount(addr)) {
 		if i > 0 {
 			b.WriteString(",")
 		}
