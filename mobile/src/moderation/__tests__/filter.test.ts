@@ -46,7 +46,7 @@ test("visibility", () => {
   assert.equal(isVisibleTo(post(), EMPTY_VIEWER), true);
   assert.equal(isVisibleTo(post(), viewer({ blocks: ["g1bob"] })), false);
   assert.equal(isVisibleTo(post({ post: "A Bad day" }), viewer({ muted: ["bad day"] })), false);
-  // A reported post stays, as a stub: see isReportedBy.
+  // A reported post stays, its text covered: see isReportedBy.
   assert.equal(isVisibleTo(post(), viewer({ reported: [contentKey(post())] })), true);
   const repost = post({ id: "9", repost_parent: post({ creator: "g1evil" }) });
   assert.equal(isVisibleTo(repost, viewer({ blocks: ["g1evil"] })), false);

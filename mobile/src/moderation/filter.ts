@@ -1,6 +1,6 @@
 /**
  * What a viewer sees: pure rules that hide posts from their blocks and muted words, and that show the posts they
- * reported as a stub.
+ * reported covered.
  */
 
 export type Viewer = {
@@ -59,7 +59,7 @@ export function accountKey(bech32: string): string {
 }
 
 /**
- * True when the viewer reported the post and moderation did not hide it: it shows as a "reported" stub. A dismissal
+ * True when the viewer reported the post and moderation did not hide it: its text shows blurred, until they unhide it. A dismissal
  * takes the post out of the viewer's reports, so it shows again.
  */
 export function isReportedBy(post: FilterablePost, viewer: Viewer): boolean {

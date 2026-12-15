@@ -8,12 +8,14 @@ import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { SheetHeader } from "@gno/components/ui/sheet-header";
 import { RichTextInput } from "@gno/components/ui/rich-text-input";
 import { QuotedPost } from "@gno/components/feed/post-card";
+import { useReportCover } from "@gno/components/moderation/reported-post";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
 
 export default function Page() {
   const post = useAppSelector(selectPostToReply);
+  const cover = useReportCover(post);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();
@@ -68,7 +70,7 @@ export default function Page() {
             accessibilityLabel="Comment"
             style={styles.input}
           />
-          {post ? <QuotedPost post={post} /> : null}
+          {post ? <QuotedPost post={post} cover={cover} /> : null}
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: keyboardVisible ? 12 : insets.bottom + 12 }]}>
           <SigningNote networkLabel={network.label} />

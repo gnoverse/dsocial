@@ -5,15 +5,13 @@ import { theme } from "@gno/styles/theme";
 type HiddenPostProps = {
   /** "reply": a line in a thread. "quote": inside the frame of a repost. */
   variant: "reply" | "quote";
-  /** Why the post is not shown: hidden by moderation, or reported by the viewer. */
-  reason?: "moderation" | "reported";
 };
 
-// What stands for a post hidden by moderation, or one the viewer reported. No actions, and it cannot be pressed.
-export function HiddenPost({ variant, reason = "moderation" }: HiddenPostProps) {
+// What stands for a post hidden by moderation. No actions, and it cannot be pressed.
+export function HiddenPost({ variant }: HiddenPostProps) {
   return (
     <View style={variant === "reply" ? styles.reply : styles.quote}>
-      <Text style={styles.text}>{reason === "reported" ? "You reported this post" : "Hidden by moderation"}</Text>
+      <Text style={styles.text}>Hidden by moderation</Text>
     </View>
   );
 }

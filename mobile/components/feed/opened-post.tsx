@@ -11,14 +11,16 @@ import PostContentLabel from "./post-content-label";
 import GnodLabel from "./gnod-label";
 import RepostButton from "./repost-button";
 import { QuotedPost, usePostNavigation } from "./post-card";
-import { selectIsGuest, selectViewer, useAppSelector } from "@gno/redux";
-import { contentKey } from "@gno/moderation/filter";
+import { selectIsGuest, useAppSelector } from "@gno/redux";
+import { CoveredText, HideAgainButton, ReportPendingPill, useReportCover, type ReportCover } from "@gno/components/moderation/reported-post";
 import { PostMenuButton } from "@gno/components/moderation/post-menu";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { openedPostTarget } from "@gno/demo/guide/targets";
 
 type Props = {
   post: Post;
+  /** useReportCover of this post: the screen needs it too, for its reply field. */
+  cover: ReportCover;
   onGnod: (post: Post) => void;
   onPressRepost: (post: Post) => void;
   // The reply action, e.g. focus the reply field.
@@ -26,13 +28,15 @@ type Props = {
 };
 
 // The post at the top of its thread: bigger text, full date, counts and an action bar.
-export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props) {
+export function OpenedPost({ post, cover, onGnod, onPressRepost, onPressReply }: Props) {
   const { openAccount, openHashtag } = usePostNavigation();
   const guest = useAppSelector(selectIsGuest);
-  const reported = useAppSelector(selectViewer).reported.includes(contentKey(post));
-  const quoteHidden = !!post.repost_parent?.hidden;
+  const quoteCover = useReportCover(post.repost_parent);
+  const quoteHidden = !!post.repost_parent?.hidden || quoteCover.covered;
   const gnods = (post.repost_parent ? post.repost_parent.n_gnods : post.n_gnods) ?? 0;
-  const content = (
+  const content = cover.covered ? (
+    <CoveredText text={post.post} size="large" onUnhide={cover.unhide} />
+  ) : (
     <PostContentLabel size="large" onMentionPress={openAccount} onHashtagPress={openHashtag}>
       {post.post}
     </PostContentLabel>
@@ -54,15 +58,12 @@ export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props)
       </Pressable>
 
       {hashtagTarget ? <GuideTarget id={hashtagTarget}>{content}</GuideTarget> : content}
-      {post.repost_parent ? <QuotedPost post={post.repost_parent} /> : null}
+      {post.repost_parent && !cover.covered ? <QuotedPost post={post.repost_parent} cover={quoteCover} /> : null}
 
       <View style={styles.dateRow}>
         <Text style={styles.meta}>{format(new Date(post.date), "HH:mm · MMM d, yyyy")}</Text>
-        {reported ? (
-          <View style={styles.pill}>
-            <Text style={styles.pillText}>Reported</Text>
-          </View>
-        ) : null}
+        {cover.reported ? <ReportPendingPill /> : null}
+        {cover.reported && !cover.covered ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
       </View>
 
       <View style={styles.counts}>
@@ -77,7 +78,7 @@ export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props)
       </View>
 
       {/* A guest can't act: the counts above say it all. */}
-      {guest ? null : (
+      {guest || cover.covered ? null : (
         <View style={styles.actions}>
           <Pressable onPress={onPressReply} accessibilityRole="button" accessibilityLabel="Reply" style={styles.action}>
             <Ionicons name="chatbubble-outline" size={22} color={theme.colors.textMuted} />
@@ -119,17 +120,11 @@ const styles = StyleSheet.create({
   dateRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 8,
   },
-  pill: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: theme.colors.fill,
-  },
-  pillText: {
-    ...theme.type.meta,
-    color: theme.colors.textMuted,
+  hideAgain: {
+    marginLeft: "auto",
   },
   counts: {
     flexDirection: "row",
