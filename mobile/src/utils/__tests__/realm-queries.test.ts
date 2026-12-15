@@ -45,7 +45,11 @@ test("builds today's exact strings", () => {
     buildQuery({ fn: "GetJsonTopPostsByID", items: [{ userPostAddr: "g1x", postID: 3 }] }),
     'GetJsonTopPostsByID([]UserAndPostID{{"g1x", 3},})'
   );
-  assert.equal(buildQuery({ fn: "ResolveAddressName", address: "g1x" }), 'ResolveAddress("g1x").Name()');
+  // ResolveAddress is nil for an address without a registered name: Name() on it would fail the query.
+  assert.equal(
+    buildQuery({ fn: "ResolveAddressName", address: "g1x" }),
+    'func() string { if u := ResolveAddress("g1x"); u != nil { return u.Name() }; return "" }()'
+  );
   assert.equal(
     buildQuery({ fn: "GetAvatar", address: "g1x", fallback: DEFAULT_AVATAR }),
     `GetStringField("g1x","Avatar", "${DEFAULT_AVATAR}")`

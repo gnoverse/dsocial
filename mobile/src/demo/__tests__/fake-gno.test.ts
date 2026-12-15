@@ -65,6 +65,8 @@ test("users", async () => {
     parseQEvalString(await gno.qEval(USERS_REALM, buildQuery({ fn: "ResolveAddressName", address: world.me }))),
     "demo_you"
   );
+  // An address without a registered name: "", as the realm gives.
+  assert.equal(parseQEvalString(await gno.qEval(USERS_REALM, buildQuery({ fn: "ResolveAddressName", address: "g1nobody" }))), "");
   const followers = parseQEvalJson(
     await gno.qEval(REALM, buildQuery({ fn: "GetJsonFollowers", address: world.me, start: 0, end: 1000 }))
   );

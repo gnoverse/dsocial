@@ -48,7 +48,8 @@ async function loadUser(bech32: string, thunkAPI: ThunkExtra): Promise<User> {
   const gnonative = thunkAPI.extra.gnonative as GnoNativeApi;
 
   return {
-    name: (await getAccountName(bech32, gnonative)) || "Unknown",
+    // Without a registered name, the address: what the realm lists the account under (see lookUpAccount).
+    name: (await getAccountName(bech32, gnonative)) || bech32,
     address: await gnonative.addressFromBech32(bech32),
     bech32,
     avatar: await loadBech32AvatarFromChain(bech32, thunkAPI),

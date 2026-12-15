@@ -20,7 +20,7 @@ export type RealmQuery =
   | { fn: "GetTermsText" }
   | { fn: "GetTermsHash" }
   | { fn: "GetJsonModerationState"; address: string }
-  /** On USERS_REALM. */
+  /** On USERS_REALM: the name registered for the address, "" if none. */
   | { fn: "ResolveAddressName"; address: string }
   /** On PROFILE_REALM. */
   | { fn: "GetAvatar"; address: string; fallback: string };
@@ -54,7 +54,8 @@ export const buildQuery = (q: RealmQuery): string => {
     case "GetJsonModerationState":
       return `GetJsonModerationState("${q.address}")`;
     case "ResolveAddressName":
-      return `ResolveAddress("${q.address}").Name()`;
+      // ResolveAddress is nil for an address without a registered name, where Name() would fail the query.
+      return `func() string { if u := ResolveAddress("${q.address}"); u != nil { return u.Name() }; return "" }()`;
     case "GetAvatar":
       return `GetStringField("${q.address}","Avatar", "${q.fallback}")`;
   }
@@ -92,7 +93,13 @@ export const parseQuery = (expression: string): RealmQuery | undefined => {
   if (e === "GetTermsText()") return { fn: "GetTermsText" };
   if (e === "GetTermsHash()") return { fn: "GetTermsHash" };
   if ((m = e.match(new RegExp(`^GetJsonModerationState\\(${STR}\\)$`)))) return { fn: "GetJsonModerationState", address: m[1] };
-  if ((m = e.match(new RegExp(`^ResolveAddress\\(${STR}\\)\\.Name\\(\\)$`)))) return { fn: "ResolveAddressName", address: m[1] };
+  if (
+    (m = e.match(
+      new RegExp(`^func\\(\\) string \\{ if u := ResolveAddress\\(${STR}\\); u != nil \\{ return u\\.Name\\(\\) \\}; return "" \\}\\(\\)$`)
+    ))
+  ) {
+    return { fn: "ResolveAddressName", address: m[1] };
+  }
   if ((m = e.match(new RegExp(`^GetStringField\\(${STR},\\s*"Avatar",\\s*${STR}\\)$`)))) {
     return { fn: "GetAvatar", address: m[1], fallback: m[2] };
   }
