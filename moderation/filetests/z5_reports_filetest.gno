@@ -18,7 +18,7 @@ var (
 	bob   = testutils.TestAddress("bob")
 	carol = testutils.TestAddress("carol")
 
-	m = moderation.New([]address{admin}, []address{mod}, "")
+	m = moderation.New([]address{admin}, []address{mod}, "", nil)
 )
 
 func ReportContent(cur realm, id string, author address, reason, comment string) error {
@@ -31,7 +31,7 @@ func Dismiss(cur realm, target string) error { return m.Dismiss(0, cur, target, 
 func HideContent(cur realm, id string, a address) error {
 	return m.HideContent(0, cur, id, a, "spam", "")
 }
-func Ban(cur realm, a address) error { return m.Ban(0, cur, a, 60, "spam", "") }
+func Ban(cur realm, a address) error       { return m.Ban(0, cur, a, 60, "spam", "") }
 func SetTerms(cur realm, t []string) error { return m.SetForbiddenTerms(0, cur, t) }
 
 func main(cur realm) {
@@ -41,8 +41,8 @@ func main(cur realm) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	println("report:", ReportContent(cross(cur), id, bob, "spam", ""))
 	p := m.Pending(0, 10)
-	println("pending:", m.PendingCount(), len(p), p[0].Target, p[0].Kind, p[0].ContentID, p[0].Account == bob, p[0].Pending, len(p[0].Reports))
-	println("reported by:", strings.Join(m.ReportedBy(alice), ","), m.HasReported(alice, key), m.HasReported(bob, key))
+	println("pending:", m.PendingCount(), len(p), p[0].Target, p[0].Kind, p[0].ContentID, p[0].Account == bob, p[0].Pending, p[0].ReportCount)
+	println("reported by:", strings.Join(m.ReportedBy(alice, 0, 100), ","), m.HasReported(alice, key), m.HasReported(bob, key))
 	println("again:", ReportContent(cross(cur), id, bob, "hate", ""))
 	println("own content:", ReportContent(cross(cur), "g1abc/1/2", alice, "spam", ""))
 	println("self:", ReportAccount(cross(cur), alice, "spam", ""))
@@ -55,10 +55,9 @@ func main(cur realm) {
 	println("other ok:", ReportAccount(cross(cur), alice, "other", strings.Repeat("x", 500)))
 	println("pending:", m.PendingCount(), m.Pending(0, 10)[0].Target == "account:"+alice.String())
 	println("offset:", len(m.Pending(1, 10)), len(m.Pending(2, 10)), len(m.Pending(0, 1)), len(m.Pending(-1, 5)))
-	p = m.Pending(0, 10)
-	p[0].Reports[0].Reason = "x"
-	p[0].Reports = nil
-	println("copy:", m.Pending(0, 10)[0].Reports[0].Reason)
+	r := m.Reports("account:"+alice.String(), 0, 10)
+	r[0].Reason = "x"
+	println("copy:", m.Reports("account:"+alice.String(), 0, 10)[0].Reason)
 
 	testing.SetRealm(testing.NewUserRealm(alice))
 	println("dismiss unauthorized:", Dismiss(cross(cur), key))
@@ -66,15 +65,15 @@ func main(cur realm) {
 	println("dismiss unknown:", Dismiss(cross(cur), "content:nope"))
 	println("dismiss:", Dismiss(cross(cur), key), Dismiss(cross(cur), "account:"+alice.String()))
 	println("pending:", m.PendingCount(), len(m.Pending(0, 10)))
-	println("reported by after dismiss:", len(m.ReportedBy(alice)), m.HasReported(alice, key), len(m.ReportedBy(bob)))
-	h := m.History(bob)
+	println("reported by after dismiss:", len(m.ReportedBy(alice, 0, 100)), m.HasReported(alice, key), len(m.ReportedBy(bob, 0, 100)))
+	h := m.History(bob, 0, 100)
 	println("history:", h[len(h)-1].Kind, h[len(h)-1].Target, h[len(h)-1].Reason, h[len(h)-1].By == mod)
 	println("dismiss again:", Dismiss(cross(cur), key))
 
 	testing.SetRealm(testing.NewUserRealm(carol))
 	println("carol:", ReportContent(cross(cur), id, bob, "spam", ""))
 	p = m.Pending(0, 10)
-	println("pending again:", m.PendingCount(), p[0].Target, len(p[0].Reports))
+	println("pending again:", m.PendingCount(), p[0].Target, p[0].ReportCount)
 
 	testing.SetRealm(testing.NewUserRealm(mod))
 	println("hide:", HideContent(cross(cur), id, bob), m.PendingCount())

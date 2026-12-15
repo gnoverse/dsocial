@@ -10,8 +10,8 @@
 // path, a contract realm:
 //   - the admin manages the moderators (SetModerators,
 //     SetModeratorsContract), the terms (SetTerms), the forbidden terms
-//     (SetForbiddenTerms) and its own succession; it may also do every
-//     moderator act;
+//     (SetForbiddenTerms), the reasons (SetReasons) and its own succession;
+//     it may also do every moderator act;
 //   - the moderators do the moderator acts.
 //
 // The admin is handed over in two steps: ProposeAdmins or
@@ -47,16 +47,32 @@
 // terms and MaxMutedWords muted words per account, each at most MaxWordLen
 // bytes. Moderator and admin acts check them once the caller is authorized.
 //
-// Admin acts: the authority changes above, SetTerms, SetForbiddenTerms.
+// Admin acts: the authority changes above, SetTerms, SetForbiddenTerms,
+// SetReasons.
+//
+// # Reasons
+//
+// Every report, sanction and dismissal gives a reason from the Moderation's
+// list: DefaultReasons unless New or SetReasons gives another (at most
+// MaxReasons, each 1 to MaxReasonLen bytes of a-z, 0-9, '_' and '-').
+// ReasonOther keeps its rule in any list that has it: a report giving it
+// needs a comment.
 //
 // # Reads
 //
 // Reads return copies and take no realm: IsBanned, ActiveBan, History,
-// IsHidden, IsAccountHidden, IsBlocked, Blocks, MutedWords, Pending,
-// PendingCount, ReportedBy, HasReported, ForbiddenTerms, CheckText, the terms
-// reads, and the authority descriptions. NormalizeWord and ValidReason are
+// HistoryCount, IsHidden, IsAccountHidden, IsBlocked, Blocks, BlockCount,
+// MutedWords, Pending, PendingCount, Reports, ReportedBy, ReportedCount,
+// HasReported, ForbiddenTerms, CheckText, Reasons, ValidReason, the terms
+// reads, and the authority descriptions. NormalizeWord and DefaultReasons are
 // plain functions. The package never filters: the embedding realm decides how
 // to apply bans, hidden state, blocks and muted words when it renders.
+//
+// The lists that grow with use are read page by page, with an offset and a
+// count, beside a count of their items: History, Blocks, Pending, Reports
+// and ReportedBy. A page past the end, a negative offset or a count below 1
+// is empty. The bounded lists (MutedWords, ForbiddenTerms, Reasons) are read
+// whole.
 //
 // # Events
 //
@@ -65,14 +81,15 @@
 // ReportsDismissed, Banned, Unbanned, ContentHidden, ContentUnhidden,
 // AccountHidden, AccountUnhidden, Blocked, Unblocked, Muted, Unmuted,
 // TermsChanged, TermsAccepted, AdminProposed, AdminProposalCancelled,
-// AdminChanged, ModeratorsChanged, ForbiddenTermsChanged.
+// AdminChanged, ModeratorsChanged, ForbiddenTermsChanged, ReasonsChanged.
 //
 // # Usage
 //
 // Keep the value in an unexported variable and wrap each act in a crossing
 // function that passes its own cur:
 //
-//	var mod = moderation.New([]address{admin}, []address{moderator}, "")
+//	// No terms; the default reasons.
+//	var mod = moderation.New([]address{admin}, []address{moderator}, "", nil)
 //
 //	// posts is the realm's own data: the author comes from it, never from
 //	// the caller.

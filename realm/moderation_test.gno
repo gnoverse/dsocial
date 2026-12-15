@@ -314,7 +314,7 @@ func TestBannedCannotWrite(cur realm, t *testing.T) {
 	}
 	for name, act := range writes {
 		testing.SetRealm(testing.NewUserRealm(alice))
-		uassert.AbortsWithMessage(t, cur, "banned until "+mod.History(alice)[0].Until.UTC().Format(time.RFC3339), act, name)
+		uassert.AbortsWithMessage(t, cur, "banned until "+mod.History(alice, 0, 100)[0].Until.UTC().Format(time.RFC3339), act, name)
 	}
 
 	// Blocks, mutes and reports stay open to a banned account.
@@ -488,7 +488,7 @@ func TestModerationStateJSON(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, 60, "spam", "")
 
-	until := mod.History(alice)[0].Until.UTC().Format(time.RFC3339)
+	until := mod.History(alice, 0, 100)[0].Until.UTC().Format(time.RFC3339)
 	id := contentID(bob, thread, thread)
 	want := `{"accepted":true,"terms_enabled":true,"banned":true,"ban_permanent":false,"ban_until":"` + until +
 		`","ban_reason":"spam","blocks":["` + bob.String() + `"],"muted":["a\"b","spam"],"reported":["content:` + id +

@@ -9,7 +9,7 @@ import (
 )
 
 func TestCheckText(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	uassert.NoError(t, m.CheckText("anything slur"))
 
 	var err error
@@ -42,7 +42,7 @@ func TestCheckText(cur realm, t *testing.T) {
 }
 
 func TestForbiddenTermsAreACopy(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, nil, "")
+	m := New([]address{tAdmin}, nil, "", nil)
 	var err error
 	testing.SetRealm(testing.NewUserRealm(tAdmin))
 	func(cur realm) { err = m.SetForbiddenTerms(0, cur, []string{"a", "b"}) }(cross(cur))
@@ -55,7 +55,7 @@ func TestForbiddenTermsAreACopy(cur realm, t *testing.T) {
 }
 
 func TestCheckTextUnicodeAndLong(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, nil, "")
+	m := New([]address{tAdmin}, nil, "", nil)
 	var err error
 	testing.SetRealm(testing.NewUserRealm(tAdmin))
 	func(cur realm) { err = m.SetForbiddenTerms(0, cur, []string{"slur"}) }(cross(cur))
@@ -78,7 +78,7 @@ func TestCheckTextUnicodeAndLong(cur realm, t *testing.T) {
 // SetForbiddenTerms refuses more than MaxForbiddenTerms terms, after
 // authorizing the caller, and keeps the terms in place.
 func TestForbiddenTermsBounds(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, nil, "")
+	m := New([]address{tAdmin}, nil, "", nil)
 	terms := make([]string, MaxForbiddenTerms)
 	for i := range terms {
 		terms[i] = "w" + strconv.Itoa(i)

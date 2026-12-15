@@ -59,18 +59,20 @@ type Moderation struct {
 	hidden     *avl.Tree // content id -> address string of its author
 	hiddenAccs *avl.Tree // address string -> true
 
-	reports    *avl.Tree // target key -> *TargetReports
+	reports    *avl.Tree // target key -> *reportedTarget
 	pending    *avl.Tree // pendingKey (newest first) -> target key, pending targets only
 	reportedBy *avl.Tree // reporter address string -> *avl.Tree (target key -> true)
 
 	forbidden []string // normalized forbidden terms
+	reasons   []string // the reasons reports, sanctions and dismissals may give
 }
 
 // New returns a Moderation whose admin and moderators are the given member
-// addresses, with the given terms text (empty: terms disabled). It panics
-// without an admin, on an invalid address, or on a terms text longer than
-// MaxTermsLen bytes.
-func New(admins []address, moderators []address, termsText string) *Moderation {
+// addresses, with the given terms text (empty: terms disabled) and reasons
+// (none: DefaultReasons; else as SetReasons accepts them). It panics without
+// an admin, on an invalid address, on a terms text longer than MaxTermsLen
+// bytes, or on reasons SetReasons would refuse.
+func New(admins []address, moderators []address, termsText string, reasons []string) *Moderation {
 	if len(admins) == 0 {
 		panic(errNoAdmin.Error())
 	}
@@ -79,6 +81,13 @@ func New(admins []address, moderators []address, termsText string) *Moderation {
 	}
 	if len(termsText) > MaxTermsLen {
 		panic(errTermsTooLong.Error())
+	}
+	if len(reasons) == 0 {
+		reasons = DefaultReasons()
+	}
+	reasons, err := checkReasons(reasons)
+	if err != nil {
+		panic(err.Error())
 	}
 	m := &Moderation{
 		admin:      authz.NewWithMembers(admins...),
@@ -93,6 +102,7 @@ func New(admins []address, moderators []address, termsText string) *Moderation {
 		reports:    avl.NewTree(),
 		pending:    avl.NewTree(),
 		reportedBy: avl.NewTree(),
+		reasons:    reasons,
 	}
 	m.setTerms(termsText)
 	return m

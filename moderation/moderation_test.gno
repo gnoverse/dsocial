@@ -20,7 +20,7 @@ var (
 // admin authority. An error returned by the action is the action's own and
 // must not be mistaken for a refusal.
 func TestAuthorizeModerator(cur realm, t *testing.T) {
-	m := New([]address{tAdmin, tBoth}, []address{tMod, tBoth}, "")
+	m := New([]address{tAdmin, tBoth}, []address{tMod, tBoth}, "", nil)
 	errAction := errors.New("action failed")
 
 	var (
@@ -82,23 +82,23 @@ func TestAuthorizeModerator(cur realm, t *testing.T) {
 
 func TestNewRejectsInvalidAddress(cur realm, t *testing.T) {
 	uassert.PanicsContains(t, cur, "invalid", func() {
-		New([]address{address("not-an-address")}, nil, "")
+		New([]address{address("not-an-address")}, nil, "", nil)
 	})
 	uassert.PanicsContains(t, cur, "invalid", func() {
-		New([]address{tAdmin}, []address{address("")}, "")
+		New([]address{tAdmin}, []address{address("")}, "", nil)
 	})
 }
 
 func TestNewRequiresAnAdmin(cur realm, t *testing.T) {
 	uassert.PanicsContains(t, cur, "at least one admin", func() {
-		New(nil, []address{tMod}, "")
+		New(nil, []address{tMod}, "", nil)
 	})
 }
 
 // After SetModeratorsContract, the former members are refused and only a call
 // from the contract realm passes as a moderator; the admin still does.
 func TestModeratorsContract(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	const modsPath = "gno.land/r/test/mods"
 	var (
 		err   error
@@ -149,7 +149,7 @@ func TestValidRealmPath(t *testing.T) {
 }
 
 func TestAuthorityStrings(t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	uassert.Equal(t, "member_authority["+tAdmin.String()+"]", m.AdminAuthority())
 	uassert.Equal(t, "member_authority["+tMod.String()+"]", m.ModeratorAuthority())
 }

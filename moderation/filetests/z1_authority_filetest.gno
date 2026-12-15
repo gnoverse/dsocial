@@ -21,7 +21,7 @@ var (
 	mod2     = testutils.TestAddress("mod2")
 	stranger = testutils.TestAddress("stranger")
 
-	m = moderation.New([]address{admin}, []address{mod}, "v1")
+	m = moderation.New([]address{admin}, []address{mod}, "v1", nil)
 )
 
 const (

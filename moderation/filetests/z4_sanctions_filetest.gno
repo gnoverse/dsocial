@@ -18,7 +18,7 @@ var (
 	stranger = testutils.TestAddress("stranger")
 	bob      = testutils.TestAddress("bob")
 
-	m = moderation.New([]address{admin}, []address{mod}, "")
+	m = moderation.New([]address{admin}, []address{mod}, "", nil)
 )
 
 func Ban(cur realm, a address, s int64, r string) error { return m.Ban(0, cur, a, s, r, "") }
@@ -62,12 +62,12 @@ func main(cur realm) {
 
 	id := "g1abc/1/1"
 	println("hide content:", HideContent(cross(cur), id, bob), m.IsHidden(id))
-	h := m.History(bob)
+	h := m.History(bob, 0, 100)
 	println("last:", h[len(h)-1].Kind, h[len(h)-1].Target)
 	println("unhide content:", UnhideContent(cross(cur), id), m.IsHidden(id))
 	println("hide account:", HideAccount(cross(cur), bob), m.IsAccountHidden(bob))
 	var kinds []string
-	for _, s := range m.History(bob) {
+	for _, s := range m.History(bob, 0, 100) {
 		kinds = append(kinds, s.Kind)
 	}
 	println(strings.Join(kinds, ","))

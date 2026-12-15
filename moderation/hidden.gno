@@ -23,7 +23,7 @@ func (m *Moderation) HideContent(_ int, rlm realm, id string, author address, re
 		if !author.IsValid() {
 			return errInvalidAddress
 		}
-		if !ValidReason(reason) {
+		if !m.ValidReason(reason) {
 			return errBadReason
 		}
 		if err := checkNote(note); err != nil {
@@ -71,7 +71,7 @@ func (m *Moderation) HideAccount(_ int, rlm realm, addr address, reason string, 
 		if !addr.IsValid() {
 			return errInvalidAddress
 		}
-		if !ValidReason(reason) {
+		if !m.ValidReason(reason) {
 			return errBadReason
 		}
 		if err := checkNote(note); err != nil {

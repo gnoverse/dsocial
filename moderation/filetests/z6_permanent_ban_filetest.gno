@@ -17,14 +17,14 @@ var (
 	mod   = testutils.TestAddress("mod")
 	bob   = testutils.TestAddress("bob")
 
-	m = moderation.New([]address{admin}, []address{mod}, "")
+	m = moderation.New([]address{admin}, []address{mod}, "", nil)
 )
 
 func Ban(cur realm, a address, s int64, r, note string) error { return m.Ban(0, cur, a, s, r, note) }
 
 func kinds() string {
 	var out []string
-	for _, s := range m.History(bob) {
+	for _, s := range m.History(bob, 0, 100) {
 		out = append(out, s.Kind)
 	}
 	return strings.Join(out, ",")

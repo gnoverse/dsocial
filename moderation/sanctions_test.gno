@@ -10,7 +10,7 @@ import (
 )
 
 func TestBanExpiry(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	var err error
 	testing.SetRealm(testing.NewUserRealm(tMod))
 	func(cur realm) { err = m.Ban(0, cur, tStranger, 60, ReasonSpam, "") }(cross(cur))
@@ -27,7 +27,7 @@ func TestBanExpiry(cur realm, t *testing.T) {
 }
 
 func TestBanValidation(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	var err error
 	testing.SetRealm(testing.NewUserRealm(tMod))
 	func(cur realm) { err = m.Ban(0, cur, tStranger, 0, ReasonSpam, "") }(cross(cur))
@@ -42,24 +42,24 @@ func TestBanValidation(cur realm, t *testing.T) {
 	uassert.ErrorContains(t, err, "not hidden")
 	func(cur realm) { err = m.UnhideAccount(0, cur, tStranger, "") }(cross(cur))
 	uassert.ErrorContains(t, err, "not hidden")
-	uassert.Equal(t, 0, len(m.History(tStranger)))
+	uassert.Equal(t, 0, len(m.History(tStranger, 0, 100)))
 }
 
 func TestHistoryIsACopy(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	var err error
 	testing.SetRealm(testing.NewUserRealm(tMod))
 	func(cur realm) { err = m.Ban(0, cur, tStranger, 60, ReasonSpam, "") }(cross(cur))
 	uassert.NoError(t, err)
-	h := m.History(tStranger)
+	h := m.History(tStranger, 0, 100)
 	h[0].Kind = "x"
-	uassert.Equal(t, KindBan, m.History(tStranger)[0].Kind)
+	uassert.Equal(t, KindBan, m.History(tStranger, 0, 100)[0].Kind)
 }
 
 // After SetModeratorsContract, the old moderator is refused a real act and
 // the contract realm is authorized.
 func TestBanThroughModeratorsContract(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	const path = "gno.land/r/test/mods"
 	var err error
 	testing.SetRealm(testing.NewUserRealm(tAdmin))
@@ -80,13 +80,13 @@ func TestBanThroughModeratorsContract(cur realm, t *testing.T) {
 // A timed ban longer than MaxBanSeconds is refused: time.Duration would
 // overflow and put Until in the past. MaxBanSeconds itself is accepted.
 func TestBanDurationBounds(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	var err error
 	testing.SetRealm(testing.NewUserRealm(tMod))
 	func(cur realm) { err = m.Ban(0, cur, tStranger, 10_000_000_000, ReasonSpam, "") }(cross(cur))
 	uassert.ErrorContains(t, err, "duration")
 	uassert.False(t, m.IsBanned(tStranger))
-	uassert.Equal(t, 0, len(m.History(tStranger)))
+	uassert.Equal(t, 0, len(m.History(tStranger, 0, 100)))
 
 	func(cur realm) { err = m.Ban(0, cur, tStranger, MaxBanSeconds+1, ReasonSpam, "") }(cross(cur))
 	uassert.ErrorContains(t, err, "duration")
@@ -101,13 +101,13 @@ func TestBanDurationBounds(cur realm, t *testing.T) {
 // A permanent ban that hides an account records the hide in its history, as
 // HideAccount does; it records none when the account is already hidden.
 func TestPermanentBanRecordsHide(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	var err error
 	testing.SetRealm(testing.NewUserRealm(tMod))
 	func(cur realm) { err = m.Ban(0, cur, tStranger, Permanent, ReasonIllegal, "csam") }(cross(cur))
 	uassert.NoError(t, err)
 	uassert.True(t, m.IsAccountHidden(tStranger))
-	h := m.History(tStranger)
+	h := m.History(tStranger, 0, 100)
 	uassert.Equal(t, 2, len(h))
 	uassert.Equal(t, KindBan, h[0].Kind)
 	uassert.Equal(t, KindHideAccount, h[1].Kind)
@@ -119,7 +119,7 @@ func TestPermanentBanRecordsHide(cur realm, t *testing.T) {
 	// Already hidden: the new permanent ban records the ban only.
 	func(cur realm) { err = m.Ban(0, cur, tStranger, Permanent, ReasonSpam, "") }(cross(cur))
 	uassert.NoError(t, err)
-	h = m.History(tStranger)
+	h = m.History(tStranger, 0, 100)
 	uassert.Equal(t, 3, len(h))
 	uassert.Equal(t, KindBan, h[2].Kind)
 
@@ -128,13 +128,13 @@ func TestPermanentBanRecordsHide(cur realm, t *testing.T) {
 	func(cur realm) { err = m.Ban(0, cur, other, 60, ReasonSpam, "") }(cross(cur))
 	uassert.NoError(t, err)
 	uassert.False(t, m.IsAccountHidden(other))
-	uassert.Equal(t, 1, len(m.History(other)))
+	uassert.Equal(t, 1, len(m.History(other, 0, 100)))
 }
 
 // Every moderator act refuses a note longer than MaxNoteLen, after
 // authorizing the caller, and accepts one of exactly MaxNoteLen bytes.
 func TestNoteBounds(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, []address{tMod}, "")
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	ok := strings.Repeat("n", MaxNoteLen)
 	long := ok + "n"
 	reporter := testutils.TestAddress("reporter")
@@ -172,8 +172,8 @@ func TestNoteBounds(cur realm, t *testing.T) {
 		func(cur realm) { err = a.act(cur, ok) }(cross(cur))
 		uassert.NoError(t, err, a.name)
 	}
-	for _, s := range m.History(tStranger) {
+	for _, s := range m.History(tStranger, 0, 100) {
 		uassert.Equal(t, ok, s.Note)
 	}
-	uassert.Equal(t, 7, len(m.History(tStranger)))
+	uassert.Equal(t, 7, len(m.History(tStranger, 0, 100)))
 }

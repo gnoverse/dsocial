@@ -9,13 +9,13 @@ import (
 )
 
 func TestTermsHash(t *testing.T) {
-	text, hash := New([]address{testutils.TestAddress("admin")}, nil, "abc").Terms()
+	text, hash := New([]address{testutils.TestAddress("admin")}, nil, "abc", nil).Terms()
 	uassert.Equal(t, "abc", text)
 	uassert.Equal(t, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", hash)
 }
 
 func TestTermsDisabled(t *testing.T) {
-	m := New([]address{testutils.TestAddress("admin")}, nil, "")
+	m := New([]address{testutils.TestAddress("admin")}, nil, "", nil)
 	text, hash := m.Terms()
 	uassert.Equal(t, "", text)
 	uassert.Equal(t, "", hash)
@@ -24,30 +24,15 @@ func TestTermsDisabled(t *testing.T) {
 }
 
 func TestTermsEnabled(t *testing.T) {
-	m := New([]address{testutils.TestAddress("admin")}, nil, "v1")
+	m := New([]address{testutils.TestAddress("admin")}, nil, "v1", nil)
 	uassert.True(t, m.TermsEnabled())
 	uassert.False(t, m.HasAccepted(testutils.TestAddress("anyone")))
-}
-
-func TestValidReason(t *testing.T) {
-	for _, r := range []string{"illegal", "violence", "harassment", "hate", "sexual", "privacy", "spam", "copyright", "other"} {
-		uassert.True(t, ValidReason(r), r)
-	}
-	for _, r := range []string{
-		ReasonIllegal, ReasonViolence, ReasonHarassment, ReasonHate, ReasonSexual,
-		ReasonPrivacy, ReasonSpam, ReasonCopyright, ReasonOther,
-	} {
-		uassert.True(t, ValidReason(r), r)
-	}
-	for _, r := range []string{"Other", "", "spam ", "SPAM", "nudity"} {
-		uassert.False(t, ValidReason(r), r)
-	}
 }
 
 // SetTerms refuses a text longer than MaxTermsLen, after authorizing the
 // caller; New panics on one.
 func TestTermsBounds(cur realm, t *testing.T) {
-	m := New([]address{tAdmin}, nil, "v1")
+	m := New([]address{tAdmin}, nil, "v1", nil)
 	ok := strings.Repeat("t", MaxTermsLen)
 	long := ok + "t"
 	var err error
@@ -66,6 +51,6 @@ func TestTermsBounds(cur realm, t *testing.T) {
 	uassert.Equal(t, MaxTermsLen, len(text))
 
 	uassert.PanicsContains(t, cur, "terms are longer", func() {
-		New([]address{tAdmin}, nil, long)
+		New([]address{tAdmin}, nil, long, nil)
 	})
 }

@@ -52,7 +52,7 @@ type Sanction struct {
 // Permanent. A permanent ban also hides the account, if it is not hidden
 // yet, as HideAccount does: the hide is recorded and emitted too. A new ban
 // replaces the one in force. Moderators and admin only. reason must satisfy
-// ValidReason; note is at most MaxNoteLen bytes.
+// m.ValidReason; note is at most MaxNoteLen bytes.
 //
 // rlm is the calling realm's live cur; the principal is rlm.Previous().
 func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason string, note string) error {
@@ -63,7 +63,7 @@ func (m *Moderation) Ban(_ int, rlm realm, addr address, seconds int64, reason s
 		if (seconds <= 0 && seconds != Permanent) || seconds > MaxBanSeconds {
 			return errBadDuration
 		}
-		if !ValidReason(reason) {
+		if !m.ValidReason(reason) {
 			return errBadReason
 		}
 		if err := checkNote(note); err != nil {
@@ -130,13 +130,21 @@ func (m *Moderation) ActiveBan(addr address) (Sanction, bool) {
 	return s, true
 }
 
-// History returns a copy of addr's sanctions, oldest first. Content hides are
-// recorded on the content's author.
-func (m *Moderation) History(addr address) []Sanction {
+// History returns a copy of up to count of addr's sanctions, oldest first,
+// starting at offset: the last n are at offset HistoryCount-n. Content hides
+// are recorded on the content's author.
+func (m *Moderation) History(addr address, offset, count int) []Sanction {
 	list, _ := m.history.Get(addr.String()).([]Sanction)
-	out := make([]Sanction, len(list))
-	copy(out, list)
+	start, end := window(len(list), offset, count)
+	out := make([]Sanction, end-start)
+	copy(out, list[start:end])
 	return out
+}
+
+// HistoryCount returns the number of addr's sanctions.
+func (m *Moderation) HistoryCount(addr address) int {
+	list, _ := m.history.Get(addr.String()).([]Sanction)
+	return len(list)
 }
 
 // checkNote refuses a moderator note longer than MaxNoteLen bytes. Acts call

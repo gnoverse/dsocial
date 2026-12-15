@@ -35,24 +35,32 @@ type Report struct {
 	At       time.Time
 }
 
-// TargetReports gathers the reports of one target. Target is its key:
+// TargetReports describes one reported target. Target is its key:
 // "content:<id>" or "account:<addr>". Kind is TargetContent or TargetAccount.
 // For content, ContentID is the opaque id and Account its author; for an
-// account, Account is the reported account. Pending is true until a moderator
-// handles the target; LastAt is the time of its newest report.
+// account, Account is the reported account. ReportCount is the number of its
+// reports, which Reports reads page by page. Pending is true until a
+// moderator handles the target; LastAt is the time of its newest report.
 type TargetReports struct {
-	Target    string
-	Kind      string
-	ContentID string
-	Account   address
-	Reports   []Report
-	Pending   bool
-	LastAt    time.Time
+	Target      string
+	Kind        string
+	ContentID   string
+	Account     address
+	ReportCount int
+	Pending     bool
+	LastAt      time.Time
+}
+
+// reportedTarget is the stored state of a reported target: its description,
+// and its reports, oldest first.
+type reportedTarget struct {
+	TargetReports
+	reports []Report
 }
 
 // ReportContent reports the content id, written by author. Any account may
 // report, once per content until a dismissal; one's own content cannot be
-// reported. reason must satisfy ValidReason; the comment is optional, required
+// reported. reason must satisfy m.ValidReason; the comment is optional, required
 // with "other", and at most MaxCommentLen bytes. A report on a handled target
 // makes it pending again.
 //
@@ -71,7 +79,7 @@ func (m *Moderation) ReportContent(_ int, rlm realm, id string, author address, 
 	if author == reporter {
 		return errReportOwn
 	}
-	if err := checkReport(reason, comment); err != nil {
+	if err := m.checkReport(reason, comment); err != nil {
 		return err
 	}
 	return m.report(0, rlm, TargetContent+":"+id, TargetReports{
@@ -94,7 +102,7 @@ func (m *Moderation) ReportAccount(_ int, rlm realm, addr address, reason string
 	if addr == reporter {
 		return errReportSelf
 	}
-	if err := checkReport(reason, comment); err != nil {
+	if err := m.checkReport(reason, comment); err != nil {
 		return err
 	}
 	return m.report(0, rlm, TargetAccount+":"+addr.String(), TargetReports{
@@ -102,8 +110,8 @@ func (m *Moderation) ReportAccount(_ int, rlm realm, addr address, reason string
 	}, reporter, reason, comment)
 }
 
-func checkReport(reason, comment string) error {
-	if !ValidReason(reason) {
+func (m *Moderation) checkReport(reason, comment string) error {
+	if !m.ValidReason(reason) {
 		return errBadReason
 	}
 	if len(comment) > MaxCommentLen {
@@ -120,16 +128,17 @@ func (m *Moderation) report(_ int, rlm realm, key string, fresh TargetReports, r
 		return errAlreadyReported
 	}
 	now := time.Now()
-	tr, ok := m.reports.Get(key).(*TargetReports)
+	tr, ok := m.reports.Get(key).(*reportedTarget)
 	if !ok {
 		fresh.Target = key
-		tr = &fresh
+		tr = &reportedTarget{TargetReports: fresh}
 		m.reports.Set(key, tr)
 	}
 	if tr.Pending {
 		m.pending.Remove(pendingKey(tr))
 	}
-	tr.Reports = append(tr.Reports, Report{Reporter: reporter, Reason: reason, Comment: comment, At: now})
+	tr.reports = append(tr.reports, Report{Reporter: reporter, Reason: reason, Comment: comment, At: now})
+	tr.ReportCount = len(tr.reports)
 	tr.LastAt = now
 	tr.Pending = true
 	m.pending.Set(pendingKey(tr), key)
@@ -144,16 +153,16 @@ func (m *Moderation) report(_ int, rlm realm, key string, fresh TargetReports, r
 // again), and a dismiss sanction is recorded on the account concerned (the
 // author for content). The reports stay in the target's TargetReports.
 // target is a key as in TargetReports.Target. Moderators and admin only.
-// reason must satisfy ValidReason.
+// reason must satisfy m.ValidReason.
 func (m *Moderation) Dismiss(_ int, rlm realm, target string, reason string, note string) error {
 	return m.authorizeModerator(0, rlm, "dismiss", func() error {
-		if !ValidReason(reason) {
+		if !m.ValidReason(reason) {
 			return errBadReason
 		}
 		if err := checkNote(note); err != nil {
 			return err
 		}
-		tr, ok := m.reports.Get(target).(*TargetReports)
+		tr, ok := m.reports.Get(target).(*reportedTarget)
 		if !ok {
 			return errUnknownTarget
 		}
@@ -161,7 +170,7 @@ func (m *Moderation) Dismiss(_ int, rlm realm, target string, reason string, not
 			return errNotPending
 		}
 		m.markHandled(target)
-		for _, r := range tr.Reports {
+		for _, r := range tr.reports {
 			removeFrom(m.reportedBy, r.Reporter.String(), target)
 		}
 		s := Sanction{Kind: KindDismiss, Reason: reason, Note: note, Target: target,
@@ -173,19 +182,33 @@ func (m *Moderation) Dismiss(_ int, rlm realm, target string, reason string, not
 	})
 }
 
-// Pending returns copies of up to count pending targets starting at offset,
-// the most recently reported first.
+// Pending returns up to count pending targets starting at offset, the most
+// recently reported first. Their reports are read with Reports.
 func (m *Moderation) Pending(offset, count int) []TargetReports {
 	out := []TargetReports{}
 	if offset < 0 || count <= 0 {
 		return out
 	}
 	m.pending.IterateByOffset(offset, count, func(_ string, v any) bool {
-		if tr, ok := m.reports.Get(v.(string)).(*TargetReports); ok {
-			out = append(out, copyTarget(tr))
+		if tr, ok := m.reports.Get(v.(string)).(*reportedTarget); ok {
+			out = append(out, tr.TargetReports)
 		}
 		return false
 	})
+	return out
+}
+
+// Reports returns a copy of up to count reports of the target key starting
+// at offset, oldest first; none for an unknown target. The target's
+// ReportCount is their number: the last n are at offset ReportCount-n.
+func (m *Moderation) Reports(key string, offset, count int) []Report {
+	tr, ok := m.reports.Get(key).(*reportedTarget)
+	if !ok {
+		return []Report{}
+	}
+	start, end := window(len(tr.reports), offset, count)
+	out := make([]Report, end-start)
+	copy(out, tr.reports[start:end])
 	return out
 }
 
@@ -194,16 +217,17 @@ func (m *Moderation) PendingCount() int {
 	return m.pending.Size()
 }
 
-// ReportedBy returns the keys of the targets addr has reported, sorted.
-func (m *Moderation) ReportedBy(addr address) []string {
-	out := []string{}
-	if set := lookupTree(m.reportedBy, addr.String()); set != nil {
-		set.Iterate("", "", func(k string, _ any) bool {
-			out = append(out, k)
-			return false
-		})
-	}
-	return out
+// ReportedBy returns up to count keys of the targets addr has reported,
+// sorted, starting at offset. A dismissal takes a target out of its
+// reporters' lists.
+func (m *Moderation) ReportedBy(addr address, offset, count int) []string {
+	return pageKeys(m.reportedBy, addr.String(), offset, count)
+}
+
+// ReportedCount returns the number of targets addr has reported, as
+// ReportedBy lists them.
+func (m *Moderation) ReportedCount(addr address) int {
+	return setSize(m.reportedBy, addr.String())
 }
 
 // HasReported reports whether addr has reported the target key.
@@ -213,7 +237,7 @@ func (m *Moderation) HasReported(addr address, target string) bool {
 
 // markHandled makes the target key no longer pending, if it is.
 func (m *Moderation) markHandled(key string) {
-	tr, ok := m.reports.Get(key).(*TargetReports)
+	tr, ok := m.reports.Get(key).(*reportedTarget)
 	if !ok || !tr.Pending {
 		return
 	}
@@ -221,16 +245,9 @@ func (m *Moderation) markHandled(key string) {
 	tr.Pending = false
 }
 
-func copyTarget(tr *TargetReports) TargetReports {
-	c := *tr
-	c.Reports = make([]Report, len(tr.Reports))
-	copy(c.Reports, tr.Reports)
-	return c
-}
-
 // pendingKey sorts newest first: the inverted, zero-padded timestamp, then
 // the target key.
-func pendingKey(tr *TargetReports) string {
+func pendingKey(tr *reportedTarget) string {
 	inv := strconv.FormatInt(1<<62-tr.LastAt.UnixNano()/1000, 10)
 	return strings.Repeat("0", 20-len(inv)) + inv + "|" + tr.Target
 }

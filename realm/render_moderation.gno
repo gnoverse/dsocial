@@ -93,8 +93,8 @@ func renderModeration(rawPath string) string {
 		b.WriteString("### " + tr.Kind + " `" + tr.Target + "`\n\n")
 
 		firstReason := "other"
-		if len(tr.Reports) > 0 {
-			firstReason = tr.Reports[0].Reason
+		if first := mod.Reports(tr.Target, 0, 1); len(first) > 0 {
+			firstReason = first[0].Reason
 		}
 		author := tr.Account
 		if tr.Kind == "content" {
@@ -113,12 +113,11 @@ func renderModeration(rawPath string) string {
 		}
 		b.WriteString("```\n" + gnokeyCall("DismissReports", tr.Target, firstReason, "") + "\n```\n\n")
 
-		reports := tr.Reports
-		b.WriteString("Reports (" + strconv.Itoa(len(reports)) + ")")
-		if len(reports) > moderationReportsShown {
-			reports = reports[len(reports)-moderationReportsShown:]
+		b.WriteString("Reports (" + strconv.Itoa(tr.ReportCount) + ")")
+		if tr.ReportCount > moderationReportsShown {
 			b.WriteString(", the last " + strconv.Itoa(moderationReportsShown))
 		}
+		reports := mod.Reports(tr.Target, lastPage(tr.ReportCount, moderationReportsShown), moderationReportsShown)
 		b.WriteString(":\n\n")
 		for _, r := range reports {
 			b.WriteString(" * " + oneLine(r.Reason) + " by " + r.Reporter.String())
@@ -128,12 +127,12 @@ func renderModeration(rawPath string) string {
 			b.WriteString("\n")
 		}
 
-		history := mod.History(author)
+		historyCount := mod.HistoryCount(author)
 		b.WriteString("\nAuthor " + author.String() + " sanction history")
-		if len(history) > moderationHistoryShown {
-			b.WriteString(" (" + strconv.Itoa(len(history)) + "), the last " + strconv.Itoa(moderationHistoryShown))
-			history = history[len(history)-moderationHistoryShown:]
+		if historyCount > moderationHistoryShown {
+			b.WriteString(" (" + strconv.Itoa(historyCount) + "), the last " + strconv.Itoa(moderationHistoryShown))
 		}
+		history := mod.History(author, lastPage(historyCount, moderationHistoryShown), moderationHistoryShown)
 		b.WriteString(":\n\n")
 		if len(history) == 0 {
 			b.WriteString(" * none\n")
@@ -210,4 +209,12 @@ func renderAccountName(addr address) string {
 		return addr.String()
 	}
 	return "@" + oneLine(name) + " (" + addr.String() + ")"
+}
+
+// lastPage is the offset of the last n items of a list of total items.
+func lastPage(total, n int) int {
+	if total > n {
+		return total - n
+	}
+	return 0
 }

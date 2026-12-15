@@ -26,5 +26,5 @@ func init(cur realm) {
 	if idx := strings.Index(pkgPath, "/"); idx >= 0 {
 		gRealmPath = pkgPath[idx:]
 	}
-	mod = moderation.New([]address{initialAdmin}, []address{initialAdmin}, initialTerms)
+	mod = moderation.New([]address{initialAdmin}, []address{initialAdmin}, initialTerms, moderation.DefaultReasons())
 }

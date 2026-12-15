@@ -16,7 +16,7 @@ var (
 	alice = testutils.TestAddress("alice")
 	bob   = testutils.TestAddress("bob")
 
-	m = moderation.New([]address{admin}, nil, "v1")
+	m = moderation.New([]address{admin}, nil, "v1", nil)
 )
 
 func AcceptTerms(cur realm, hash string) error { return m.AcceptTerms(0, cur, hash) }

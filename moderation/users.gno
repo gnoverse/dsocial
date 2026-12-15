@@ -80,16 +80,19 @@ func (m *Moderation) IsBlocked(by, who address) bool {
 	return hasIn(m.blocks, by.String(), who.String())
 }
 
-// Blocks returns the accounts blocked by by, sorted.
-func (m *Moderation) Blocks(by address) []address {
-	var out []address
-	if set := lookupTree(m.blocks, by.String()); set != nil {
-		set.Iterate("", "", func(k string, _ any) bool {
-			out = append(out, address(k))
-			return false
-		})
+// Blocks returns up to count of the accounts blocked by by, sorted,
+// starting at offset.
+func (m *Moderation) Blocks(by address, offset, count int) []address {
+	out := []address{}
+	for _, k := range pageKeys(m.blocks, by.String(), offset, count) {
+		out = append(out, address(k))
 	}
 	return out
+}
+
+// BlockCount returns the number of accounts blocked by by.
+func (m *Moderation) BlockCount(by address) int {
+	return setSize(m.blocks, by.String())
 }
 
 // Mute adds a word to the calling account's muted words, after
@@ -163,6 +166,42 @@ func lookupTree(outer *avl.Tree, key string) *avl.Tree {
 func hasIn(outer *avl.Tree, key, item string) bool {
 	set := lookupTree(outer, key)
 	return set != nil && set.Has(item)
+}
+
+// pageKeys returns up to count keys of the set under key, sorted, starting at
+// offset: none for a negative offset or a count below 1.
+func pageKeys(outer *avl.Tree, key string, offset, count int) []string {
+	out := []string{}
+	set := lookupTree(outer, key)
+	if set == nil || offset < 0 || count <= 0 {
+		return out
+	}
+	set.IterateByOffset(offset, count, func(k string, _ any) bool {
+		out = append(out, k)
+		return false
+	})
+	return out
+}
+
+// setSize returns the size of the set under key.
+func setSize(outer *avl.Tree, key string) int {
+	if set := lookupTree(outer, key); set != nil {
+		return set.Size()
+	}
+	return 0
+}
+
+// window bounds the page [offset, offset+count) of a list of n items: start
+// equals end when the page is empty (a negative offset, a count below 1, or
+// an offset past the end).
+func window(n, offset, count int) (start, end int) {
+	if offset < 0 || count <= 0 || offset >= n {
+		return 0, 0
+	}
+	if count > n-offset {
+		return offset, n
+	}
+	return offset, offset + count
 }
 
 // removeFrom deletes item from the set under key, reporting whether it was

@@ -18,7 +18,7 @@ var (
 	alice = testutils.TestAddress("alice")
 	bob   = testutils.TestAddress("bob")
 
-	m = moderation.New([]address{admin}, nil, "")
+	m = moderation.New([]address{admin}, nil, "", nil)
 )
 
 func Block(cur realm, who address) error   { return m.Block(0, cur, who) }
@@ -34,7 +34,7 @@ func main(cur realm) {
 	println("bob blocked alice:", m.IsBlocked(bob, alice))
 	println("alice blocks herself:", Block(cross(cur), alice))
 	println("alice blocks invalid:", Block(cross(cur), address("nope")))
-	println("alice blocks:", len(m.Blocks(alice)), "bob blocks:", len(m.Blocks(bob)))
+	println("alice blocks:", len(m.Blocks(alice, 0, 100)), "bob blocks:", len(m.Blocks(bob, 0, 100)))
 
 	// Bob lifting his own (absent) block does not touch alice's.
 	testing.SetRealm(testing.NewUserRealm(bob))
