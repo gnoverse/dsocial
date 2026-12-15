@@ -35,8 +35,8 @@ export const useSearch = () => {
   }
 
   // The account of a name as search lists it: a registered name, or the address of an account without one (see
-  // lookUpAccount).
-  async function getJsonUserByName(username: string): Promise<User | undefined> {
+  // lookUpAccount). ownAddress is the signed-in account's, if any.
+  async function getJsonUserByName(username: string, ownAddress?: string): Promise<User | undefined> {
     const userOf = async (fn: "GetJsonUserByName" | "GetJsonUserByAddress", key: string) => {
       const q = fn === "GetJsonUserByName" ? buildQuery({ fn, name: key }) : buildQuery({ fn, address: key });
       // The realm returns "" for no such user, or a hidden one; the address in bech32.
@@ -57,7 +57,7 @@ export const useSearch = () => {
         );
         return !!state?.account_hidden;
       },
-    });
+    }, ownAddress);
     if (!found) return undefined;
     // To keep consistency with the rest of the app, address is the account's bytes, bech32 its bech32.
     return { name: found.name, bech32: found.bech32, address: await gnonative.addressFromBech32(found.bech32) } as User;

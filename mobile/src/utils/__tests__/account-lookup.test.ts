@@ -31,6 +31,14 @@ test("an address the realm doesn't know, or a hidden account, is not found", asy
   assert.equal(await lookUpAccount(ADDR, lookups({ hidden: async () => true })), undefined);
 });
 
+test("one's own account opens before any post or follow, unless hidden", async () => {
+  const unknown = lookups({ known: async () => false });
+  assert.deepEqual(await lookUpAccount(ADDR, unknown, ADDR), { name: ADDR, bech32: ADDR });
+  // Someone else's address is still not found.
+  assert.equal(await lookUpAccount(ADDR, unknown, "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"), undefined);
+  assert.equal(await lookUpAccount(ADDR, lookups({ known: async () => false, hidden: async () => true }), ADDR), undefined);
+});
+
 test("something that only looks like an address is a name", async () => {
   let asked = "";
   await lookUpAccount("g1notanaddress", lookups({ byName: async (n) => void (asked = n) }));

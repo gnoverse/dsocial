@@ -19,12 +19,14 @@ export type AccountLookups = {
 /**
  * The account of a name, as search lists it. The realm lists an account which posted before registering a name under
  * its address, which r/sys/users doesn't know as a name: such an address opens the account by its address, under the
- * name it registered since if any, unless the realm doesn't know it or moderation hid it.
+ * name it registered since if any, unless the realm doesn't know it or moderation hid it. ownAddress, the signed-in
+ * account's, opens even when the realm doesn't know it yet: before its first post or follow.
  */
-export async function lookUpAccount(name: string, lookups: AccountLookups): Promise<FoundAccount | undefined> {
+export async function lookUpAccount(name: string, lookups: AccountLookups, ownAddress?: string): Promise<FoundAccount | undefined> {
   if (!ADDRESS_PATTERN.test(name)) return lookups.byName(name);
   const named = await lookups.byAddress(name);
   if (named) return named;
-  if ((await lookups.hidden(name)) || !(await lookups.known(name))) return undefined;
+  if (await lookups.hidden(name)) return undefined;
+  if (name !== ownAddress && !(await lookups.known(name))) return undefined;
   return { name, bech32: name };
 }

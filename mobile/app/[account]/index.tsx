@@ -49,6 +49,8 @@ export default function Page() {
 
   const currentUser = useAppSelector(selectAccount);
   const guest = useAppSelector(selectIsGuest);
+  // A guest's account isn't theirs: it only provides their feed.
+  const ownAddress = guest ? undefined : currentUser?.bech32;
   const supported = useAppSelector(selectModerationSupported);
   const viewer = useAppSelector(selectViewer);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -60,7 +62,7 @@ export default function Page() {
       await fetchData();
     });
     return unsubscribe;
-  }, [accountName]);
+  }, [accountName, ownAddress]);
 
   const fetchData = useCallback(async () => {
     console.log("fetchData", accountName);
@@ -68,7 +70,7 @@ export default function Page() {
 
     try {
       // A registered name, or the address of an account without one (as search lists it).
-      const response = await search.getJsonUserByName(accountName);
+      const response = await search.getJsonUserByName(accountName, ownAddress);
 
       if (!response) {
         setUser(undefined);
@@ -102,7 +104,7 @@ export default function Page() {
     } catch (error: unknown | Error) {
       console.log(error);
     }
-  }, [accountName]);
+  }, [accountName, ownAddress]);
 
   useWorldChanged(() => fetchData());
 
