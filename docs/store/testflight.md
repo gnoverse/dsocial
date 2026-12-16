@@ -71,7 +71,7 @@ dSocial has no accounts and no sign-in with a password, so there is no user name
 
 User-generated content safety (guideline 1.2):
 - Terms of use: shown before the first action of every account ("Accept and sign"), and in Profile → "Terms of use". They state zero tolerance for objectionable content and abusive users.
-- Report: the "..." button of any post → "Report post"; the "..." button at the top right of a profile → "Report @name". A reported post disappears from the reporter's feed at once.
+- Report: the "..." button of any post → "Report post"; the "..." button at the top right of a profile → "Report @name". A reported post is blurred at once for the reporter, with a "Report pending" tag, until a moderator decides ("Unhide" shows it again).
 - Block: the same menus → "Block @name". The blocked account's posts leave the feed at once, and it can no longer reply to the blocker.
 - Filter: Profile → "Muted words" hides every post containing a muted word.
 - Moderation: reports reach the moderators, who act within 24 hours, weekends included: hidden posts show "Hidden by moderation" to everyone, and abusive accounts are banned.
