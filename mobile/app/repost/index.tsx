@@ -8,14 +8,14 @@ import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { SheetHeader } from "@gno/components/ui/sheet-header";
 import { RichTextInput } from "@gno/components/ui/rich-text-input";
 import { QuotedPost } from "@gno/components/feed/post-card";
-import { useReportCover } from "@gno/components/moderation/reported-post";
+import { usePostCover } from "@gno/components/moderation/covered-post";
 import { SigningNote } from "@gno/components/feed/signing-note";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { theme } from "@gno/styles/theme";
 
 export default function Page() {
   const post = useAppSelector(selectPostToReply);
-  const cover = useReportCover(post);
+  const cover = usePostCover(post);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardHeight();

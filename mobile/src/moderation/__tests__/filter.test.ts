@@ -5,6 +5,7 @@ import {
   accountKey,
   containsMutedWord,
   contentKey,
+  coverReason,
   isHiddenPostJson,
   isReportedBy,
   isVisibleTo,
@@ -45,8 +46,8 @@ const viewer = (over: Partial<Viewer> = {}): Viewer => ({ ...EMPTY_VIEWER, ...ov
 test("visibility", () => {
   assert.equal(isVisibleTo(post(), EMPTY_VIEWER), true);
   assert.equal(isVisibleTo(post(), viewer({ blocks: ["g1bob"] })), false);
-  assert.equal(isVisibleTo(post({ post: "A Bad day" }), viewer({ muted: ["bad day"] })), false);
-  // A reported post stays, its text covered: see isReportedBy.
+  // A post with a muted word, or a reported one, stays, its text covered: see coverReason.
+  assert.equal(isVisibleTo(post({ post: "A Bad day" }), viewer({ muted: ["bad day"] })), true);
   assert.equal(isVisibleTo(post(), viewer({ reported: [contentKey(post())] })), true);
   const repost = post({ id: "9", repost_parent: post({ creator: "g1evil" }) });
   assert.equal(isVisibleTo(repost, viewer({ blocks: ["g1evil"] })), false);
@@ -65,11 +66,33 @@ test("reported posts", () => {
   assert.equal(isReportedBy(post({ hidden: true }), viewer({ reported: [contentKey(post())] })), false);
 });
 
-test("one's own posts are not hidden by one's muted words", () => {
+test("covered posts: reported, or with a muted word", () => {
+  const bad = post({ post: "A Bad day" });
+  const reported = [contentKey(bad)];
+  assert.equal(coverReason(bad, EMPTY_VIEWER), undefined);
+  assert.equal(coverReason(bad, viewer({ muted: ["bad day"] })), "muted");
+  assert.equal(coverReason(bad, viewer({ muted: ["good"] })), undefined);
+  assert.equal(coverReason(bad, viewer({ reported })), "reported");
+  // Both: the report says more.
+  assert.equal(coverReason(bad, viewer({ reported, muted: ["bad day"] })), "reported");
+  // Hidden by moderation: its line in the thread, not a cover.
+  assert.equal(coverReason(post({ post: "A Bad day", hidden: true }), viewer({ muted: ["bad day"] })), undefined);
+});
+
+test("in a repost, the comment and the quoted post are covered each for its own text", () => {
+  const quoted = post({ creator: "g1evil", post: "A Bad day" });
+  const repost = post({ id: "9", post: "look", repost_parent: quoted });
+  const v = viewer({ muted: ["bad day"] });
+  assert.equal(isVisibleTo(repost, v), true);
+  assert.equal(coverReason(repost, v), undefined);
+  assert.equal(coverReason(quoted, v), "muted");
+});
+
+test("one's own posts are not covered by one's muted words", () => {
   const mine = post({ creator: "g1me", post: "A Bad day" });
-  assert.equal(isVisibleTo(mine, viewer({ me: "g1me", muted: ["bad day"] })), true);
-  assert.equal(isVisibleTo(mine, viewer({ me: "g1other", muted: ["bad day"] })), false);
-  assert.equal(isVisibleTo(mine, viewer({ muted: ["bad day"] })), false);
+  assert.equal(coverReason(mine, viewer({ me: "g1me", muted: ["bad day"] })), undefined);
+  assert.equal(coverReason(mine, viewer({ me: "g1other", muted: ["bad day"] })), "muted");
+  assert.equal(coverReason(mine, viewer({ muted: ["bad day"] })), "muted");
 });
 
 test("hidden JSON", () => {

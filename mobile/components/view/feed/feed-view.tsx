@@ -58,7 +58,7 @@ export default function FeedView({
   // In demo mode, the cards the guide points at.
   const world = useDemo((s) => s.world);
   const dispatch = useAppDispatch();
-  // The posts hidden for this viewer (blocks, muted words, reports) stay in `loaded`, out of the list.
+  // The posts hidden for this viewer (of accounts they block) stay in `loaded`, out of the list.
   const viewer = useAppSelector(selectViewer);
   const viewerRef = useRef(viewer);
   viewerRef.current = viewer;
@@ -203,7 +203,7 @@ export default function FeedView({
     }, [feedId])
   );
 
-  // The viewer's state came after the first page (a cold start), or changed (a block, a muted word): the list may be
+  // The viewer's state came after the first page (a cold start), or changed (a block): the list may be
   // left too short to reach its end, so `onEndReached` would not fire.
   const firstViewer = useRef(true);
   useEffect(() => {

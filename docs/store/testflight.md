@@ -73,7 +73,7 @@ User-generated content safety (guideline 1.2):
 - Terms of use: shown before the first action of every account ("Accept and sign"), and in Profile → "Terms of use". They state zero tolerance for objectionable content and abusive users.
 - Report: the "..." button of any post → "Report post"; the "..." button at the top right of a profile → "Report @name". A reported post is blurred at once for the reporter, with a "Report pending" tag, until a moderator decides ("Unhide" shows it again).
 - Block: the same menus → "Block @name". The blocked account's posts leave the feed at once, and it can no longer reply to the blocker.
-- Filter: Profile → "Muted words" hides every post containing a muted word.
+- Filter: Profile → "Muted words" blurs the text of every post by someone else containing a muted word, in the feed and in threads, with a "Muted word" tag ("Unhide" shows it).
 - Moderation: reports reach the moderators, who act within 24 hours, weekends included: hidden posts show "Hidden by moderation" to everyone, and abusive accounts are banned.
 In demo mode the same report, block and mute actions are available and simulated. As a guest, "Report by email" opens a mail to the moderators.
 ```

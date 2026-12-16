@@ -4,38 +4,44 @@ import { useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Defs, FeGaussianBlur, Filter, G, Rect } from "react-native-svg";
 import { selectViewer, useAppSelector } from "@gno/redux";
-import { isReportedBy, type FilterablePost } from "@gno/moderation/filter";
+import { coverReason, type CoverReason, type FilterablePost } from "@gno/moderation/filter";
 import { wordBars } from "@gno/moderation/word-bars";
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
 
-export type ReportCover = {
-  /** The viewer reported the post, and no moderator handled it yet. */
-  reported: boolean;
-  /** Reported, and not shown again with Unhide: its text is blurred, and it has no actions. */
+export type PostCover = {
+  /** The viewer reported the post and no moderator handled it yet, or it has one of their muted words. */
+  reason?: CoverReason;
+  /** There is a reason, and the post is not shown with Unhide: its text is blurred, and it has no actions. */
   covered: boolean;
   unhide: () => void;
   hideAgain: () => void;
 };
 
-/** Whether a post the viewer reported is covered. Unhide shows it until the viewer leaves the screen. */
-export function useReportCover(post: FilterablePost | undefined): ReportCover {
+/** Whether a post is covered for the viewer, and why. Unhide shows it until the viewer leaves the screen. */
+export function usePostCover(post: FilterablePost | undefined): PostCover {
   const viewer = useAppSelector(selectViewer);
   const [unhidden, setUnhidden] = useState(false);
   const hideAgain = useCallback(() => setUnhidden(false), []);
   const unhide = useCallback(() => setUnhidden(true), []);
   useFocusEffect(useCallback(() => hideAgain, [hideAgain]));
-  const reported = !!post && isReportedBy(post, viewer);
-  return { reported, covered: reported && !unhidden, unhide, hideAgain };
+  const reason = post && coverReason(post, viewer);
+  return { reason, covered: !!reason && !unhidden, unhide, hideAgain };
 }
 
-/** Beside the time of a post the viewer reported. */
-export function ReportPendingPill() {
+const PILLS = {
+  reported: { label: "Report pending", icon: "flag", color: theme.colors.pending, background: theme.colors.pendingTint },
+  muted: { label: "Muted word", icon: "eye-off", color: theme.colors.textSecondary, background: theme.colors.fill },
+} as const;
+
+/** Beside the time of a post covered for the viewer, or shown with Unhide: why. */
+export function CoverPill({ reason }: { reason: CoverReason }) {
+  const { label, icon, color, background } = PILLS[reason];
   return (
-    <View style={styles.pill}>
-      <Ionicons name="flag" size={12} color={theme.colors.pending} />
-      <Text style={styles.pillText} numberOfLines={1}>
-        Report pending
+    <View style={[styles.pill, { backgroundColor: background }]}>
+      <Ionicons name={icon} size={12} color={color} />
+      <Text style={[styles.pillText, { color }]} numberOfLines={1}>
+        {label}
       </Text>
     </View>
   );
@@ -56,7 +62,7 @@ type CoveredTextProps = {
 };
 
 /**
- * The text of a reported post, blurred, under its Unhide button. The blur is drawn from the length of the words, not
+ * The text of a covered post, blurred, under its Unhide button. The blur is drawn from the length of the words, not
  * from the words: nothing to make out, and nothing for a screen reader to read.
  */
 export function CoveredText({ text, onUnhide, size = "normal" }: CoveredTextProps) {
@@ -107,7 +113,7 @@ export function CoveredText({ text, onUnhide, size = "normal" }: CoveredTextProp
   );
 }
 
-/** Covers again a reported post shown with Unhide. */
+/** Covers again a post shown with Unhide. */
 export function HideAgainButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" hitSlop={6} style={[styles.hideAgain, style]}>
@@ -126,12 +132,10 @@ const styles = StyleSheet.create({
     paddingLeft: 7,
     paddingRight: 9,
     borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.pendingTint,
   },
   pillText: {
     fontFamily: theme.fonts.semibold,
     fontSize: 12,
-    color: theme.colors.pending,
   },
   cover: {
     alignItems: "center",

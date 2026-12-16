@@ -12,15 +12,15 @@ import GnodLabel from "./gnod-label";
 import RepostButton from "./repost-button";
 import { QuotedPost, usePostNavigation } from "./post-card";
 import { selectIsGuest, useAppSelector } from "@gno/redux";
-import { CoveredText, HideAgainButton, ReportPendingPill, useReportCover, type ReportCover } from "@gno/components/moderation/reported-post";
+import { CoveredText, CoverPill, HideAgainButton, usePostCover, type PostCover } from "@gno/components/moderation/covered-post";
 import { PostMenuButton } from "@gno/components/moderation/post-menu";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { openedPostTarget } from "@gno/demo/guide/targets";
 
 type Props = {
   post: Post;
-  /** useReportCover of this post: the screen needs it too, for its reply field. */
-  cover: ReportCover;
+  /** usePostCover of this post: the screen needs it too, for its reply field. */
+  cover: PostCover;
   onGnod: (post: Post) => void;
   onPressRepost: (post: Post) => void;
   // The reply action, e.g. focus the reply field.
@@ -31,7 +31,7 @@ type Props = {
 export function OpenedPost({ post, cover, onGnod, onPressRepost, onPressReply }: Props) {
   const { openAccount, openHashtag } = usePostNavigation();
   const guest = useAppSelector(selectIsGuest);
-  const quoteCover = useReportCover(post.repost_parent);
+  const quoteCover = usePostCover(post.repost_parent);
   const quoteHidden = !!post.repost_parent?.hidden || quoteCover.covered;
   const gnods = (post.repost_parent ? post.repost_parent.n_gnods : post.n_gnods) ?? 0;
   const content = cover.covered ? (
@@ -62,8 +62,8 @@ export function OpenedPost({ post, cover, onGnod, onPressRepost, onPressReply }:
 
       <View style={styles.dateRow}>
         <Text style={styles.meta}>{format(new Date(post.date), "HH:mm · MMM d, yyyy")}</Text>
-        {cover.reported ? <ReportPendingPill /> : null}
-        {cover.reported && !cover.covered ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
+        {cover.reason ? <CoverPill reason={cover.reason} /> : null}
+        {cover.reason && !cover.covered ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
       </View>
 
       <View style={styles.counts}>

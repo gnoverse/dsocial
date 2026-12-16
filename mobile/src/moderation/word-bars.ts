@@ -1,4 +1,4 @@
-// The shape of a text without the text: what stands, blurred, for a post the viewer reported. Imports nothing, for
+// The shape of a text without the text: what stands, blurred, for a covered post (see coverReason). Imports nothing, for
 // Node's test runner.
 
 export type WordBar = { line: number; x: number; width: number };

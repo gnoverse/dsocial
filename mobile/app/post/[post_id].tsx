@@ -19,7 +19,7 @@ import { describeCaught } from "@gno/utils/describe-error";
 import { orderReplies } from "@gno/utils/reply-order";
 import { PostCard, usePostNavigation } from "@gno/components/feed/post-card";
 import { OpenedPost } from "@gno/components/feed/opened-post";
-import { useReportCover } from "@gno/components/moderation/reported-post";
+import { usePostCover } from "@gno/components/moderation/covered-post";
 import { ReplyComposer } from "@gno/components/feed/reply-composer";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { Post } from "@gno/types";
@@ -50,7 +50,7 @@ function Page() {
   const own = useRef(opened);
   if (opened && isRoutePost(params, opened)) own.current = opened;
   const post = own.current;
-  const cover = useReportCover(post);
+  const cover = usePostCover(post);
   // This screen's post with the counts fetched again with its replies (fetchData).
   const [refreshed, setRefreshed] = useState<Post | undefined>(undefined);
   const fresh = (p: Post): Post =>
@@ -188,7 +188,7 @@ function Page() {
             <Alert severity="error" message={error} />
           </View>
         ) : null}
-        {/* A post the viewer reported has no actions until Unhide. */}
+        {/* A covered post (reported, or with a muted word) has no actions until Unhide. */}
         {guest || cover.covered ? null : (
           <GuideTarget id={composerId}>
             <ReplyComposer

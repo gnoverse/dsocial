@@ -33,7 +33,7 @@ Posting, replying, reposting, gnoding, following, changing your avatar, blocking
 ## 4. Blocking, muting and reporting
 
 - Block an account: you no longer see its posts, and it can no longer reply to, gnod or repost your posts, or follow you. Follows between you and that account end.
-- Mute a word or a phrase: you no longer see other people's posts that contain it.
+- Mute a word or a phrase: other people's posts that contain it are blurred for you, and you can still choose to show them.
 - Report a post or an account: the moderators review it. A post you report is blurred for you until they decide. Without an account, you can report by email.
 
 ## 5. Moderation

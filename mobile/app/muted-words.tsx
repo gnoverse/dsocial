@@ -9,7 +9,7 @@ import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
 
-/** The words whose posts are hidden from the user. Each change is a transaction the user signs. */
+/** The words whose posts are blurred for the user. Each change is a transaction the user signs. */
 export default function MutedWordsScreen() {
   const insets = useSafeAreaInsets();
   const account = useAppSelector(selectAccount);
@@ -35,7 +35,7 @@ export default function MutedWordsScreen() {
       <ScreenHeader title="Muted words" left={<HeaderBackButton />} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
         <Text style={styles.note}>
-          Posts with these words are hidden from you. Your muted words are public on chain, and each change is a transaction you sign.
+          Other people's posts with these words are blurred for you, until you tap Unhide. Your muted words are public on chain, and each change is a transaction you sign.
         </Text>
         <View style={styles.addRow}>
           <TextInput

@@ -61,7 +61,7 @@ func Unblock(cur realm, addr address) {
 }
 
 // Mute adds word to the caller's muted words (trimmed and lowercased). The app
-// hides the posts containing it. It works while the caller is banned.
+// covers the posts containing it. It works while the caller is banned.
 func Mute(cur realm, word string) {
 	assertAccepted(cur.Previous().Address())
 	if err := mod.Mute(0, cur, word); err != nil {

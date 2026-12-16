@@ -15,7 +15,7 @@ import GnodLabel from "./gnod-label";
 import PostContentLabel from "./post-content-label";
 import { HiddenPost } from "@gno/components/moderation/hidden-post";
 import { PostMenuButton } from "@gno/components/moderation/post-menu";
-import { CoveredText, HideAgainButton, ReportPendingPill, useReportCover, type ReportCover } from "@gno/components/moderation/reported-post";
+import { CoveredText, CoverPill, HideAgainButton, usePostCover, type PostCover } from "@gno/components/moderation/covered-post";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 
 const noop = () => {};
@@ -66,8 +66,8 @@ export function PostCard({
   guide,
 }: PostCardProps) {
   const { openAccount, openHashtag, openRepost } = usePostNavigation();
-  const cover = useReportCover(post);
-  const quoteCover = useReportCover(post.repost_parent);
+  const cover = usePostCover(post);
+  const quoteCover = usePostCover(post.repost_parent);
   const reply = variant === "reply";
   // The quoted post is hidden, or covered: nothing to repost or gnod.
   const quoteHidden = !!post.repost_parent?.hidden || quoteCover.covered;
@@ -92,8 +92,8 @@ export function PostCard({
     <Pressable
       onPress={() => onPress(post)}
       disabled={cover.covered}
-      // Read piece by piece when reported, for a screen reader to reach Unhide and Hide again.
-      accessible={!cover.reported && !quoteCover.reported}
+      // Read piece by piece when covered or unhidden, for a screen reader to reach Unhide and Hide again.
+      accessible={!cover.reason && !quoteCover.reason}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       {fromDsocial ? <DsocialLabel /> : <RepostLabel post={post} />}
@@ -105,7 +105,7 @@ export function PostCard({
           <View style={styles.meta}>
             {guide?.name ? <GuideTarget id={guide.name} style={styles.nameBox}>{name}</GuideTarget> : name}
             <TimeStampLabel timestamp={post.date} />
-            {cover.reported ? <ReportPendingPill /> : null}
+            {cover.reason ? <CoverPill reason={cover.reason} /> : null}
             <PostMenuButton post={post} />
           </View>
           {cover.covered ? (
@@ -135,7 +135,7 @@ export function PostCard({
               ) : (
                 <GnodLabel post={post} onGnod={onGnod} />
               )}
-              {cover.reported ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
+              {cover.reason ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
             </View>
           ) : null}
         </View>
@@ -147,8 +147,8 @@ export function PostCard({
 
 type QuotedPostProps = {
   post: ParentPost;
-  /** useReportCover of this post: the card around it needs it too. */
-  cover: ReportCover;
+  /** usePostCover of this post: the card around it needs it too. */
+  cover: PostCover;
   onPress?: (post: Post) => void;
 };
 
@@ -163,14 +163,14 @@ export function QuotedPost({ post, cover, onPress = noop }: QuotedPostProps) {
     );
   }
   return (
-    <Pressable onPress={() => onPress(post)} disabled={cover.covered} accessible={!cover.reported} style={styles.quote}>
+    <Pressable onPress={() => onPress(post)} disabled={cover.covered} accessible={!cover.reason} style={styles.quote}>
       <View style={styles.meta}>
         <UserAvatar name={post.user.name} uri={post.user.avatar} size={20} />
         <Text style={styles.quoteName} numberOfLines={1}>
           {post.user.name}
         </Text>
         <TimeStampLabel timestamp={post.date} />
-        {cover.reported ? <ReportPendingPill /> : null}
+        {cover.reason ? <CoverPill reason={cover.reason} /> : null}
       </View>
       {cover.covered ? (
         <CoveredText text={post.post} onUnhide={cover.unhide} />
@@ -179,7 +179,7 @@ export function QuotedPost({ post, cover, onPress = noop }: QuotedPostProps) {
           {post.post}
         </PostContentLabel>
       )}
-      {cover.reported && !cover.covered ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
+      {cover.reason && !cover.covered ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
     </Pressable>
   );
 }

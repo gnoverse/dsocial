@@ -1,10 +1,10 @@
 /**
- * What a viewer sees: pure rules that hide posts from their blocks and muted words, and that show the posts they
- * reported covered.
+ * What a viewer sees: pure rules that hide the posts of the accounts they block, and that show covered the posts they
+ * reported or with their muted words.
  */
 
 export type Viewer = {
-  /** The viewer's own address, when signed in: their own posts are not hidden by their muted words. */
+  /** The viewer's own address, when signed in: their own posts are not covered by their muted words. */
   me?: string;
   blocks: readonly string[];
   muted: readonly string[];
@@ -59,18 +59,31 @@ export function accountKey(bech32: string): string {
 }
 
 /**
- * True when the viewer reported the post and moderation did not hide it: its text shows blurred, until they unhide it. A dismissal
- * takes the post out of the viewer's reports, so it shows again.
+ * True when the viewer reported the post and moderation did not hide it. A dismissal takes the post out of the
+ * viewer's reports, so it shows again.
  */
 export function isReportedBy(post: FilterablePost, viewer: Viewer): boolean {
   return !post.hidden && viewer.reported.includes(contentKey(post));
 }
 
+export type CoverReason = "reported" | "muted";
+
+/**
+ * Why the post's text shows blurred for the viewer until they unhide it, or undefined: they reported it, or it has one
+ * of their muted words (a repost's comment and its quoted post are covered each for its own text).
+ */
+export function coverReason(post: FilterablePost, viewer: Viewer): CoverReason | undefined {
+  if (post.hidden) return undefined;
+  if (isReportedBy(post, viewer)) return "reported";
+  if (post.creator !== viewer.me && containsMutedWord(post.post, viewer.muted)) return "muted";
+  return undefined;
+}
+
+/** False for a post of an account the viewer blocks, or a repost of one: it leaves every list. */
 export function isVisibleTo(post: FilterablePost, viewer: Viewer): boolean {
   // A hidden stub keeps its line in the thread.
   if (post.hidden) return true;
   if (viewer.blocks.includes(post.creator)) return false;
-  if (post.creator !== viewer.me && containsMutedWord(post.post, viewer.muted)) return false;
   if (post.repost_parent && !isVisibleTo(post.repost_parent, viewer)) return false;
   return true;
 }

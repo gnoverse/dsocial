@@ -238,8 +238,11 @@ says a block should "notify the developer").
 - Block / Unblock on a profile (and in the post menu); Mute / Unmute words in Profile › a "Muted words" screen
   (my call for the place). Each is a transaction, with a note that the list is public.
 - The app hides, everywhere it shows posts (feed, threads, hashtags, profile, notifications list if any): posts of
-  accounts the user blocked, posts containing a muted word (case-insensitive, whole word: my call). Posts the user
-  reported are covered (see Report).
+  accounts the user blocked.
+- Other people's posts containing a muted word (case-insensitive, whole word: my call) are covered like reported ones
+  (see Report), with a "Muted word" tag, in the feed too (the user's decision, 2026-12-16; they were removed before). In
+  a repost, the comment and the quoted post are covered each for its own text. Reported and muted: the tag says
+  "Report pending".
 - A guest who taps Block or Mute is asked to sign in.
 
 **Sanctions and hidden content**
