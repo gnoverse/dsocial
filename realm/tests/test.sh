@@ -303,7 +303,7 @@ OUT=$(tx ReportPost "$CAROL_NAME" \
     --args "$ALICE_ADDR" --args "$REPORTED_ID" --args "$REPORTED_ID" \
     --args "spam" --args "" 2>&1)
 assert_contains "carol reports alice's post" "$OUT" "OK"
-OUT=$(qeval "GetJsonModerationState(address(\"$CAROL_ADDR\"))")
+OUT=$(qeval "GetModerationState(address(\"$CAROL_ADDR\"))")
 assert_contains "the post is among carol's reports" "$OUT" "$REPORTED_KEY"
 
 OUT=$(tx DismissReports "$CAROL_NAME" --args "$REPORTED_KEY" --args "spam" --args "" 2>&1) || true
@@ -312,7 +312,7 @@ assert_contains "carol cannot dismiss" "$OUT" "unauthorized"
 OUT=$(tx DismissReports "$TEST1_NAME" --args "$REPORTED_KEY" --args "spam" --args "integration test" 2>&1)
 echo "$OUT"
 assert_contains "the admin dismisses the reports" "$OUT" "OK"
-OUT=$(qeval "GetJsonModerationState(address(\"$CAROL_ADDR\"))")
+OUT=$(qeval "GetModerationState(address(\"$CAROL_ADDR\"))")
 assert_not_contains "the post is no longer among carol's reports" "$OUT" "$REPORTED_KEY"
 OUT=$(qeval "GetJsonTopPostsByID($REPORTED_TOP)")
 assert_contains "the post is still shown to everyone" "$OUT" "A post carol reports"
@@ -327,7 +327,7 @@ OUT=$(tx HidePost "$TEST1_NAME" \
 assert_contains "the admin hides it" "$OUT" "OK"
 OUT=$(qeval "GetJsonTopPostsByID($REPORTED_TOP)")
 assert_not_contains "a hidden post is shown to no one" "$OUT" "A post carol reports"
-OUT=$(qeval "GetJsonModerationState(address(\"$CAROL_ADDR\"))")
+OUT=$(qeval "GetModerationState(address(\"$CAROL_ADDR\"))")
 assert_contains "a hidden post stays among carol's reports" "$OUT" "$REPORTED_KEY"
 
 echo ""
