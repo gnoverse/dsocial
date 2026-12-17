@@ -12,11 +12,15 @@ import GnodLabel from "./gnod-label";
 import RepostButton from "./repost-button";
 import { QuotedPost, usePostNavigation } from "./post-card";
 import { selectIsGuest, useAppSelector } from "@gno/redux";
+import { CoveredText, CoverPill, HideAgainButton, usePostCover, type PostCover } from "@gno/components/moderation/covered-post";
+import { PostMenuButton } from "@gno/components/moderation/post-menu";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 import { openedPostTarget } from "@gno/demo/guide/targets";
 
 type Props = {
   post: Post;
+  /** usePostCover of this post: the screen needs it too, for its reply field. */
+  cover: PostCover;
   onGnod: (post: Post) => void;
   onPressRepost: (post: Post) => void;
   // The reply action, e.g. focus the reply field.
@@ -24,11 +28,15 @@ type Props = {
 };
 
 // The post at the top of its thread: bigger text, full date, counts and an action bar.
-export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props) {
+export function OpenedPost({ post, cover, onGnod, onPressRepost, onPressReply }: Props) {
   const { openAccount, openHashtag } = usePostNavigation();
   const guest = useAppSelector(selectIsGuest);
+  const quoteCover = usePostCover(post.repost_parent);
+  const quoteHidden = !!post.repost_parent?.hidden || quoteCover.covered;
   const gnods = (post.repost_parent ? post.repost_parent.n_gnods : post.n_gnods) ?? 0;
-  const content = (
+  const content = cover.covered ? (
+    <CoveredText text={post.post} size="large" onUnhide={cover.unhide} />
+  ) : (
     <PostContentLabel size="large" onMentionPress={openAccount} onHashtagPress={openHashtag}>
       {post.post}
     </PostContentLabel>
@@ -46,30 +54,37 @@ export function OpenedPost({ post, onGnod, onPressRepost, onPressReply }: Props)
           </Text>
           {post.user.bech32 ? <Text style={styles.meta}>{shortAddress(post.user.bech32)}</Text> : null}
         </View>
+        <PostMenuButton post={post} />
       </Pressable>
 
       {hashtagTarget ? <GuideTarget id={hashtagTarget}>{content}</GuideTarget> : content}
-      {post.repost_parent ? <QuotedPost post={post.repost_parent} /> : null}
+      {post.repost_parent && !cover.covered ? <QuotedPost post={post.repost_parent} cover={quoteCover} /> : null}
 
-      <Text style={styles.meta}>{format(new Date(post.date), "HH:mm · MMM d, yyyy")}</Text>
+      <View style={styles.dateRow}>
+        <Text style={styles.meta}>{format(new Date(post.date), "HH:mm · MMM d, yyyy")}</Text>
+        {cover.reason ? <CoverPill reason={cover.reason} /> : null}
+        {cover.reason && !cover.covered ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
+      </View>
 
       <View style={styles.counts}>
         <Text style={styles.countText}>
           <Text style={styles.countNumber}>{post.n_replies}</Text> {plural(post.n_replies, "reply", "replies")}
         </Text>
-        <Text style={styles.countText}>
-          <Text style={styles.countNumber}>{gnods}</Text> {plural(gnods, "gnod", "gnods")}
-        </Text>
+        {quoteHidden ? null : (
+          <Text style={styles.countText}>
+            <Text style={styles.countNumber}>{gnods}</Text> {plural(gnods, "gnod", "gnods")}
+          </Text>
+        )}
       </View>
 
       {/* A guest can't act: the counts above say it all. */}
-      {guest ? null : (
+      {guest || cover.covered ? null : (
         <View style={styles.actions}>
           <Pressable onPress={onPressReply} accessibilityRole="button" accessibilityLabel="Reply" style={styles.action}>
             <Ionicons name="chatbubble-outline" size={22} color={theme.colors.textMuted} />
           </Pressable>
-          {isReply(post) ? null : <RepostButton post={post} onPressRepost={onPressRepost} style={styles.action} />}
-          <GnodLabel post={post} onGnod={onGnod} style={styles.action} />
+          {isReply(post) || quoteHidden ? null : <RepostButton post={post} onPressRepost={onPressRepost} style={styles.action} />}
+          {quoteHidden ? null : <GnodLabel post={post} onGnod={onGnod} style={styles.action} />}
         </View>
       )}
     </View>
@@ -101,6 +116,15 @@ const styles = StyleSheet.create({
   meta: {
     ...theme.type.meta,
     color: theme.colors.textMuted,
+  },
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  hideAgain: {
+    marginLeft: "auto",
   },
   counts: {
     flexDirection: "row",

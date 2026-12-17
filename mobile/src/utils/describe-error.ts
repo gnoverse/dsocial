@@ -1,4 +1,5 @@
 import { ErrCode, errDetailOf } from "@gnolang/gnonative";
+import { describeRefusal } from "@gno/moderation/state";
 
 /** Describe the wallet's refusal. The set of codes is open: an unknown one must still say something useful. */
 export const describeWalletFailure = ({ status, code }: { status: string; code?: string }): string => {
@@ -49,6 +50,10 @@ export const describeError = (error: { message?: string; code?: string } | undef
   let message = error?.message?.trim() ?? "";
   while (FRAMING.test(message)) message = message.replace(FRAMING, "").trim();
   if (!message) return "Something went wrong.";
+  // The realm's moderation refusals, in the app's words (they are the app's rules); its other moderation text,
+  // attributed (see describeRefusal).
+  const refusal = describeRefusal(message);
+  if (refusal) return refusal;
   if (message.length > MAX_LENGTH) message = `${message.slice(0, MAX_LENGTH - 1)}…`;
 
   // The text is the realm's. Attribute it so that a realm can't speak in the app's own voice.

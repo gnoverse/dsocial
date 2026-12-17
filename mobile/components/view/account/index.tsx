@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Following, Post, User } from "@gno/types";
-import { reportFeedback, selectIsGuest, useAppDispatch, useAppSelector } from "@gno/redux";
+import { reportFeedback, selectIsGuest, selectViewer, useAppDispatch, useAppSelector } from "@gno/redux";
 import { plural, shortAddress } from "@gno/utils/format";
 import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { PillButton } from "@gno/components/ui/pill-button";
@@ -16,6 +16,8 @@ interface Props {
   onPressFollowers: () => void;
   onPressFollow: (address: string) => void;
   onPressUnfollow: (address: string) => void;
+  onPressUnblock: (address: string) => void;
+  unblocking?: boolean;
   onPressPost: (post: Post) => void;
   onGnod: (post: Post) => void;
   user: User;
@@ -32,6 +34,8 @@ function AccountView(props: Props) {
     onPressFollowers,
     onPressFollow,
     onPressUnfollow,
+    onPressUnblock,
+    unblocking,
     onPressPost,
     onGnod,
     user,
@@ -45,6 +49,7 @@ function AccountView(props: Props) {
   const guest = useAppSelector(selectIsGuest);
 
   const isFollowed = useMemo(() => followers.find((f) => f.address.toString() === currentUser.bech32) != null, [user, followers]);
+  const blocked = useAppSelector(selectViewer).blocks.includes(user.bech32);
   const isSelf = user.bech32 === currentUser.bech32;
 
   const copyAddress = async () => {
@@ -84,7 +89,12 @@ function AccountView(props: Props) {
           </Pressable>
         </View>
 
-        {isSelf || guest ? null : isFollowed ? (
+        {isSelf || guest ? null : blocked ? (
+          <>
+            <Text style={styles.blockedNote}>You blocked this account. Their posts are hidden.</Text>
+            <PillButton title="Unblock" variant="outline" loading={unblocking} onPress={() => onPressUnblock(user.bech32)} />
+          </>
+        ) : isFollowed ? (
           <PillButton title="Unfollow" variant="outline" onPress={() => onPressUnfollow(user.bech32)} />
         ) : (
           <GuideTarget id="account.follow">
@@ -98,8 +108,11 @@ function AccountView(props: Props) {
         )}
       </View>
 
+      {/* Every post of a blocked account would be filtered out: don't fetch them. */}
       <View style={styles.posts}>
-        <FeedView onPress={onPressPost} onGnod={onGnod} bech32={user.bech32} type="userPosts" controllerRef={feedController} />
+        {blocked ? null : (
+          <FeedView onPress={onPressPost} onGnod={onGnod} bech32={user.bech32} type="userPosts" controllerRef={feedController} />
+        )}
       </View>
     </View>
   );
@@ -137,6 +150,10 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   addressText: {
+    ...theme.type.meta,
+    color: theme.colors.textMuted,
+  },
+  blockedNote: {
     ...theme.type.meta,
     color: theme.colors.textMuted,
   },

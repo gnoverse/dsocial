@@ -6,14 +6,20 @@ import (
 
 const DEFAULT_LISTEN_ADDR = ":26660"
 const DEFAULT_REMOTE_ADDR = "http://127.0.0.1:8546/graphql/query"
-const DEFAULT_REALM = "gno.land/r/berty/social"
+const DEFAULT_REALM = "gno.land/r/nym-berty000/social"
+
+// DEFAULT_EDITORIAL is dSocial's editorial account, whose posts every home feed shows (the app's GUEST_FEED_ADDRESS).
+const DEFAULT_EDITORIAL = "g1hgtc8gdlz0d4s22qes5fs5aszcp6w7u2h3y298"
 
 type Config struct {
 	Logger     *zap.Logger
 	RemoteAddr string
 	Listen     string
-	// The path of the dSocial realm on the chain, e.g. gno.land/r/berty/social.
+	// The path of the dSocial realm on the chain, e.g. gno.land/r/nym-berty000/social.
 	Realm string
+	// The editorial account whose posts every home feed shows, or "" for none. No fallback: the flag's default is
+	// DEFAULT_EDITORIAL.
+	Editorial string
 }
 
 type ServiceOption func(cfg *Config) error
@@ -135,6 +141,14 @@ var WithFallbackListen ServiceOption = func(cfg *Config) error {
 var WithRealm = func(realm string) ServiceOption {
 	return func(cfg *Config) error {
 		cfg.Realm = realm
+		return nil
+	}
+}
+
+// WithEditorial sets the editorial account whose posts every home feed shows ("" for none).
+var WithEditorial = func(addr string) ServiceOption {
+	return func(cfg *Config) error {
+		cfg.Editorial = addr
 		return nil
 	}
 }

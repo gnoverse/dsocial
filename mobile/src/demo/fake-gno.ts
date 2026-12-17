@@ -19,9 +19,7 @@ const notAvailable = (what: string) => new Error(`not available in demo mode: ${
 const answer = (world: World, pkg: string, q: RealmQuery): string => {
   if (q.fn === "ResolveAddressName") {
     if (pkg !== USERS_REALM) throw notAvailable(`${pkg} ResolveAddress`);
-    const user = world.userByAddress(q.address);
-    if (!user) throw new Error("nil pointer dereference");
-    return asQEval(user.name);
+    return asQEval(world.userByAddress(q.address)?.name ?? "");
   }
   if (q.fn === "GetAvatar") {
     if (pkg !== PROFILE_REALM) throw notAvailable(`${pkg} GetStringField`);
@@ -45,6 +43,12 @@ const answer = (world: World, pkg: string, q: RealmQuery): string => {
       return json(world.followers(q.address, q.start, q.end));
     case "GetJsonFollowing":
       return json(world.following(q.address, q.start, q.end));
+    case "GetTermsText":
+      return asQEval(world.termsText());
+    case "GetTermsHash":
+      return asQEval(world.termsHash());
+    case "GetJsonModerationState":
+      return json(world.moderationState(q.address));
   }
 };
 

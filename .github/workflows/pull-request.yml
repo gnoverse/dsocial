@@ -35,3 +35,7 @@ jobs:
       - name: Run ts:check
         working-directory: mobile
         run: npm run ts:check
+
+      - name: Run unit tests
+        working-directory: mobile
+        run: npm test

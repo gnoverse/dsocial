@@ -13,8 +13,9 @@ function useProtectedRoute(user: User | undefined) {
   const segments = useSegments();
   const router = useRouter();
 
-  // The network must be selectable before signing in, since the connect request names it.
-  const unauthSegments = ["sign-up", "sign-in", "network"];
+  // The network must be selectable before signing in, since the connect request names it. The terms can be read
+  // before signing in.
+  const unauthSegments = ["sign-up", "sign-in", "network", "terms"];
 
   React.useEffect(() => {
     const inAuthGroup = segments.length <= 0 || unauthSegments.includes(segments[0]);

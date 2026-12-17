@@ -113,14 +113,15 @@ func (s *indexerService) sync(ctx context.Context) error {
 	watchdog := time.NewTicker(watchdogPeriod)
 	defer watchdog.Stop()
 
-	applyNew := func(tx subscribeTransactionsGetTransactionsTransaction) {
+	// applyNew applies a transaction from the subscription and returns its effects, to publish.
+	applyNew := func(tx subscribeTransactionsGetTransactionsTransaction) []effect {
 		pos := txPosition{tx.Block_height, tx.Index}
 		if !pos.after(last) {
-			return // Already in the past transactions.
+			return nil // Already in the past transactions.
 		}
 		last = pos
 		s.lastSeen = pos
-		s.applyTx(ix, tx.Messages, tx.Response, true)
+		return s.applyTx(ix, pos, tx.Messages, tx.Response, true)
 	}
 
 	for {
@@ -137,18 +138,23 @@ func (s *indexerService) sync(ctx context.Context) error {
 			// Replies which came while we were reconnecting are new to the subscribers.
 			previouslySeen := s.lastSeen
 			ix = newIndex(s.realm)
+			ix.editorial = s.editorial
+			var fresh []effect
 			for _, tx := range txs {
 				pos := txPosition{tx.Block_height, tx.Index}
 				isNew := previouslySeen != (txPosition{}) && pos.after(previouslySeen)
-				s.applyTx(ix, tx.Messages, tx.Response, isNew)
+				fresh = append(fresh, s.applyTx(ix, pos, tx.Messages, tx.Response, isNew)...)
 				last = pos
 			}
 			s.lastSeen = last
 			for _, tx := range pending {
-				applyNew(tx)
+				fresh = append(fresh, applyNew(tx)...)
 			}
 			pending = nil
 			s.index.Store(ix)
+			// Publish only once the new index is visible: a client which replays the reports from
+			// the index when it connects must find there those it may have missed live.
+			s.publish(fresh)
 			s.logger.Info("indexed the past transactions", zap.Int("count", len(txs)), zap.Int("height", last.height))
 
 		case msg, ok := <-dataChan:
@@ -165,7 +171,7 @@ func (s *indexerService) sync(ctx context.Context) error {
 				pending = append(pending, msg.Data.GetTransactions)
 				continue
 			}
-			applyNew(msg.Data.GetTransactions)
+			s.publish(applyNew(msg.Data.GetTransactions))
 
 		case err := <-errChan:
 			return fmt.Errorf("websocket: %w", err)
@@ -186,7 +192,10 @@ func (s *indexerService) sync(ctx context.Context) error {
 	}
 }
 
-func (s *indexerService) applyTx(ix *index, messages []CallInfoMessagesTransactionMessage, response CallInfoResponseTransactionResponse, isNew bool) {
+// applyTx applies the realm's calls of a transaction to ix. When the transaction is new, it returns
+// their effects, for the caller to publish once ix is visible (see publish).
+func (s *indexerService) applyTx(ix *index, pos txPosition, messages []CallInfoMessagesTransactionMessage, response CallInfoResponseTransactionResponse, isNew bool) []effect {
+	var effects []effect
 	for _, m := range messages {
 		msgCall, ok := m.Value.(*CallInfoMessagesTransactionMessageValueMsgCall)
 		// The tx-indexer's pkg_path filter also lets other transactions through (e.g. those with a
@@ -194,13 +203,26 @@ func (s *indexerService) applyTx(ix *index, messages []CallInfoMessagesTransacti
 		if !ok || msgCall.Pkg_path != s.realm {
 			continue
 		}
-		reply, err := ix.apply(call{Func: msgCall.Func, Caller: msgCall.Caller, Args: msgCall.Args, Data: response.Data})
+		out, err := ix.apply(call{Func: msgCall.Func, Caller: msgCall.Caller, Args: msgCall.Args, Data: response.Data, Pos: pos})
 		if err != nil {
 			s.logger.Error("cannot index the call", zap.String("func", msgCall.Func), zap.Error(err))
 			continue
 		}
-		if reply != nil && isNew {
-			s.replies.publish(reply)
+		if isNew && out != (effect{}) {
+			effects = append(effects, out)
+		}
+	}
+	return effects
+}
+
+// publish sends the effects to the subscribers of their streams.
+func (s *indexerService) publish(effects []effect) {
+	for _, e := range effects {
+		if e.reply != nil {
+			s.replies.publish(e.reply)
+		}
+		if e.report != nil {
+			s.reports.publish(e.report)
 		}
 	}
 }

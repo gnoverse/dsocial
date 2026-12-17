@@ -52,7 +52,8 @@ test("seed is coherent", () => {
   }
   const followed = SEED_FOLLOWS.filter(([from]) => from === DEMO_NAME).map(([, to]) => to);
   const threadsOf = (name: string) => SEED_POSTS.filter((p) => p.author === name && !p.replyTo).length;
-  const expected = threadsOf(DEMO_NAME) + followed.reduce((n, name) => n + threadsOf(name), 0);
+  // Its own threads, those of the accounts it follows, and the editorial account's, which every home feed shows.
+  const expected = threadsOf(DEMO_NAME) + followed.reduce((n, name) => n + threadsOf(name), 0) + threadsOf("dsocial");
   assert.equal(world.homePosts(world.me, 0, 0).n, expected);
   for (const key of Object.values(GUIDE_POSTS))
     assert.ok(
@@ -136,42 +137,46 @@ test("gnod counts once per user", () => {
   assert.equal(after.n_gnods, thread.n_gnods + 1);
 });
 
-test("following brings earlier posts", () => {
+test("following brings the 5 latest posts, at their place in time", () => {
   const { world } = setup();
   const kenji = addr("kenji_m");
-  const kenjiThreads = world.threadPosts(kenji, 0, 0, 0, 0).n_threads;
-  const home = world.homePosts(world.me, 0, 0).n;
+  for (let i = 0; i < 6; i++) world.apply(call("PostMessage", [["body", `k${i}`]]), kenji);
+  const before = world.homePosts(world.me, 0, 0).n;
   const followers = world.followers(world.me, 0, 1000)!.n_followers;
   world.apply(call("Follow", [["followedAddr", kenji]]), world.me);
-  assert.equal(world.homePosts(world.me, 0, 0).n, home + kenjiThreads);
-  assert.equal(world.followers(world.me, 0, 1000)!.n_followers, followers + 1);
-  assert.ok(world.following(world.me, 0, 1000)!.following.some((f) => f.address === kenji));
-  world.apply(call("Unfollow", [["followedAddr", kenji]]), world.me);
-  assert.equal(world.homePosts(world.me, 0, 0).n, home);
-  assert.equal(world.followers(world.me, 0, 1000)!.n_followers, followers + 1);
-});
-
-test("home posts keep their indexes: the seed oldest first, then what arrives", () => {
-  const { world } = setup();
   const { n, items } = world.homePosts(world.me, 0, 1000);
-  assert.equal(items.length, n);
-  const dates = world.topPostsById(items).map((p) => Date.parse((p as { createdAt: string }).createdAt));
+  assert.equal(n, before + 5);
+  const posts = world.topPostsById(items) as { creator: string; body: string; createdAt: string }[];
+  assert.deepEqual(
+    posts.filter((p) => p.creator === kenji).map((p) => p.body),
+    ["k1", "k2", "k3", "k4", "k5"]
+  );
+  const dates = posts.map((p) => Date.parse(p.createdAt));
   assert.deepEqual(
     dates,
     [...dates].sort((a, b) => a - b)
   );
-  // The feed pages by index (see feed-pages.ts): what was there keeps its index, newcomers go after it.
-  const kenji = addr("kenji_m");
-  world.apply(call("Follow", [["followedAddr", kenji]]), world.me);
-  post(world, "mine");
-  const after = world.homePosts(world.me, 0, 1000).items;
-  assert.deepEqual(after.slice(0, n), items);
-  const added = world.topPostsById(after.slice(n)) as { creator: string; body: string }[];
+  assert.equal(world.followers(world.me, 0, 1000)!.n_followers, followers + 1);
+  assert.ok(world.following(world.me, 0, 1000)!.following.some((f) => f.address === kenji));
+  world.apply(call("Unfollow", [["followedAddr", kenji]]), world.me);
+  assert.equal(world.homePosts(world.me, 0, 0).n, before);
+});
+
+test("the editorial account's posts mix into every home feed by date", () => {
+  const { world } = setup();
+  const dsocial = addr("dsocial");
+  const home = world.topPostsById(world.homePosts(world.me, 0, 1000).items) as { creator: string; createdAt: string }[];
+  assert.ok(home.some((p) => p.creator === dsocial));
+  const dates = home.map((p) => Date.parse(p.createdAt));
   assert.deepEqual(
-    added.map((p) => p.creator),
-    [kenji, kenji, world.me]
+    dates,
+    [...dates].sort((a, b) => a - b)
   );
-  assert.equal(added[2].body, "mine");
+  const without = world.topPostsById(world.homePosts(world.me, 0, 1000, true).items) as { creator: string }[];
+  assert.ok(!without.some((p) => p.creator === dsocial));
+  // The guest's feed: the editorial posts alone.
+  const guest = world.topPostsById(world.homePosts("", 0, 1000).items) as { creator: string }[];
+  assert.ok(guest.length > 0 && guest.every((p) => p.creator === dsocial));
 });
 
 test("first post triggers one scripted reply", () => {
@@ -292,4 +297,89 @@ test("users and prefixes", () => {
 test("unknown function throws", () => {
   const { world } = setup();
   assert.throws(() => world.apply(call("Nope", []), world.me), /unknown function Nope/);
+});
+
+test("the demo account has accepted the terms", () => {
+  const { world } = setup();
+  const s = world.moderationState(world.me);
+  assert.equal(s.accepted, true);
+  assert.equal(s.terms_enabled, true);
+  assert.equal(s.banned, false);
+  assert.equal(world.moderationState(addr("maya_lin")).accepted, false);
+});
+
+test("block ends follows both ways", () => {
+  const { world, events } = setup();
+  const x = addr("maya_lin");
+  assert.ok(world.follows(world.me, x) && world.follows(x, world.me));
+  events.length = 0;
+  world.apply(call("Block", [["addr", x]]), world.me);
+  assert.deepEqual(events, [{ kind: "changed" }]);
+  assert.ok(!world.follows(world.me, x));
+  assert.ok(!world.follows(x, world.me));
+  assert.deepEqual(world.moderationState(world.me).blocks, [x]);
+  world.apply(call("Unblock", [["addr", x]]), world.me);
+  assert.deepEqual(world.moderationState(world.me).blocks, []);
+  assert.throws(() => world.apply(call("Unblock", [["addr", x]]), world.me), /moderation: not blocked/);
+  assert.throws(() => world.apply(call("Block", [["addr", world.me]]), world.me), /moderation: cannot block yourself/);
+});
+
+test("no follow-back from a blocked account", () => {
+  const { world } = setup();
+  const x = addr("kenji_m");
+  world.apply(call("Block", [["addr", x]]), world.me);
+  world.apply(call("Follow", [["followedAddr", x]]), world.me);
+  assert.ok(world.follows(world.me, x));
+  assert.ok(!world.follows(x, world.me));
+});
+
+test("mute", () => {
+  const { world } = setup();
+  world.apply(call("Mute", [["word", "  Cat "]]), world.me);
+  assert.deepEqual(world.moderationState(world.me).muted, ["cat"]);
+  assert.throws(() => world.apply(call("Mute", [["word", "cat"]]), world.me), /moderation: /);
+  assert.throws(() => world.apply(call("Mute", [["word", "   "]]), world.me), /moderation: /);
+  assert.throws(() => world.apply(call("Mute", [["word", "x".repeat(51)]]), world.me), /moderation: /);
+  world.apply(call("Unmute", [["word", "cat"]]), world.me);
+  assert.deepEqual(world.moderationState(world.me).muted, []);
+  assert.throws(() => world.apply(call("Unmute", [["word", "cat"]]), world.me), /moderation: word is not muted/);
+});
+
+test("report", () => {
+  const { world } = setup();
+  const maya = addr("maya_lin");
+  const t = world.threadPosts(maya, 0, 0, 0, 1).posts[0].post;
+  const args = (reason: string, comment: string): [string, string][] => [
+    ["userPostsAddr", maya],
+    ["threadid", String(t.id)],
+    ["postid", String(t.id)],
+    ["reason", reason],
+    ["comment", comment],
+  ];
+  world.apply(call("ReportPost", args("spam", "")), world.me);
+  world.apply(call("ReportAccount", [["addr", maya], ["reason", "harassment"], ["comment", "x"]]), world.me);
+  assert.deepEqual(world.moderationState(world.me).reported, [`content:${maya}/${t.id}/${t.id}`, `account:${maya}`]);
+  assert.throws(() => world.apply(call("ReportPost", args("other", "")), world.me), /moderation: /);
+  assert.throws(() => world.apply(call("ReportPost", args("nope", "")), world.me), /moderation: invalid reason/);
+  assert.throws(
+    () => world.apply(call("ReportAccount", [["addr", maya], ["reason", "other"], ["comment", " "]]), world.me),
+    /moderation: /
+  );
+});
+
+test("AcceptTerms", () => {
+  const { world } = setup();
+  const other = addr("maya_lin");
+  assert.throws(() => world.apply(call("AcceptTerms", [["hash", "stale"]]), other), /moderation: /);
+  assert.equal(world.moderationState(other).accepted, false);
+  world.apply(call("AcceptTerms", [["hash", world.termsHash()]]), other);
+  assert.equal(world.moderationState(other).accepted, true);
+});
+
+test("blocking an address without posts creates no user posts", () => {
+  const { world } = setup();
+  const nobody = "g1nobodyhasposts";
+  world.apply(call("Block", [["addr", nobody]]), world.me);
+  assert.throws(() => world.apply(call("Follow", [["followedAddr", nobody]]), world.me), /posts for followedAddr do not exist/);
+  assert.throws(() => world.threadPosts(nobody, 0, 0, 0, 1), /posts for userPostsAddr do not exist/);
 });

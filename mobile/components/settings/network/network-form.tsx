@@ -6,7 +6,7 @@ import Spacer from "@gno/components/spacer";
 import Text from "@gno/components/text";
 import TextInput from "@gno/components/textinput";
 import { colors } from "@gno/styles/colors";
-import { CUSTOM_NETWORK_ID, DEFAULT_REALM, findPreset, NETWORK_PRESETS } from "@gno/constants/networks";
+import { CUSTOM_NETWORK_ID, DEFAULT_REALM, findPreset, NETWORK_PRESETS, OFFERED_NETWORKS } from "@gno/constants/networks";
 import { switchNetwork, switchToPreset, useAppDispatch } from "@gno/redux";
 import { getIndexer, getNetwork, setIndexer, useActiveNetwork } from "@gno/utils/network-store";
 import { isValidRealm } from "@gno/utils/realm-path";
@@ -81,53 +81,55 @@ export default function NetworkForm({ onSwitched }: Props) {
         );
       })}
 
-      <View style={[styles.card, isCustomActive && styles.activeCard]}>
-        <View style={styles.cardHeader}>
-          <Text.BodyMedium style={styles.cardContent}>Custom</Text.BodyMedium>
-          {isCustomActive ? <Icons.CheckMark color={colors.primary} /> : null}
+      {OFFERED_NETWORKS.custom ? (
+        <View style={[styles.card, isCustomActive && styles.activeCard]}>
+          <View style={styles.cardHeader}>
+            <Text.BodyMedium style={styles.cardContent}>Custom</Text.BodyMedium>
+            {isCustomActive ? <Icons.CheckMark color={colors.primary} /> : null}
+          </View>
+          <Text.Subheadline>RPC (without a scheme, http:// is assumed)</Text.Subheadline>
+          <TextInput
+            value={customRpc}
+            onChangeText={setCustomRpc}
+            placeholder="https://rpc.example.com"
+            placeholderTextColor={colors.text.tertiary}
+            accessibilityLabel="Custom RPC"
+            {...urlInputProps}
+          />
+          <Text.Subheadline>Chain ID served by this RPC</Text.Subheadline>
+          <TextInput
+            value={customChainId}
+            onChangeText={setCustomChainId}
+            placeholder="dev"
+            placeholderTextColor={colors.text.tertiary}
+            accessibilityLabel="Custom chain ID"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <Text.Subheadline>dSocial realm on this chain</Text.Subheadline>
+          <TextInput
+            value={customRealm}
+            onChangeText={setCustomRealm}
+            error={!isCustomRealmValid}
+            placeholder={DEFAULT_REALM}
+            placeholderTextColor={colors.text.tertiary}
+            accessibilityLabel="Custom realm"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          {isCustomRealmValid ? null : (
+            <Text.Body style={{ color: colors.red[700] }}>Must be a realm path, like {DEFAULT_REALM}</Text.Body>
+          )}
+          <IndexerInput networkId={CUSTOM_NETWORK_ID} />
+          <PillButton
+            title={isCustomActive ? "Custom network in use" : "Use custom network"}
+            variant={isCustomReady && !isCustomActive ? "primary" : "neutral"}
+            loading={pendingId === CUSTOM_NETWORK_ID}
+            disabled={!isCustomReady || isCustomActive || pendingId !== undefined}
+            onPress={() => select(CUSTOM_NETWORK_ID, switchNetwork(custom))}
+          />
         </View>
-        <Text.Subheadline>RPC (without a scheme, http:// is assumed)</Text.Subheadline>
-        <TextInput
-          value={customRpc}
-          onChangeText={setCustomRpc}
-          placeholder="https://rpc.example.com"
-          placeholderTextColor={colors.text.tertiary}
-          accessibilityLabel="Custom RPC"
-          {...urlInputProps}
-        />
-        <Text.Subheadline>Chain ID served by this RPC</Text.Subheadline>
-        <TextInput
-          value={customChainId}
-          onChangeText={setCustomChainId}
-          placeholder="dev"
-          placeholderTextColor={colors.text.tertiary}
-          accessibilityLabel="Custom chain ID"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <Text.Subheadline>dSocial realm on this chain</Text.Subheadline>
-        <TextInput
-          value={customRealm}
-          onChangeText={setCustomRealm}
-          error={!isCustomRealmValid}
-          placeholder={DEFAULT_REALM}
-          placeholderTextColor={colors.text.tertiary}
-          accessibilityLabel="Custom realm"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        {isCustomRealmValid ? null : (
-          <Text.Body style={{ color: colors.red[700] }}>Must be a realm path, like {DEFAULT_REALM}</Text.Body>
-        )}
-        <IndexerInput networkId={CUSTOM_NETWORK_ID} />
-        <PillButton
-          title={isCustomActive ? "Custom network in use" : "Use custom network"}
-          variant={isCustomReady && !isCustomActive ? "primary" : "neutral"}
-          loading={pendingId === CUSTOM_NETWORK_ID}
-          disabled={!isCustomReady || isCustomActive || pendingId !== undefined}
-          onPress={() => select(CUSTOM_NETWORK_ID, switchNetwork(custom))}
-        />
-      </View>
+      ) : null}
       <Spacer space={24} />
     </View>
   );

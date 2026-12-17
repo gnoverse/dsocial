@@ -1,4 +1,6 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
+import { offeredNetworks } from "./offered-networks.ts";
 
 /**
  * A network is one unit: an RPC endpoint, the chain ID it serves, the path of the dSocial realm on
@@ -18,6 +20,8 @@ export type Network = {
   indexer: string;
   /** The dSocial notification service, or "" if there is none for this network. */
   notification: string;
+  /** The gnoweb base URL (no trailing slash) which shows the realm's pages, or "" if there is none. */
+  gnoweb: string;
 };
 
 /** A preset without chainId serves a chain which changes over time. Its ID is read from the node. */
@@ -26,8 +30,11 @@ export type NetworkPreset = Omit<Network, "chainId"> & { chainId?: string };
 // Loopback is relative to the device: the Android emulator reaches its host at 10.0.2.2.
 const LOCAL_HOST = Platform.OS === "android" ? "10.0.2.2" : "127.0.0.1";
 
-/** Where gnodev loads the realm (see realm/gnomod.toml), and the default for a custom network. */
-export const DEFAULT_REALM = "gno.land/r/berty/social";
+/**
+ * The dSocial realm path, the same on every network (onyx-1, the Berty server, a local gnodev: see
+ * realm/gnomod.toml), and the default for a custom network.
+ */
+export const DEFAULT_REALM = "gno.land/r/nym-berty000/social";
 
 export const BERTY_NETWORK: Network = {
   id: "berty",
@@ -37,21 +44,21 @@ export const BERTY_NETWORK: Network = {
   realm: DEFAULT_REALM,
   indexer: "https://indexer.gno.berty.io",
   notification: "https://notification.gno.berty.io",
+  gnoweb: "",
 };
 
-export const DEFAULT_NETWORK = BERTY_NETWORK;
-
 // In the order of the Network screen, where Custom comes last.
-export const NETWORK_PRESETS: readonly NetworkPreset[] = [
-  // "latest" follows the most recent gno.land testnet (Onyx, chain onyx-1, in December 2026). The
-  // namespace nym-berty000 must be registered on each new testnet before deploying the realm.
+const ALL_PRESETS: readonly NetworkPreset[] = [
+  // Onyx, chain onyx-1. Its services run on the Berty server.
   {
-    id: "latest-testnet",
-    label: "Latest testnet",
-    rpc: "https://rpc.latest.testnets.gno.land",
-    realm: "gno.land/r/nym-berty000/social",
-    indexer: "",
-    notification: "",
+    id: "onyx",
+    label: "Onyx testnet",
+    rpc: "https://rpc.onyx.testnets.gno.land",
+    chainId: "onyx-1",
+    realm: DEFAULT_REALM,
+    indexer: "https://indexer-onyx.gno.berty.io",
+    notification: "https://notification-onyx.gno.berty.io",
+    gnoweb: "https://onyx.testnets.gno.land",
   },
   BERTY_NETWORK,
   {
@@ -62,8 +69,18 @@ export const NETWORK_PRESETS: readonly NetworkPreset[] = [
     realm: DEFAULT_REALM,
     indexer: "",
     notification: "",
+    gnoweb: `http://${LOCAL_HOST}:8888`,
   },
 ];
+
+/** Release builds (app.config.js: MY_ENVIRONMENT=production) offer onyx-1 only. */
+export const OFFERED_NETWORKS = offeredNetworks(ALL_PRESETS, Constants.expoConfig?.extra?.releaseNetworks === true);
+
+export const NETWORK_PRESETS: readonly NetworkPreset[] = OFFERED_NETWORKS.presets;
+
+export const DEFAULT_NETWORK: Network = {
+  ...(ALL_PRESETS.find((preset) => preset.id === OFFERED_NETWORKS.defaultId) as Network),
+};
 
 /** Marks the user-entered network, which is restored verbatim instead of from a preset. */
 export const CUSTOM_NETWORK_ID = "custom";

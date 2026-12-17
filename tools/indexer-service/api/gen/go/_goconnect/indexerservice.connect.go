@@ -39,6 +39,9 @@ const (
 	// IndexerServiceStreamPostReplyProcedure is the fully-qualified name of the IndexerService's
 	// StreamPostReply RPC.
 	IndexerServiceStreamPostReplyProcedure = "/land.gno.dsocial.indexerservice.v1.IndexerService/StreamPostReply"
+	// IndexerServiceStreamReportProcedure is the fully-qualified name of the IndexerService's
+	// StreamReport RPC.
+	IndexerServiceStreamReportProcedure = "/land.gno.dsocial.indexerservice.v1.IndexerService/StreamReport"
 	// IndexerServiceHelloProcedure is the fully-qualified name of the IndexerService's Hello RPC.
 	IndexerServiceHelloProcedure = "/land.gno.dsocial.indexerservice.v1.IndexerService/Hello"
 	// IndexerServiceHelloStreamProcedure is the fully-qualified name of the IndexerService's
@@ -51,6 +54,7 @@ var (
 	indexerServiceServiceDescriptor               = _go.File_indexerservice_proto.Services().ByName("IndexerService")
 	indexerServiceGetHomePostsMethodDescriptor    = indexerServiceServiceDescriptor.Methods().ByName("GetHomePosts")
 	indexerServiceStreamPostReplyMethodDescriptor = indexerServiceServiceDescriptor.Methods().ByName("StreamPostReply")
+	indexerServiceStreamReportMethodDescriptor    = indexerServiceServiceDescriptor.Methods().ByName("StreamReport")
 	indexerServiceHelloMethodDescriptor           = indexerServiceServiceDescriptor.Methods().ByName("Hello")
 	indexerServiceHelloStreamMethodDescriptor     = indexerServiceServiceDescriptor.Methods().ByName("HelloStream")
 )
@@ -61,6 +65,10 @@ type IndexerServiceClient interface {
 	GetHomePosts(context.Context, *connect.Request[_go.GetHomePostsRequest]) (*connect.Response[_go.GetHomePostsResponse], error)
 	// StreamPostReply returns a stream of PostReply functions that are called in the blockchain
 	StreamPostReply(context.Context, *connect.Request[_go.StreamPostReplyRequest]) (*connect.ServerStreamForClient[_go.StreamPostReplyResponse], error)
+	// StreamReport returns a stream of the reports (ReportPost and ReportAccount calls): the new ones, after those since a
+	// position when the request gives one. A client too slow to read is cut off (ResourceExhausted): it reconnects with
+	// its last position.
+	StreamReport(context.Context, *connect.Request[_go.StreamReportRequest]) (*connect.ServerStreamForClient[_go.StreamReportResponse], error)
 	// Hello is for debug purposes
 	Hello(context.Context, *connect.Request[_go.HelloRequest]) (*connect.Response[_go.HelloResponse], error)
 	// HelloStream is for debug purposes
@@ -90,6 +98,12 @@ func NewIndexerServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(indexerServiceStreamPostReplyMethodDescriptor),
 			connect.WithClientOptions(opts...),
 		),
+		streamReport: connect.NewClient[_go.StreamReportRequest, _go.StreamReportResponse](
+			httpClient,
+			baseURL+IndexerServiceStreamReportProcedure,
+			connect.WithSchema(indexerServiceStreamReportMethodDescriptor),
+			connect.WithClientOptions(opts...),
+		),
 		hello: connect.NewClient[_go.HelloRequest, _go.HelloResponse](
 			httpClient,
 			baseURL+IndexerServiceHelloProcedure,
@@ -109,6 +123,7 @@ func NewIndexerServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 type indexerServiceClient struct {
 	getHomePosts    *connect.Client[_go.GetHomePostsRequest, _go.GetHomePostsResponse]
 	streamPostReply *connect.Client[_go.StreamPostReplyRequest, _go.StreamPostReplyResponse]
+	streamReport    *connect.Client[_go.StreamReportRequest, _go.StreamReportResponse]
 	hello           *connect.Client[_go.HelloRequest, _go.HelloResponse]
 	helloStream     *connect.Client[_go.HelloStreamRequest, _go.HelloStreamResponse]
 }
@@ -121,6 +136,11 @@ func (c *indexerServiceClient) GetHomePosts(ctx context.Context, req *connect.Re
 // StreamPostReply calls land.gno.dsocial.indexerservice.v1.IndexerService.StreamPostReply.
 func (c *indexerServiceClient) StreamPostReply(ctx context.Context, req *connect.Request[_go.StreamPostReplyRequest]) (*connect.ServerStreamForClient[_go.StreamPostReplyResponse], error) {
 	return c.streamPostReply.CallServerStream(ctx, req)
+}
+
+// StreamReport calls land.gno.dsocial.indexerservice.v1.IndexerService.StreamReport.
+func (c *indexerServiceClient) StreamReport(ctx context.Context, req *connect.Request[_go.StreamReportRequest]) (*connect.ServerStreamForClient[_go.StreamReportResponse], error) {
+	return c.streamReport.CallServerStream(ctx, req)
 }
 
 // Hello calls land.gno.dsocial.indexerservice.v1.IndexerService.Hello.
@@ -139,6 +159,10 @@ type IndexerServiceHandler interface {
 	GetHomePosts(context.Context, *connect.Request[_go.GetHomePostsRequest]) (*connect.Response[_go.GetHomePostsResponse], error)
 	// StreamPostReply returns a stream of PostReply functions that are called in the blockchain
 	StreamPostReply(context.Context, *connect.Request[_go.StreamPostReplyRequest], *connect.ServerStream[_go.StreamPostReplyResponse]) error
+	// StreamReport returns a stream of the reports (ReportPost and ReportAccount calls): the new ones, after those since a
+	// position when the request gives one. A client too slow to read is cut off (ResourceExhausted): it reconnects with
+	// its last position.
+	StreamReport(context.Context, *connect.Request[_go.StreamReportRequest], *connect.ServerStream[_go.StreamReportResponse]) error
 	// Hello is for debug purposes
 	Hello(context.Context, *connect.Request[_go.HelloRequest]) (*connect.Response[_go.HelloResponse], error)
 	// HelloStream is for debug purposes
@@ -163,6 +187,12 @@ func NewIndexerServiceHandler(svc IndexerServiceHandler, opts ...connect.Handler
 		connect.WithSchema(indexerServiceStreamPostReplyMethodDescriptor),
 		connect.WithHandlerOptions(opts...),
 	)
+	indexerServiceStreamReportHandler := connect.NewServerStreamHandler(
+		IndexerServiceStreamReportProcedure,
+		svc.StreamReport,
+		connect.WithSchema(indexerServiceStreamReportMethodDescriptor),
+		connect.WithHandlerOptions(opts...),
+	)
 	indexerServiceHelloHandler := connect.NewUnaryHandler(
 		IndexerServiceHelloProcedure,
 		svc.Hello,
@@ -181,6 +211,8 @@ func NewIndexerServiceHandler(svc IndexerServiceHandler, opts ...connect.Handler
 			indexerServiceGetHomePostsHandler.ServeHTTP(w, r)
 		case IndexerServiceStreamPostReplyProcedure:
 			indexerServiceStreamPostReplyHandler.ServeHTTP(w, r)
+		case IndexerServiceStreamReportProcedure:
+			indexerServiceStreamReportHandler.ServeHTTP(w, r)
 		case IndexerServiceHelloProcedure:
 			indexerServiceHelloHandler.ServeHTTP(w, r)
 		case IndexerServiceHelloStreamProcedure:
@@ -200,6 +232,10 @@ func (UnimplementedIndexerServiceHandler) GetHomePosts(context.Context, *connect
 
 func (UnimplementedIndexerServiceHandler) StreamPostReply(context.Context, *connect.Request[_go.StreamPostReplyRequest], *connect.ServerStream[_go.StreamPostReplyResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("land.gno.dsocial.indexerservice.v1.IndexerService.StreamPostReply is not implemented"))
+}
+
+func (UnimplementedIndexerServiceHandler) StreamReport(context.Context, *connect.Request[_go.StreamReportRequest], *connect.ServerStream[_go.StreamReportResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("land.gno.dsocial.indexerservice.v1.IndexerService.StreamReport is not implemented"))
 }
 
 func (UnimplementedIndexerServiceHandler) Hello(context.Context, *connect.Request[_go.HelloRequest]) (*connect.Response[_go.HelloResponse], error) {

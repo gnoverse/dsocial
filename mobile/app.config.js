@@ -11,6 +11,8 @@ const googleServicesJson = (projectRoot) => {
 };
 
 export default ({ config, projectRoot }) => {
+  // Release builds (preview, local-production, production) offer onyx-1 only: see src/constants/networks.ts.
+  config = { ...config, extra: { ...config.extra, releaseNetworks: process.env.MY_ENVIRONMENT === "production" } };
   const android = { ...config.android, googleServicesFile: googleServicesJson(projectRoot) };
   if (process.env.MY_ENVIRONMENT === "production") {
     return {

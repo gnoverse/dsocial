@@ -28,6 +28,13 @@ export declare type GetHomePostsRequest = Message<"land.gno.dsocial.indexerservi
    * @generated from field: uint64 endIndex = 3;
    */
   endIndex: bigint;
+
+  /**
+   * Leave out the posts of the editorial account which every home feed shows, unless the user follows it.
+   *
+   * @generated from field: bool excludeDsocialPosts = 4;
+   */
+  excludeDsocialPosts: boolean;
 };
 
 /**
@@ -137,6 +144,94 @@ export declare type StreamPostReplyResponse = Message<"land.gno.dsocial.indexers
  * Use `create(StreamPostReplyResponseSchema)` to create a new message.
  */
 export declare const StreamPostReplyResponseSchema: GenMessage<StreamPostReplyResponse>;
+
+/**
+ * @generated from message land.gno.dsocial.indexerservice.v1.StreamReportRequest
+ */
+export declare type StreamReportRequest = Message<"land.gno.dsocial.indexerservice.v1.StreamReportRequest"> & {
+  /**
+   * When set, first send every report after (sinceHeight, sinceIndex), then the new ones. When not set, only the new
+   * ones. A client keeps the position of the last report it got and gives it back when it reconnects.
+   *
+   * @generated from field: optional int64 sinceHeight = 1;
+   */
+  sinceHeight?: bigint;
+
+  /**
+   * @generated from field: int64 sinceIndex = 2;
+   */
+  sinceIndex: bigint;
+};
+
+/**
+ * Describes the message land.gno.dsocial.indexerservice.v1.StreamReportRequest.
+ * Use `create(StreamReportRequestSchema)` to create a new message.
+ */
+export declare const StreamReportRequestSchema: GenMessage<StreamReportRequest>;
+
+/**
+ * @generated from message land.gno.dsocial.indexerservice.v1.StreamReportResponse
+ */
+export declare type StreamReportResponse = Message<"land.gno.dsocial.indexerservice.v1.StreamReportResponse"> & {
+  /**
+   * @generated from field: string reporterAddr = 1;
+   */
+  reporterAddr: string;
+
+  /**
+   * "post" or "account".
+   *
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * The reported post's user posts, or the reported account.
+   *
+   * @generated from field: string userPostAddr = 3;
+   */
+  userPostAddr: string;
+
+  /**
+   * The reported post, as in ReportPost (postID == threadID for a thread). Empty for an account.
+   *
+   * @generated from field: string threadID = 4;
+   */
+  threadID: string;
+
+  /**
+   * @generated from field: string postID = 5;
+   */
+  postID: string;
+
+  /**
+   * @generated from field: string reason = 6;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string comment = 7;
+   */
+  comment: string;
+
+  /**
+   * The report's transaction: block height, and index in the block.
+   *
+   * @generated from field: int64 blockHeight = 8;
+   */
+  blockHeight: bigint;
+
+  /**
+   * @generated from field: int64 txIndex = 9;
+   */
+  txIndex: bigint;
+};
+
+/**
+ * Describes the message land.gno.dsocial.indexerservice.v1.StreamReportResponse.
+ * Use `create(StreamReportResponseSchema)` to create a new message.
+ */
+export declare const StreamReportResponseSchema: GenMessage<StreamReportResponse>;
 
 /**
  * @generated from message land.gno.dsocial.indexerservice.v1.HelloRequest
@@ -316,6 +411,18 @@ export declare const IndexerService: GenService<{
     methodKind: "server_streaming";
     input: typeof StreamPostReplyRequestSchema;
     output: typeof StreamPostReplyResponseSchema;
+  },
+  /**
+   * StreamReport returns a stream of the reports (ReportPost and ReportAccount calls): the new ones, after those since a
+   * position when the request gives one. A client too slow to read is cut off (ResourceExhausted): it reconnects with
+   * its last position.
+   *
+   * @generated from rpc land.gno.dsocial.indexerservice.v1.IndexerService.StreamReport
+   */
+  streamReport: {
+    methodKind: "server_streaming";
+    input: typeof StreamReportRequestSchema;
+    output: typeof StreamReportResponseSchema;
   },
   /**
    * Hello is for debug purposes

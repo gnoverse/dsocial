@@ -4,7 +4,7 @@ import { Post } from "@gno/types";
 import { theme } from "@gno/styles/theme";
 
 function RepostLabel({ post }: { post: Post }) {
-  if (!post.repost_parent) return null;
+  if (!post.repost_parent || post.repost_parent.hidden) return null;
 
   return (
     <View style={styles.row}>

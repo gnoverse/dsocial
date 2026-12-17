@@ -20,7 +20,9 @@ import { UserAvatar } from "@gno/components/ui/user-avatar";
 import { Fab } from "@gno/components/ui/fab";
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
+import { TermsBanner } from "@gno/components/moderation/terms-banner";
 import { useNotificationContext } from "@gno/provider/notification-provider";
+import { useShowDsocialPosts } from "@gno/utils/dsocial-posts-store";
 
 export default function Page() {
   const router = useRouter();
@@ -38,6 +40,7 @@ export default function Page() {
   }, [account?.bech32]);
   const network = useActiveNetwork();
   const demo = useDemo((s) => s.on);
+  const showDsocialPosts = useShowDsocialPosts();
 
   // The gnod shows on the post where it is, without moving the feed.
   // In demo mode the world's change refreshes instead, own actions included.
@@ -120,12 +123,15 @@ export default function Page() {
           </GuideTarget>
         }
       />
+      <TermsBanner />
       {network.indexer || demo ? (
         <FeedView
           onPress={onPress}
           onGnod={onGnod}
-          bech32={account.bech32}
+          // A guest reads the editorial account's posts alone (the indexer's feed of "").
+          bech32={guest ? "" : account.bech32}
           type="userFeed"
+          excludeDsocialPosts={!guest && !showDsocialPosts}
           listRef={listRef}
           controllerRef={feedController}
         />

@@ -2,10 +2,12 @@ import { isRejected } from "@reduxjs/toolkit";
 import { reportFeedback } from "../features/feedbackSlice";
 import { broadcastTx, demoSigned, walletFailed } from "../features/linkingSlice";
 import { reloadAvatar } from "../features/accountSlice";
+import { loadModeration } from "../features/moderationSlice";
 import { describeError, describeWalletFailure } from "@gno/utils/describe-error";
 
-// The thunks whose failure isn't reported. An avatar is best-effort.
-const SILENT = [reloadAvatar.typePrefix];
+// The thunks whose failure isn't reported. An avatar is best-effort; the moderation state is loaded again later,
+// and the realm enforces its rules anyway.
+const SILENT = [reloadAvatar.typePrefix, loadModeration.typePrefix];
 
 // The `redux` directory shadows the package's types, so RTK's Middleware type is not usable here.
 type ReportableAction = { type: string; payload?: unknown; error?: { message?: string }; meta?: { condition?: boolean } };

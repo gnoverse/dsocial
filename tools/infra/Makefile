@@ -1,79 +1,35 @@
+# dSocial's services (indexer, notification), one instance per chain. See README.md.
+# Every target takes NET, the instance: onyx or berty (its settings are in NET.env).
+NETS    := onyx berty
+NET     ?=
+COMPOSE  = NET=$(NET) docker compose --env-file $(NET).env
+
+.PHONY: help up down restart logs ps check
+
 help:
-	@echo "Available make commands:"
-	@cat Makefile | grep '^[a-z][^:]*:' | cut -d: -f1 | sort | sed 's/^/  /'
-.PHONY: help
+	@echo "make up NET=<net>       build the images from this checkout and start the instance"
+	@echo "make down NET=<net>     stop it (its data in ./data/<net> stays)"
+	@echo "make restart NET=<net>  down, then up"
+	@echo "make logs NET=<net>     follow its logs"
+	@echo "make ps NET=<net>       show its services"
+	@echo "<net>: $(NETS)"
 
-### Docker ###
+up: check
+	@net=$$(sed -n 's/^TX_INDEXER_NETWORK=//p' $(NET).env); \
+	docker network inspect "$$net" >/dev/null 2>&1 || { echo "no Docker network $$net: start the chain's tx-indexer first (Berty's infra repository)"; exit 1; }
+	$(COMPOSE) up -d --build
 
-up:
-	docker compose up -d
-.PHONY: up
+down: check
+	$(COMPOSE) down
 
-down:
-	docker compose down
-.PHONY: down
+restart: down up
 
-re: down up
-.PHONY: re
+logs: check
+	$(COMPOSE) logs -f
 
-logs:
-	docker compose logs -f
-.PHONY: logs
+ps: check
+	$(COMPOSE) ps
 
-### Services ###
-
-build: gno.build faucet.build tx-indexer.build indexer.build notification.build
-.PHONY: build
-
-gno:
-	git clone https://github.com/gnolang/gno.git
-
-gno.pull: gno
-	cd gno; git pull
-.PHONY: gno.pull
-
-gno.build: gno.pull
-	cd gno; docker build -t gno .
-.PHONY: gno.build
-
-faucet:
-	git clone https://github.com/gnolang/faucet.git
-
-faucet.pull: faucet
-	cd faucet; git pull
-.PHONY: faucet.pull
-
-faucet.build: faucet.pull
-	cd faucet; docker build -f ./Dockerfile.local -t gno.faucet .
-.PHONY: faucet.build
-
-tx-indexer:
-	git clone https://github.com/gnolang/tx-indexer.git
-
-tx-indexer.pull: tx-indexer
-	cd tx-indexer; git pull
-.PHONY: tx-indexer.pull
-
-# The tx-indexer with dSocial's entrypoint, see tx-indexer-dsocial/Dockerfile.
-tx-indexer.build: tx-indexer.pull
-	docker build --build-context tx-indexer=./tx-indexer -t gno.tx-indexer-dsocial ./tx-indexer-dsocial
-.PHONY: tx-indexer.build
-
-indexer:
-	git clone https://github.com/gnoverse/dsocial.git
-
-indexer.pull: indexer
-	cd indexer; git pull
-.PHONY: indexer.pull
-
-indexer.build: indexer.pull
-	cd indexer/tools/indexer-service; docker build -t gno.indexer .
-.PHONY: indexer.build
-
-notification.build: indexer.pull
-	cd indexer/tools/notification-service; docker build -t gno.notification .
-.PHONY: notification.build
-
-gno-curl.build:
-	docker build -t gno-curl .
-.PHONY: gno-curl.build
+check:
+	@case " $(NETS) " in *" $(NET) "*) ;; *) echo "NET must be one of: $(NETS) (e.g. make up NET=onyx)"; exit 1;; esac
+	@test -f $(NET).env || { echo "copy $(NET).env.example to $(NET).env and adjust it first"; exit 1; }

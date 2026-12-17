@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	schema, err := gqlfetch.BuildClientSchema(context.Background(), "https://txindexer.gno.berty.io/graphql/query", false)
+	schema, err := gqlfetch.BuildClientSchema(context.Background(), "https://indexer.onyx.testnets.gno.land/graphql/query", false)
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)

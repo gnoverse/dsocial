@@ -43,7 +43,8 @@ func (v *CallInfo) GetResponse() CallInfoResponseTransactionResponse { return v.
 // CallInfoMessagesTransactionMessage includes the requested fields of the GraphQL type TransactionMessage.
 type CallInfoMessagesTransactionMessage struct {
 	// MessageValue is the content of the transaction.
-	// `value` can be of type `BankMsgSend`, `MsgCall`, `MsgAddPackage`, `MsgRun`, `UnexpectedMessage`.
+	// `value` can be of type `BankMsgSend`, `MsgCall`, `MsgAddPackage`, `MsgRun`, `MsgEnablePackage`,
+	// `MsgRejectPackage`, `UnexpectedMessage`.
 	Value CallInfoMessagesTransactionMessageValue `json:"-"`
 }
 
@@ -121,6 +122,8 @@ func (v *CallInfoMessagesTransactionMessage) __premarshalJSON() (*__premarshalCa
 // CallInfoMessagesTransactionMessageValueBankMsgSend
 // CallInfoMessagesTransactionMessageValueMsgAddPackage
 // CallInfoMessagesTransactionMessageValueMsgCall
+// CallInfoMessagesTransactionMessageValueMsgEnablePackage
+// CallInfoMessagesTransactionMessageValueMsgRejectPackage
 // CallInfoMessagesTransactionMessageValueMsgRun
 // CallInfoMessagesTransactionMessageValueUnexpectedMessage
 type CallInfoMessagesTransactionMessageValue interface {
@@ -134,6 +137,10 @@ func (v *CallInfoMessagesTransactionMessageValueBankMsgSend) implementsGraphQLIn
 func (v *CallInfoMessagesTransactionMessageValueMsgAddPackage) implementsGraphQLInterfaceCallInfoMessagesTransactionMessageValue() {
 }
 func (v *CallInfoMessagesTransactionMessageValueMsgCall) implementsGraphQLInterfaceCallInfoMessagesTransactionMessageValue() {
+}
+func (v *CallInfoMessagesTransactionMessageValueMsgEnablePackage) implementsGraphQLInterfaceCallInfoMessagesTransactionMessageValue() {
+}
+func (v *CallInfoMessagesTransactionMessageValueMsgRejectPackage) implementsGraphQLInterfaceCallInfoMessagesTransactionMessageValue() {
 }
 func (v *CallInfoMessagesTransactionMessageValueMsgRun) implementsGraphQLInterfaceCallInfoMessagesTransactionMessageValue() {
 }
@@ -162,6 +169,12 @@ func __unmarshalCallInfoMessagesTransactionMessageValue(b []byte, v *CallInfoMes
 		return json.Unmarshal(b, *v)
 	case "MsgCall":
 		*v = new(CallInfoMessagesTransactionMessageValueMsgCall)
+		return json.Unmarshal(b, *v)
+	case "MsgEnablePackage":
+		*v = new(CallInfoMessagesTransactionMessageValueMsgEnablePackage)
+		return json.Unmarshal(b, *v)
+	case "MsgRejectPackage":
+		*v = new(CallInfoMessagesTransactionMessageValueMsgRejectPackage)
 		return json.Unmarshal(b, *v)
 	case "MsgRun":
 		*v = new(CallInfoMessagesTransactionMessageValueMsgRun)
@@ -204,6 +217,22 @@ func __marshalCallInfoMessagesTransactionMessageValue(v *CallInfoMessagesTransac
 		result := struct {
 			TypeName string `json:"__typename"`
 			*CallInfoMessagesTransactionMessageValueMsgCall
+		}{typename, v}
+		return json.Marshal(result)
+	case *CallInfoMessagesTransactionMessageValueMsgEnablePackage:
+		typename = "MsgEnablePackage"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CallInfoMessagesTransactionMessageValueMsgEnablePackage
+		}{typename, v}
+		return json.Marshal(result)
+	case *CallInfoMessagesTransactionMessageValueMsgRejectPackage:
+		typename = "MsgRejectPackage"
+
+		result := struct {
+			TypeName string `json:"__typename"`
+			*CallInfoMessagesTransactionMessageValueMsgRejectPackage
 		}{typename, v}
 		return json.Marshal(result)
 	case *CallInfoMessagesTransactionMessageValueMsgRun:
@@ -270,7 +299,9 @@ type CallInfoMessagesTransactionMessageValueMsgCall struct {
 	// the bech32 address of the function caller.
 	// ex) `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5`
 	Caller string `json:"caller"`
-	// `args` are the arguments passed to the executed function.
+	// `args` are the arguments passed to the executed function, as strings.
+	// A filter on `args` matches if any argument matches, whatever its position.
+	// To match an argument at a specific index, use `args_at`.
 	Args []string `json:"args"`
 }
 
@@ -288,6 +319,34 @@ func (v *CallInfoMessagesTransactionMessageValueMsgCall) GetCaller() string { re
 
 // GetArgs returns CallInfoMessagesTransactionMessageValueMsgCall.Args, and is useful for accessing the field via an interface.
 func (v *CallInfoMessagesTransactionMessageValueMsgCall) GetArgs() []string { return v.Args }
+
+// CallInfoMessagesTransactionMessageValueMsgEnablePackage includes the requested fields of the GraphQL type MsgEnablePackage.
+// The GraphQL type's documentation follows.
+//
+// `MsgEnablePackage` is a message with a message router of `vm` and a message type of `enable_package`.
+// `MsgEnablePackage` enables a package parked awaiting approval, so it can be imported and called.
+type CallInfoMessagesTransactionMessageValueMsgEnablePackage struct {
+	Typename string `json:"__typename"`
+}
+
+// GetTypename returns CallInfoMessagesTransactionMessageValueMsgEnablePackage.Typename, and is useful for accessing the field via an interface.
+func (v *CallInfoMessagesTransactionMessageValueMsgEnablePackage) GetTypename() string {
+	return v.Typename
+}
+
+// CallInfoMessagesTransactionMessageValueMsgRejectPackage includes the requested fields of the GraphQL type MsgRejectPackage.
+// The GraphQL type's documentation follows.
+//
+// `MsgRejectPackage` is a message with a message router of `vm` and a message type of `reject_package`.
+// `MsgRejectPackage` removes a package parked awaiting approval.
+type CallInfoMessagesTransactionMessageValueMsgRejectPackage struct {
+	Typename string `json:"__typename"`
+}
+
+// GetTypename returns CallInfoMessagesTransactionMessageValueMsgRejectPackage.Typename, and is useful for accessing the field via an interface.
+func (v *CallInfoMessagesTransactionMessageValueMsgRejectPackage) GetTypename() string {
+	return v.Typename
+}
 
 // CallInfoMessagesTransactionMessageValueMsgRun includes the requested fields of the GraphQL type MsgRun.
 // The GraphQL type's documentation follows.
@@ -427,6 +486,24 @@ type getTransactionsResponse struct {
 	// Retrieves a list of Transactions that match the given
 	// where criteria. If the result is incomplete due to errors, both partial
 	// results and errors are returned.
+	//
+	// At most 10000 Transactions are returned, whatever limit asks for. A
+	// result cut short at that hard cap ends on a block boundary, because a filter cannot express a
+	// resume point inside a block: its index window applies to every block
+	// in the range rather than to the boundary block alone. The error's
+	// extensions hold "code": "MAX_ELEMENTS_REACHED" and
+	// "lastCompleteBlockHeight", the height the caller received in full;
+	// resume with block_height greater than it when ordering ascending, or
+	// less than it when ordering descending. Where one block alone holds
+	// more Transactions than the cap no boundary exists, so the partial
+	// block is returned with "code": "BLOCK_EXCEEDS_MAX_ELEMENTS" and
+	// "blockHeight". Read the extensions rather than the message text.
+	//
+	// A server started with a query deadline (--query-deadline) answers a
+	// query that runs past it with no Transactions and an error whose
+	// extensions hold "code": "QUERY_DEADLINE_EXCEEDED" and
+	// "queryDeadline", the configured deadline. Narrow the block_height
+	// range and retry.
 	GetTransactions []getTransactionsGetTransactionsTransaction `json:"getTransactions"`
 }
 
@@ -572,7 +649,7 @@ fragment CallInfo on Transaction {
 }
 `
 
-// realm: the dSocial realm's path, e.g. "gno.land/r/berty/social".
+// realm: the dSocial realm's path, e.g. "gno.land/r/nym-berty000/social".
 func getTransactions(
 	ctx_ context.Context,
 	client_ graphql.Client,

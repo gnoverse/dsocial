@@ -10,7 +10,8 @@ import { HelloResponse, HelloStreamResponse } from "@gno/grpc/gen/indexerservice
 import { IndexerService } from "@gno/grpc/gen/indexerservice_pb";
 
 export interface IndexerContextProps {
-  getHomePosts: (userPostAddr: string, startIndex: bigint, endIndex: bigint) => Promise<[number, string]>;
+  /** excludeDsocialPosts: leave out the editorial account's posts, which every home feed shows (unless followed). */
+  getHomePosts: (userPostAddr: string, startIndex: bigint, endIndex: bigint, excludeDsocialPosts?: boolean) => Promise<[number, string]>;
   hello: (name: string) => Promise<HelloResponse>;
   helloStream: (name: string) => Promise<AsyncIterable<HelloStreamResponse>>;
   indexerInstance?: Client<typeof IndexerService>;
@@ -39,14 +40,20 @@ const IndexerProvider: React.FC<IndexerProviderProps> = ({ children }) => {
   // Call getHomePosts and return [nHomePosts, addrAndIDs] where nHomePosts is the
   // total number of home posts and addrAndIDs is a Go string of the slice of
   // UserAndPostID which to use in qEval `GetJsonTopPostsByID(${addrAndIDs})`.
-  const getHomePosts = async (userPostAddr: string, startIndex: bigint, endIndex: bigint): Promise<[number, string]> => {
-    if (demoIndexer) return demoIndexer.getHomePosts(userPostAddr, startIndex, endIndex);
+  const getHomePosts = async (
+    userPostAddr: string,
+    startIndex: bigint,
+    endIndex: bigint,
+    excludeDsocialPosts = false
+  ): Promise<[number, string]> => {
+    if (demoIndexer) return demoIndexer.getHomePosts(userPostAddr, startIndex, endIndex, excludeDsocialPosts);
     const client = getClient();
 
     const homePostsResult = await client.getHomePosts({
       userPostAddr,
       startIndex,
       endIndex,
+      excludeDsocialPosts,
     });
     const homePosts = formatUserAndPostIDs(
       homePostsResult.homePosts.map((p) => ({ userPostAddr: p.userPostAddr, postID: Number(p.postID) }))

@@ -29,7 +29,7 @@ export const STEPS: GuideStep[] = [
   {
     id: "feed",
     title: "Your feed",
-    body: "Posts from the people you follow, and yours. Everything here is invented: you're in demo mode.",
+    body: "Posts from the people you follow, yours, and dSocial's. Everything here is invented: you're in demo mode.",
     targets: [],
   },
   {

@@ -10,7 +10,8 @@
     "prebuild": "expo prebuild",
     "ts:check": "tsc",
     "test": "node --experimental-strip-types --test \"src/**/__tests__/*.test.ts\"",
-    "grpc:gen": "buf generate"
+    "grpc:gen": "buf generate",
+    "terms:snapshot": "node scripts/terms-snapshot.mjs"
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.6.2",

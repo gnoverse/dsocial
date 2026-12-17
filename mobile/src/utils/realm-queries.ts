@@ -17,7 +17,10 @@ export type RealmQuery =
   | { fn: "GetJsonUserByName"; name: string }
   | { fn: "ListJsonUsersByPrefix"; prefix: string; max: number }
   | { fn: "GetJsonFollowers" | "GetJsonFollowing"; address: string; start: number; end: number }
-  /** On USERS_REALM. */
+  | { fn: "GetTermsText" }
+  | { fn: "GetTermsHash" }
+  | { fn: "GetJsonModerationState"; address: string }
+  /** On USERS_REALM: the name registered for the address, "" if none. */
   | { fn: "ResolveAddressName"; address: string }
   /** On PROFILE_REALM. */
   | { fn: "GetAvatar"; address: string; fallback: string };
@@ -45,8 +48,14 @@ export const buildQuery = (q: RealmQuery): string => {
     case "GetJsonFollowers":
     case "GetJsonFollowing":
       return `${q.fn}("${q.address}", ${q.start}, ${q.end})`;
+    case "GetTermsText":
+    case "GetTermsHash":
+      return `${q.fn}()`;
+    case "GetJsonModerationState":
+      return `GetJsonModerationState("${q.address}")`;
     case "ResolveAddressName":
-      return `ResolveAddress("${q.address}").Name()`;
+      // ResolveAddress is nil for an address without a registered name, where Name() would fail the query.
+      return `func() string { if u := ResolveAddress("${q.address}"); u != nil { return u.Name() }; return "" }()`;
     case "GetAvatar":
       return `GetStringField("${q.address}","Avatar", "${q.fallback}")`;
   }
@@ -81,7 +90,16 @@ export const parseQuery = (expression: string): RealmQuery | undefined => {
   if ((m = e.match(new RegExp(`^(GetJsonFollowers|GetJsonFollowing)\\(${STR},${INT},${INT}\\)$`)))) {
     return { fn: m[1] as "GetJsonFollowers" | "GetJsonFollowing", address: m[2], start: int(m[3]), end: int(m[4]) };
   }
-  if ((m = e.match(new RegExp(`^ResolveAddress\\(${STR}\\)\\.Name\\(\\)$`)))) return { fn: "ResolveAddressName", address: m[1] };
+  if (e === "GetTermsText()") return { fn: "GetTermsText" };
+  if (e === "GetTermsHash()") return { fn: "GetTermsHash" };
+  if ((m = e.match(new RegExp(`^GetJsonModerationState\\(${STR}\\)$`)))) return { fn: "GetJsonModerationState", address: m[1] };
+  if (
+    (m = e.match(
+      new RegExp(`^func\\(\\) string \\{ if u := ResolveAddress\\(${STR}\\); u != nil \\{ return u\\.Name\\(\\) \\}; return "" \\}\\(\\)$`)
+    ))
+  ) {
+    return { fn: "ResolveAddressName", address: m[1] };
+  }
   if ((m = e.match(new RegExp(`^GetStringField\\(${STR},\\s*"Avatar",\\s*${STR}\\)$`)))) {
     return { fn: "GetAvatar", address: m[1], fallback: m[2] };
   }

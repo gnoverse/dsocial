@@ -19,6 +19,9 @@ const themeColors = {
   screenAlt: "#F3F5F7",
   fill: "#F1F4F6",
   destructive: colors.red[700],
+  // A report waiting for a moderator.
+  pending: "#7A4100",
+  pendingTint: "#FFF0DC",
   online: "#00c264",
   white: colors.white,
   onBrandMuted: colors.grey,

@@ -111,6 +111,16 @@ export default function Root() {
           icon={<Ionicons name="key-outline" size={18} color={theme.colors.white} />}
         />
         <PillButton title="Browse as guest" variant="onDark" size="lg" onPress={browseAsGuest} />
+        <RNText style={styles.terms}>
+          By continuing, you accept the{" "}
+          <RNText
+            style={styles.termsLink}
+            accessibilityRole="link"
+            onPress={() => route.navigate("/terms")}
+          >
+            Terms of use
+          </RNText>
+        </RNText>
         <View style={styles.footer}>
           <Pressable
             onPress={() => route.navigate("/network")}
@@ -213,6 +223,16 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: 12,
+  },
+  terms: {
+    fontFamily: theme.fonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: theme.colors.onBrandMuted,
+    textAlign: "center",
+  },
+  termsLink: {
+    color: theme.colors.onBrandAccent,
   },
   footer: {
     flexDirection: "row",

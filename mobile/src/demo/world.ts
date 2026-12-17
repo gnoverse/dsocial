@@ -2,8 +2,14 @@
 // the seed, which answers the app's queries with the realm's JSON and applies the calls the simulated wallet signs.
 // Nothing moves by itself: only the scripted reactions to the user's own actions (spec §6.3). Imports nothing from
 // React Native, for Node's test runner.
-import { DEMO_NAME, SEED_ACCOUNTS, SEED_FOLLOWS, SEED_POSTS, WELCOME_REPLY } from "./seed.ts";
+import { DEMO_NAME, EDITORIAL_NAME, SEED_ACCOUNTS, SEED_FOLLOWS, SEED_POSTS, WELCOME_REPLY } from "./seed.ts";
+import { EMBEDDED_TERMS } from "../constants/terms.ts";
+import { canonicalWord, checkReport, normalizeWord, REASONS, type ReasonKey } from "../moderation/reasons.ts";
+import { accountKey, contentKey } from "../moderation/filter.ts";
 import { PROFILE_REALM, type UserAndPostID } from "../utils/realm-queries.ts";
+
+/** How many of the followed account's latest posts a Follow brings, as the real indexer. */
+const FOLLOW_BACKFILL = 5;
 
 /** The same as HASHTAG_PATTERN in src/utils/rich-text.ts (which a test checks), itself the realm's parseHashtags. */
 export const HASHTAG_PATTERN = /(?<![\p{L}\p{M}\p{Nd}_&\/#])#([\p{L}\p{M}\p{Nd}_]*\p{L}[\p{L}\p{M}\p{Nd}_]*)/gu;
@@ -91,12 +97,16 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     addresses.set(a.name, a.address);
   }
   const me = addresses.get(DEMO_NAME)!;
+  const editorial = addresses.get(EDITORIAL_NAME)!;
   const userPosts = new Map<string, UserPosts>();
   const hashtags = new Map<string, Post[]>();
   const avatars = new Map<string, string>();
   const listeners = new Set<(e: WorldEvent) => void>();
   const seedRefs = new Map<string, Post>();
-  /** Each user's home feed, in the order posts arrived in it, like the indexer's: an index never moves. */
+  /**
+   * Each user's home feed, by time, like the indexer's. A new post goes on top; a Follow inserts the followed account's
+   * latest posts at their place, which moves the indexes below them (the feed starts over, see feed-pages.ts).
+   */
   const homeLogs = new Map<string, Post[]>();
   let seeded = false;
   let disposed = false;
@@ -107,6 +117,17 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
   let welcome: (() => void) | undefined;
   const followedBack = new Set<string>();
   const gnoddedThreads = new Set<string>();
+
+  /** Moderation, per account: who accepted the terms, blocks, muted words, reports (in insertion order). */
+  const acceptedTerms = new Set<string>([me]);
+  const blocked = new Map<string, Set<string>>();
+  const mutedWords = new Map<string, string[]>();
+  const reports = new Map<string, Set<string>>();
+  const setOf = (m: Map<string, Set<string>>, a: string): Set<string> => {
+    let s = m.get(a);
+    if (!s) m.set(a, (s = new Set()));
+    return s;
+  };
 
   const emit = (e: WorldEvent) => listeners.forEach((f) => f(e));
 
@@ -204,19 +225,24 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     if (post.creator !== by) post.gnods.add(by);
   };
 
+  /** a and b sorted by time, merged by time (stable: on a tie, a's first), each post once. */
+  const byTimeMerge = (a: Post[], b: Post[]): Post[] => {
+    const extra = b.filter((p) => !a.includes(p));
+    return [...a, ...extra].sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime());
+  };
+
   const follow = (from: string, to: string, at: Date) => {
     const f = postsOf(from);
     if (f.following.has(to)) return;
     f.following.set(to, at);
     postsOf(to).followers.add(from);
-    // Unlike the real indexer, the followed account's earlier posts come too (after what is there), so that following
-    // shows something in the demo.
+    // As the real indexer, the followed account's 5 latest posts come too, at their place in time.
     const log = homeLogs.get(from);
-    if (log) log.push(...postsOf(to).threads.filter((p) => !log.includes(p)));
+    if (log) homeLogs.set(from, byTimeMerge(log, postsOf(to).threads.slice(-FOLLOW_BACKFILL)));
   };
 
   const unfollow = (from: string, to: string) => {
-    postsOf(from).following.delete(to);
+    userPosts.get(from)?.following.delete(to);
     userPosts.get(to)?.followers.delete(from);
     const log = homeLogs.get(from);
     if (log)
@@ -224,6 +250,14 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
         from,
         log.filter((p) => p.owner !== to)
       );
+  };
+
+  const checkedReport = (call: WorldCall): { reason: string } => {
+    const reason = arg(call, "reason");
+    if (!REASONS.some((r) => r.key === reason)) throw new Error("moderation: invalid reason");
+    const error = checkReport(reason as ReasonKey, arg(call, "comment"));
+    if (error) throw new Error(`moderation: ${error}`);
+    return { reason };
   };
 
   // The seed, oldest first, so that ids grow with time as on a chain.
@@ -271,12 +305,6 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     const out: ThreadPostsJson = { n_threads: posts.length, posts: [] };
     for (let i = startIndex; i < endIndex && i < posts.length; i++) out.posts.push({ index: i, post: toJson(posts[i]) });
     return out;
-  };
-
-  const homeOf = (address: string): Post[] => {
-    const log = homeLogs.get(address);
-    if (!log) throw new Error("posts for userPostsAddr do not exist");
-    return log;
   };
 
   const arg = (call: WorldCall, name: string): string => {
@@ -348,7 +376,7 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
         const followed = arg(call, "followedAddr");
         if (!userPosts.has(followed)) throw new Error("posts for followedAddr do not exist");
         follow(signer, followed, time);
-        if (signer === me && !followedBack.has(followed)) {
+        if (signer === me && !followedBack.has(followed) && !blocked.get(me)?.has(followed)) {
           followedBack.add(followed);
           follow(followed, me, time);
         }
@@ -357,6 +385,50 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
       case "Unfollow":
         unfollow(signer, arg(call, "followedAddr"));
         break;
+      case "AcceptTerms":
+        if (arg(call, "hash") !== EMBEDDED_TERMS.hash) throw new Error("moderation: terms of use have changed");
+        acceptedTerms.add(signer);
+        break;
+      case "Block": {
+        const a = arg(call, "addr");
+        if (a === signer) throw new Error("moderation: cannot block yourself");
+        setOf(blocked, signer).add(a);
+        unfollow(signer, a);
+        unfollow(a, signer);
+        break;
+      }
+      case "Unblock": {
+        if (!blocked.get(signer)?.delete(arg(call, "addr"))) throw new Error("moderation: not blocked");
+        break;
+      }
+      case "Mute": {
+        const muted = mutedWords.get(signer) ?? [];
+        const r = normalizeWord(arg(call, "word"), muted);
+        if ("error" in r) throw new Error(`moderation: ${r.error}`);
+        mutedWords.set(signer, [...muted, r.word]);
+        break;
+      }
+      case "Unmute": {
+        const muted = mutedWords.get(signer) ?? [];
+        const w = canonicalWord(arg(call, "word"));
+        if (!muted.includes(w)) throw new Error("moderation: word is not muted");
+        mutedWords.set(
+          signer,
+          muted.filter((x) => x !== w)
+        );
+        break;
+      }
+      case "ReportPost": {
+        checkedReport(call);
+        const { thread, post } = target(call);
+        setOf(reports, signer).add(contentKey({ user_posts_addr: thread.owner, thread_id: thread.id, id: post.id }));
+        break;
+      }
+      case "ReportAccount": {
+        checkedReport(call);
+        setOf(reports, signer).add(accountKey(arg(call, "addr")));
+        break;
+      }
       default:
         throw new Error(`unknown function ${call.fnc}`);
     }
@@ -392,8 +464,18 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
       });
     },
 
-    homePosts(address: string, startIndex: number, endIndex: number): { n: number; items: UserAndPostID[] } {
-      const home = homeOf(address);
+    /**
+     * As the real indexer: the editorial account's posts mix in by time unless excludeDsocialPosts (they still show if
+     * the account follows it); an address without a feed, as the guest (""), gets them alone.
+     */
+    homePosts(
+      address: string,
+      startIndex: number,
+      endIndex: number,
+      excludeDsocialPosts = false
+    ): { n: number; items: UserAndPostID[] } {
+      const own = homeLogs.get(address) ?? [];
+      const home = excludeDsocialPosts ? own : byTimeMerge(own, postsOf(editorial).threads);
       return { n: home.length, items: home.slice(startIndex, endIndex).map((p) => ({ userPostAddr: p.owner, postID: p.id })) };
     },
 
@@ -426,6 +508,23 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
           .map(([a, since]) => ({ address: a, started_following_at: since.toISOString() })),
       };
     },
+
+    termsText: (): string => EMBEDDED_TERMS.text,
+    termsHash: (): string => EMBEDDED_TERMS.hash,
+
+    /** The realm's GetJsonModerationState. Nobody is banned or hidden in the demo. */
+    moderationState: (address: string) => ({
+      accepted: acceptedTerms.has(address),
+      terms_enabled: true,
+      banned: false,
+      ban_permanent: false,
+      ban_until: "",
+      ban_reason: "",
+      blocks: [...(blocked.get(address) ?? [])],
+      muted: [...(mutedWords.get(address) ?? [])],
+      reported: [...(reports.get(address) ?? [])],
+      account_hidden: false,
+    }),
 
     avatar: (address: string): string | undefined => avatars.get(address),
 

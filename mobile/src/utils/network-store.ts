@@ -1,5 +1,13 @@
 import { useSyncExternalStore } from "react";
-import { CUSTOM_NETWORK_ID, DEFAULT_NETWORK, DEFAULT_REALM, findPreset, Network } from "@gno/constants/networks";
+import {
+  CUSTOM_NETWORK_ID,
+  DEFAULT_NETWORK,
+  DEFAULT_REALM,
+  findPreset,
+  Network,
+  OFFERED_NETWORKS,
+} from "@gno/constants/networks";
+import { resolveActiveId } from "@gno/constants/offered-networks";
 import { jsonStore } from "./json-store";
 
 /**
@@ -37,7 +45,7 @@ export const getNetwork = (id: string): Network | undefined => {
   const { custom, chainIds, indexers } = getStored();
 
   if (id === CUSTOM_NETWORK_ID) {
-    if (!custom?.rpc || !custom.chainId) return undefined;
+    if (!OFFERED_NETWORKS.custom || !custom?.rpc || !custom.chainId) return undefined;
     return {
       id,
       label: "Custom",
@@ -46,6 +54,7 @@ export const getNetwork = (id: string): Network | undefined => {
       realm: custom.realm || DEFAULT_REALM,
       indexer: indexers?.[id] ?? "",
       notification: "",
+      gnoweb: "",
     };
   }
 
@@ -57,7 +66,9 @@ export const getNetwork = (id: string): Network | undefined => {
 
 export const getActiveNetwork = (): Network => {
   const { activeId, indexers } = getStored();
-  active ??= (activeId ? getNetwork(activeId) : undefined) ?? {
+  // In release, a stored id which is not offered (berty, custom...) gives the default.
+  const id = resolveActiveId(activeId, OFFERED_NETWORKS);
+  active ??= getNetwork(id) ?? {
     ...DEFAULT_NETWORK,
     indexer: indexers?.[DEFAULT_NETWORK.id] || DEFAULT_NETWORK.indexer,
   };

@@ -5,6 +5,7 @@ import { User } from "@gno/types";
 import { GnoNativeApi } from "@gnolang/gnonative";
 import { RootState, ThunkExtra } from "redux/redux-provider";
 import { getActiveNetwork } from "@gno/utils/network-store";
+import { GUEST_FEED_ADDRESS } from "@gno/constants/guest-feed";
 import { buildQuery, DEFAULT_AVATAR, parseQEvalString, PROFILE_REALM, USERS_REALM } from "@gno/utils/realm-queries";
 
 export interface CounterState {
@@ -19,9 +20,6 @@ const initialState: CounterState = {
   guest: false,
   loading: false,
 };
-
-/** The account whose home feed a guest reads (gnodev's test1, which the dSocial networks use for demo posts). */
-export const GUEST_FEED_ADDRESS = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
 
 export const loggedIn = createAppAsyncThunk<User, void, ThunkExtra>("account/loggedIn", async (param, thunkAPI) => {
   console.log("Logging in", param);
@@ -41,7 +39,7 @@ export const loggedIn = createAppAsyncThunk<User, void, ThunkExtra>("account/log
   return loadUser(bech32, thunkAPI);
 });
 
-/** Browse without an account. No wallet is involved, see GUEST_FEED_ADDRESS. */
+/** Browse without an account: read the guest feed account. No wallet is involved. */
 export const browsedAsGuest = createAppAsyncThunk<User, void, ThunkExtra>("account/browsedAsGuest", (param, thunkAPI) =>
   loadUser(GUEST_FEED_ADDRESS, thunkAPI)
 );
@@ -50,7 +48,8 @@ async function loadUser(bech32: string, thunkAPI: ThunkExtra): Promise<User> {
   const gnonative = thunkAPI.extra.gnonative as GnoNativeApi;
 
   return {
-    name: (await getAccountName(bech32, gnonative)) || "Unknown",
+    // Without a registered name, the address: what the realm lists the account under (see lookUpAccount).
+    name: (await getAccountName(bech32, gnonative)) || bech32,
     address: await gnonative.addressFromBech32(bech32),
     bech32,
     avatar: await loadBech32AvatarFromChain(bech32, thunkAPI),

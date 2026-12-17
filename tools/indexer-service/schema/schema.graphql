@@ -1,15 +1,24 @@
 """
-The @defer directive may be specified on a fragment spread to imply de-prioritization, that causes the fragment to be omitted in the initial response, and delivered as a subsequent response afterward. A query with @defer directive will cause the request to potentially return multiple responses, where non-deferred data is delivered in the initial response and data deferred delivered in a subsequent response. @include and @skip take precedence over @defer.
+Directs the executor to defer this fragment when the `if` argument is true or undefined.
 """
 directive @defer(
+"""
+Deferred when true or undefined.
+"""
 	if: Boolean
+"""
+Unique name
+"""
 	label: String
 ) on FRAGMENT_SPREAD | INLINE_FRAGMENT
 
 """
-The @deprecated built-in directive is used within the type system definition language to indicate deprecated portions of a GraphQL service's schema, such as deprecated fields on a type, arguments on a field, input fields on an input type, or values of an enum type.
+Marks an element of a GraphQL schema as no longer supported.
 """
 directive @deprecated(
+"""
+Explains why this element was deprecated, usually also including a suggestion for how to access supported similar data. Formatted using the Markdown syntax, as specified by [CommonMark](https://commonmark.org/).
+"""
 	reason: String
 ) on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_FIELD_DEFINITION | ENUM_VALUE
 
@@ -21,23 +30,37 @@ Add extra functionality to this field apart from the filtering capabilities.
 ) on FIELD_DEFINITION
 
 """
-The @include directive may be provided for fields, fragment spreads, and inline fragments, and allows for conditional inclusion during execution as described by the if argument.
+Directs the executor to include this field or fragment only when the `if` argument is true.
 """
 directive @include(
+"""
+Included when true.
+"""
 	if: Boolean!
 ) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
 
 """
-The @skip directive may be provided for fields, fragment spreads, and inline fragments, and allows for conditional exclusion during execution as described by the if argument.
+Indicates exactly one field must be supplied and this field must not be `null`.
+"""
+directive @oneOf on INPUT_OBJECT
+
+"""
+Directs the executor to skip this field or fragment when the `if` argument is true.
 """
 directive @skip(
+"""
+Skipped when true.
+"""
 	if: Boolean!
 ) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
 
 """
-The @specifiedBy built-in directive is used within the type system definition language to provide a scalar specification URL for specifying the behavior of custom scalar types.
+Exposes a URL that specifies the behavior of this scalar.
 """
 directive @specifiedBy(
+"""
+The URL that specifies the behavior of this scalar.
+"""
 	url: String!
 ) on SCALAR
 
@@ -262,7 +285,7 @@ Define the quantity and denomination of a coin.
 	denom: String
 }
 
-union Event =GnoEvent | StorageDepositEvent | StorageUnlockEvent | UnknownEvent
+union Event =GnoEvent | StorageDepositEvent | StorageUnlockEvent | TransferEvent | UnknownEvent
 
 """
 Transaction event's attribute to filter transaction.
@@ -301,6 +324,11 @@ Transaction's event to filter transactions.
 Event can be of different types.
 """
 	storage_unlock_event: StorageUnlockEventInput
+"""
+Transaction's event to filter transactions.
+Event can be of different types.
+"""
+	transfer_event: TransferEventInput
 }
 
 """
@@ -520,6 +548,10 @@ filter for Event objects
 """
 filter for Event objects
 """
+	TransferEvent: NestedFilterTransferEvent
+"""
+filter for Event objects
+"""
 	UnknownEvent: NestedFilterUnknownEvent
 }
 
@@ -575,6 +607,32 @@ filter for GnoEventAttribute objects
 	key: FilterString
 """
 filter for GnoEventAttribute objects
+"""
+	value: FilterString
+}
+
+"""
+filter for IndexedString objects
+"""
+input FilterIndexedString {
+"""
+filter for IndexedString objects
+"""
+	_and: [FilterIndexedString]
+"""
+filter for IndexedString objects
+"""
+	_or: [FilterIndexedString]
+"""
+filter for IndexedString objects
+"""
+	_not: FilterIndexedString
+"""
+filter for IndexedString objects
+"""
+	index: FilterInt
+"""
+filter for IndexedString objects
 """
 	value: FilterString
 }
@@ -689,6 +747,14 @@ filter for MessageValue objects
 filter for MessageValue objects
 """
 	MsgRun: NestedFilterMsgRun
+"""
+filter for MessageValue objects
+"""
+	MsgEnablePackage: NestedFilterMsgEnablePackage
+"""
+filter for MessageValue objects
+"""
+	MsgRejectPackage: NestedFilterMsgRejectPackage
 }
 
 """
@@ -768,7 +834,71 @@ filter for MsgCall objects
 """
 filter for MsgCall objects
 """
+	args_at: NestedFilterIndexedString
+"""
+filter for MsgCall objects
+"""
 	max_deposit: FilterString
+}
+
+"""
+filter for MsgEnablePackage objects
+"""
+input FilterMsgEnablePackage {
+"""
+filter for MsgEnablePackage objects
+"""
+	_and: [FilterMsgEnablePackage]
+"""
+filter for MsgEnablePackage objects
+"""
+	_or: [FilterMsgEnablePackage]
+"""
+filter for MsgEnablePackage objects
+"""
+	_not: FilterMsgEnablePackage
+"""
+filter for MsgEnablePackage objects
+"""
+	approver: FilterString
+"""
+filter for MsgEnablePackage objects
+"""
+	pkg_path: FilterString
+"""
+filter for MsgEnablePackage objects
+"""
+	pkg_hash: FilterString
+"""
+filter for MsgEnablePackage objects
+"""
+	pkg_height: FilterInt
+}
+
+"""
+filter for MsgRejectPackage objects
+"""
+input FilterMsgRejectPackage {
+"""
+filter for MsgRejectPackage objects
+"""
+	_and: [FilterMsgRejectPackage]
+"""
+filter for MsgRejectPackage objects
+"""
+	_or: [FilterMsgRejectPackage]
+"""
+filter for MsgRejectPackage objects
+"""
+	_not: FilterMsgRejectPackage
+"""
+filter for MsgRejectPackage objects
+"""
+	sender: FilterString
+"""
+filter for MsgRejectPackage objects
+"""
+	pkg_path: FilterString
 }
 
 """
@@ -803,6 +933,10 @@ filter for MsgRun objects
 filter for MsgRun objects
 """
 	max_deposit: FilterString
+"""
+filter for MsgRun objects
+"""
+	max_send: FilterString
 }
 
 """
@@ -871,6 +1005,10 @@ filter for StorageUnlockEvent objects
 filter for StorageUnlockEvent objects
 """
 	pkg_path: FilterString
+"""
+filter for StorageUnlockEvent objects
+"""
+	refund_withheld: FilterBoolean
 }
 
 """
@@ -1040,6 +1178,40 @@ filter for TransactionResponse objects
 }
 
 """
+filter for TransferEvent objects
+"""
+input FilterTransferEvent {
+"""
+filter for TransferEvent objects
+"""
+	_and: [FilterTransferEvent]
+"""
+filter for TransferEvent objects
+"""
+	_or: [FilterTransferEvent]
+"""
+filter for TransferEvent objects
+"""
+	_not: FilterTransferEvent
+"""
+filter for TransferEvent objects
+"""
+	type: FilterString
+"""
+filter for TransferEvent objects
+"""
+	from: FilterString
+"""
+filter for TransferEvent objects
+"""
+	to: FilterString
+"""
+filter for TransferEvent objects
+"""
+	coins: FilterString
+}
+
+"""
 filter for TxFee objects
 """
 input FilterTxFee {
@@ -1162,6 +1334,21 @@ The `ID` scalar type represents a unique identifier, often used to refetch an ob
 scalar ID
 
 """
+`IndexedString` is a string together with its zero-based position in a list of strings.
+Use it to make a `[String!]` field filterable by position.
+"""
+type IndexedString {
+"""
+the zero-based position of the string in the list.
+"""
+	index: Int!
+"""
+the string value.
+"""
+	value: String!
+}
+
+"""
 The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1.
 """
 scalar Int
@@ -1241,7 +1428,7 @@ enum MessageRoute {
 
 """
 `MessageType` is message type of the transaction.
-`MessageType` has the values `send`, `exec`, `add_package`, and `run`.
+`MessageType` has the values `send`, `exec`, `add_package`, `run`, `enable_package`, and `reject_package`.
 """
 enum MessageType {
 """
@@ -1264,9 +1451,19 @@ The route value for this message type is `vm`, and the value for transactional m
 This is a transactional message that executes an arbitrary Gno-coded TX message.
 """
 	run
+"""
+The route value for this message type is `vm`, and the value for transactional messages is `MsgEnablePackage`.
+This is a transactional message that enables a package parked awaiting approval.
+"""
+	enable_package
+"""
+The route value for this message type is `vm`, and the value for transactional messages is `MsgRejectPackage`.
+This is a transactional message that rejects a package parked awaiting approval.
+"""
+	reject_package
 }
 
-union MessageValue =BankMsgSend | MsgCall | MsgAddPackage | MsgRun | UnexpectedMessage
+union MessageValue =BankMsgSend | MsgCall | MsgAddPackage | MsgRun | MsgEnablePackage | MsgRejectPackage | UnexpectedMessage
 
 """
 `MsgAddPackage` is a message with a message router of `vm` and a message type of `add_package`.
@@ -1341,9 +1538,21 @@ the function name being invoked.
 """
 	func: String!
 """
-`args` are the arguments passed to the executed function.
+`args` are the arguments passed to the executed function, as strings.
+A filter on `args` matches if any argument matches, whatever its position.
+To match an argument at a specific index, use `args_at`.
 """
 	args: [String!]
+"""
+Each `args_at` is an argument passed to the executed function, paired with its zero-based index.
+The value is matched like any other string with `eq`, `like`, etc.
+Combine several arguments with `_and` at the `MsgCall` level, not inside `args_at`, where `_and`, `_or` and `_not` test one argument at a time.
+This example matches where the first argument is 1000 and the second argument starts with `g1`.
+`_and: [`
+`   { args_at: { index: { eq: 0 }, value: { eq: "1000" } } }`
+`   { args_at: { index: { eq: 1 }, value: { like: "^g1" } } } ]` .
+"""
+	args_at: [IndexedString!]
 """
 the maximum amount of funds to be deposited used for storage, if any ("<amount><denomination>").
 ex) `1000000ugnot`
@@ -1378,6 +1587,82 @@ input MsgCallInput {
 }
 
 """
+`MsgEnablePackage` is a message with a message router of `vm` and a message type of `enable_package`.
+`MsgEnablePackage` enables a package parked awaiting approval, so it can be imported and called.
+"""
+type MsgEnablePackage {
+"""
+the bech32 address of the approver.
+ex) `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5`
+"""
+	approver: String!
+"""
+the gno package path being enabled.
+"""
+	pkg_path: String!
+"""
+the content hash of the package source being approved.
+"""
+	pkg_hash: String!
+"""
+the block height of the package submission being approved; `0` when the approval is not pinned to one.
+"""
+	pkg_height: Int!
+}
+
+"""
+`MsgEnablePackageInput` represents input parameters required when the message type is `enable_package`.
+"""
+input MsgEnablePackageInput {
+"""
+`MsgEnablePackageInput` represents input parameters required when the message type is `enable_package`.
+"""
+	approver: String
+"""
+`MsgEnablePackageInput` represents input parameters required when the message type is `enable_package`.
+"""
+	pkg_path: String
+"""
+`MsgEnablePackageInput` represents input parameters required when the message type is `enable_package`.
+"""
+	pkg_hash: String
+"""
+`MsgEnablePackageInput` represents input parameters required when the message type is `enable_package`.
+"""
+	pkg_height: Int
+}
+
+"""
+`MsgRejectPackage` is a message with a message router of `vm` and a message type of `reject_package`.
+`MsgRejectPackage` removes a package parked awaiting approval.
+"""
+type MsgRejectPackage {
+"""
+the bech32 address of the sender, an approver or the package creator.
+ex) `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5`
+"""
+	sender: String!
+"""
+the gno package path being rejected.
+"""
+	pkg_path: String!
+}
+
+"""
+`MsgRejectPackageInput` represents input parameters required when the message type is `reject_package`.
+"""
+input MsgRejectPackageInput {
+"""
+`MsgRejectPackageInput` represents input parameters required when the message type is `reject_package`.
+"""
+	sender: String
+"""
+`MsgRejectPackageInput` represents input parameters required when the message type is `reject_package`.
+"""
+	pkg_path: String
+}
+
+"""
 `MsgRun` is a message with a message router of `vm` and a message type of `run`.
 `MsgRun is the execute arbitrary Gno code tx message`.
 """
@@ -1401,6 +1686,12 @@ the maximum amount of funds to be deposited used for storage, if any ("<amount><
 ex) `1000000ugnot`
 """
 	max_deposit: String!
+"""
+the maximum amount of funds the run may send out of the caller's account ("<amount><denomination>").
+Empty when the run sets no cap, in which case a chain on gno v1.8.0 or later refuses any transfer out of that account.
+ex) `1000000ugnot`
+"""
+	max_send: String!
 }
 
 """
@@ -1538,6 +1829,10 @@ filter for Event objects
 """
 filter for Event objects
 """
+	TransferEvent: NestedFilterTransferEvent
+"""
+filter for Event objects
+"""
 	UnknownEvent: NestedFilterUnknownEvent
 }
 
@@ -1593,6 +1888,32 @@ filter for GnoEventAttribute objects
 	key: FilterString
 """
 filter for GnoEventAttribute objects
+"""
+	value: FilterString
+}
+
+"""
+filter for IndexedString objects
+"""
+input NestedFilterIndexedString {
+"""
+filter for IndexedString objects
+"""
+	_and: [NestedFilterIndexedString]
+"""
+filter for IndexedString objects
+"""
+	_or: [NestedFilterIndexedString]
+"""
+filter for IndexedString objects
+"""
+	_not: NestedFilterIndexedString
+"""
+filter for IndexedString objects
+"""
+	index: FilterInt
+"""
+filter for IndexedString objects
 """
 	value: FilterString
 }
@@ -1685,6 +2006,14 @@ filter for MessageValue objects
 filter for MessageValue objects
 """
 	MsgRun: NestedFilterMsgRun
+"""
+filter for MessageValue objects
+"""
+	MsgEnablePackage: NestedFilterMsgEnablePackage
+"""
+filter for MessageValue objects
+"""
+	MsgRejectPackage: NestedFilterMsgRejectPackage
 }
 
 """
@@ -1764,7 +2093,71 @@ filter for MsgCall objects
 """
 filter for MsgCall objects
 """
+	args_at: NestedFilterIndexedString
+"""
+filter for MsgCall objects
+"""
 	max_deposit: FilterString
+}
+
+"""
+filter for MsgEnablePackage objects
+"""
+input NestedFilterMsgEnablePackage {
+"""
+filter for MsgEnablePackage objects
+"""
+	_and: [NestedFilterMsgEnablePackage]
+"""
+filter for MsgEnablePackage objects
+"""
+	_or: [NestedFilterMsgEnablePackage]
+"""
+filter for MsgEnablePackage objects
+"""
+	_not: NestedFilterMsgEnablePackage
+"""
+filter for MsgEnablePackage objects
+"""
+	approver: FilterString
+"""
+filter for MsgEnablePackage objects
+"""
+	pkg_path: FilterString
+"""
+filter for MsgEnablePackage objects
+"""
+	pkg_hash: FilterString
+"""
+filter for MsgEnablePackage objects
+"""
+	pkg_height: FilterInt
+}
+
+"""
+filter for MsgRejectPackage objects
+"""
+input NestedFilterMsgRejectPackage {
+"""
+filter for MsgRejectPackage objects
+"""
+	_and: [NestedFilterMsgRejectPackage]
+"""
+filter for MsgRejectPackage objects
+"""
+	_or: [NestedFilterMsgRejectPackage]
+"""
+filter for MsgRejectPackage objects
+"""
+	_not: NestedFilterMsgRejectPackage
+"""
+filter for MsgRejectPackage objects
+"""
+	sender: FilterString
+"""
+filter for MsgRejectPackage objects
+"""
+	pkg_path: FilterString
 }
 
 """
@@ -1799,6 +2192,10 @@ filter for MsgRun objects
 filter for MsgRun objects
 """
 	max_deposit: FilterString
+"""
+filter for MsgRun objects
+"""
+	max_send: FilterString
 }
 
 """
@@ -1867,6 +2264,10 @@ filter for StorageUnlockEvent objects
 filter for StorageUnlockEvent objects
 """
 	pkg_path: FilterString
+"""
+filter for StorageUnlockEvent objects
+"""
+	refund_withheld: FilterBoolean
 }
 
 """
@@ -1938,6 +2339,40 @@ filter for TransactionResponse objects
 }
 
 """
+filter for TransferEvent objects
+"""
+input NestedFilterTransferEvent {
+"""
+filter for TransferEvent objects
+"""
+	_and: [NestedFilterTransferEvent]
+"""
+filter for TransferEvent objects
+"""
+	_or: [NestedFilterTransferEvent]
+"""
+filter for TransferEvent objects
+"""
+	_not: NestedFilterTransferEvent
+"""
+filter for TransferEvent objects
+"""
+	type: FilterString
+"""
+filter for TransferEvent objects
+"""
+	from: FilterString
+"""
+filter for TransferEvent objects
+"""
+	to: FilterString
+"""
+filter for TransferEvent objects
+"""
+	coins: FilterString
+}
+
+"""
 filter for TxFee objects
 """
 input NestedFilterTxFee {
@@ -1999,12 +2434,16 @@ Root Query type to fetch data about Blocks and Transactions based on filters or 
 type Query {
 """
 Retrieves a list of Transactions that match the given filter criteria. If the result is incomplete due to errors, both partial results and errors are returned.
+
+A server started with a query deadline (--query-deadline) answers a query that runs past it with no Transactions and an error whose extensions hold "code": "QUERY_DEADLINE_EXCEEDED" and "queryDeadline", the configured deadline.
 """
 	transactions(
 		filter: TransactionFilter!
 	): [Transaction!] @deprecated(reason: "Use `getTransactions` instead.")
 """
 Fetches Blocks matching the specified filter criteria. Incomplete results due to errors return both the partial Blocks and the associated errors.
+
+A server started with a query deadline (--query-deadline) answers a query that runs past it with the Blocks read before it and an error whose extensions hold "code": "QUERY_DEADLINE_EXCEEDED" and "queryDeadline", the configured deadline. Every Block returned is whole, so resume past the last height returned.
 """
 	blocks(
 		filter: BlockFilter!
@@ -2014,22 +2453,79 @@ Returns the height of the most recently processed Block by the blockchain indexe
 """
 	latestBlockHeight: Int!
 """
-Fetches Blocks matching the specified where criteria. 
-Incomplete results due to errors return both the partial Blocks and 
+Returns the supply of a single denomination at the latest chain height, split into total, spendable and locked.
+"""
+	getSupply(
+		denom: String!
+	): Supply!
+"""
+Fetches Blocks matching the specified where criteria.
+Incomplete results due to errors return both the partial Blocks and
 the associated errors.
+
+At most 10000 Blocks are returned, whatever limit asks for. A result
+cut short at that hard cap carries an error whose extensions hold "code": "MAX_ELEMENTS_REACHED"
+and "lastCompleteBlockHeight", the height the caller received in full.
+Resume from it with a height greater than that value when ordering
+ascending, or less than it when ordering descending. Read the
+extensions rather than the message text.
+
+A server started with a query deadline (--query-deadline) answers a
+query that runs past it with the Blocks read before it and an error
+whose extensions hold "code": "QUERY_DEADLINE_EXCEEDED" and
+"queryDeadline", the configured deadline. Every Block returned is
+whole, so resume past the last height returned: greater than it when
+ordering ascending, less than it when ordering descending.
 """
 	getBlocks(
 		where: FilterBlock!
 		order: BlockOrder
+"""
+Returns the first limit matching Blocks in the requested order. It
+must be at least 1: a smaller value is an error. A value above the
+10000 cap is clamped to it, and the cap error then applies as without
+limit. Reaching limit is not a truncation, so it raises no error and
+names no lastCompleteBlockHeight. Every Block is whole, so a client
+paging with limit resumes past the last height returned.
+"""
+		limit: Int
 	): [Block!]
 """
-Retrieves a list of Transactions that match the given 
+Retrieves a list of Transactions that match the given
 where criteria. If the result is incomplete due to errors, both partial
 results and errors are returned.
+
+At most 10000 Transactions are returned, whatever limit asks for. A
+result cut short at that hard cap ends on a block boundary, because a filter cannot express a
+resume point inside a block: its index window applies to every block
+in the range rather than to the boundary block alone. The error's
+extensions hold "code": "MAX_ELEMENTS_REACHED" and
+"lastCompleteBlockHeight", the height the caller received in full;
+resume with block_height greater than it when ordering ascending, or
+less than it when ordering descending. Where one block alone holds
+more Transactions than the cap no boundary exists, so the partial
+block is returned with "code": "BLOCK_EXCEEDS_MAX_ELEMENTS" and
+"blockHeight". Read the extensions rather than the message text.
+
+A server started with a query deadline (--query-deadline) answers a
+query that runs past it with no Transactions and an error whose
+extensions hold "code": "QUERY_DEADLINE_EXCEEDED" and
+"queryDeadline", the configured deadline. Narrow the block_height
+range and retry.
 """
 	getTransactions(
 		where: FilterTransaction!
 		order: TransactionOrder
+"""
+Returns the first limit matching Transactions in the requested order.
+It must be at least 1: a smaller value is an error. A value above the
+10000 cap is clamped to it, and the cap error then applies as without
+limit. Reaching limit is not a truncation, so it raises no error and
+names no lastCompleteBlockHeight. A page cut by limit can end inside a
+block, so it is not a resume point: resuming with block_height past
+its last row can skip the rest of that block.
+"""
+		limit: Int
 	): [Transaction!]
 }
 
@@ -2085,7 +2581,7 @@ Transaction's event of type of StorageDepositEvent to filter transactions.
 
 """
 `StorageUnlockEvent` is emitted when a storage deposit fee is unlocked.
-It has `type`, `bytes_delta`, `fee_refund`, and `pkg_path`.
+It has `type`, `bytes_delta`, `fee_refund`, `pkg_path`, and `refund_withheld`.
 """
 type StorageUnlockEvent {
 """
@@ -2104,33 +2600,42 @@ type StorageUnlockEvent {
 `pkg_path` is the path to the package that emitted the event.
 """
 	pkg_path: String!
+"""
+`refund_withheld` is true when the refund was kept back because of a token lock.
+"""
+	refund_withheld: Boolean!
 }
 
 """
 Transaction's event of type of StorageUnlockEvent to filter transactions.
-"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund` and `pkg_path`.
+"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund`, `pkg_path` and `refund_withheld`.
 """
 input StorageUnlockEventInput {
 """
 Transaction's event of type of StorageUnlockEvent to filter transactions.
-"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund` and `pkg_path`.
+"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund`, `pkg_path` and `refund_withheld`.
 """
 	type: String
 """
 Transaction's event of type of StorageUnlockEvent to filter transactions.
-"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund` and `pkg_path`.
+"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund`, `pkg_path` and `refund_withheld`.
 """
 	bytes_delta: Int
 """
 Transaction's event of type of StorageUnlockEvent to filter transactions.
-"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund` and `pkg_path`.
+"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund`, `pkg_path` and `refund_withheld`.
 """
 	fee_refund: CoinInput
 """
 Transaction's event of type of StorageUnlockEvent to filter transactions.
-"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund` and `pkg_path`.
+"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund`, `pkg_path` and `refund_withheld`.
 """
 	pkg_path: String
+"""
+Transaction's event of type of StorageUnlockEvent to filter transactions.
+"StorageUnlockEventInput" can be configured as a filter with a transaction event's `type`, `bytes_delta`, `fee_refund`, `pkg_path` and `refund_withheld`.
+"""
+	refund_withheld: Boolean
 }
 
 """
@@ -2170,17 +2675,17 @@ Returns:
 		filter: BlockFilter!
 	): Block! @deprecated(reason: "Use `getBlocks` instead.")
 """
-Subscribes to real-time updates of Transactions that 
+Subscribes to real-time updates of Transactions that
 match the provided filter criteria. This subscription starts immediately
 and only includes Transactions added to the blockchain after the subscription
 is active.
 
-This is useful for applications needing to track Transactions in real-time, 
-such as wallets tracking incoming transactions or analytics platforms 
+This is useful for applications needing to track Transactions in real-time,
+such as wallets tracking incoming transactions or analytics platforms
 monitoring blockchain activity.
 
 Returns:
-- Transaction: Each received update is a Transaction object that matches 
+- Transaction: Each received update is a Transaction object that matches
 the where criteria.
 """
 	getTransactions(
@@ -2203,6 +2708,37 @@ allowing subscribers to process or analyze new Blocks in real time.
 	getBlocks(
 		where: FilterBlock!
 	): Block!
+}
+
+"""
+The supply of a single denomination at a chain height, split by spendability.
+"""
+type Supply {
+"""
+The denomination these figures describe, e.g. "ugnot".
+"""
+	denom: String!
+"""
+The chain height the figures were computed at.
+"""
+	height: Int!
+"""
+The total amount of the denomination in existence, from the chain's
+per-denom supply counter.
+"""
+	total: String!
+"""
+The portion of the genesis vesting schedules that has not vested yet,
+computed from the schedules and the block time alone. It is not clamped
+to the balance each account actually holds, but it never exceeds `total`,
+so `total = spendable + locked` always holds.
+"""
+	locked: String!
+"""
+The difference between total and locked. Data aggregators call this the
+circulating supply.
+"""
+	spendable: String!
 }
 
 """
@@ -2336,7 +2872,7 @@ Filters for querying Transactions within specified criteria related to their exe
 type TransactionMessage {
 """
 The type of transaction message.
-The value of `typeUrl` can be `send`, `exec`, `add_package`, `run`.
+The value of `typeUrl` can be `send`, `exec`, `add_package`, `run`, `enable_package`, `reject_package`.
 """
 	typeUrl: String!
 """
@@ -2346,7 +2882,8 @@ The value of `route` can be `bank`, `vm`.
 	route: String!
 """
 MessageValue is the content of the transaction.
-`value` can be of type `BankMsgSend`, `MsgCall`, `MsgAddPackage`, `MsgRun`, `UnexpectedMessage`.
+`value` can be of type `BankMsgSend`, `MsgCall`, `MsgAddPackage`, `MsgRun`, `MsgEnablePackage`,
+`MsgRejectPackage`, `UnexpectedMessage`.
 """
 	value: MessageValue!
 }
@@ -2425,6 +2962,65 @@ input TransactionVmMessageInput {
 `TransactionVmMessageInput` represents input parameters required when the message router is `vm`.
 """
 	run: MsgRunInput
+"""
+`TransactionVmMessageInput` represents input parameters required when the message router is `vm`.
+"""
+	enable_package: MsgEnablePackageInput
+"""
+`TransactionVmMessageInput` represents input parameters required when the message router is `vm`.
+"""
+	reject_package: MsgRejectPackageInput
+}
+
+"""
+`TransferEvent` is emitted by the bank module when coins move between accounts.
+It has `type`, `from`, `to`, and `coins`.
+"""
+type TransferEvent {
+"""
+`type` is the type of transaction event emitted.
+"""
+	type: String!
+"""
+`from` is the bech32 address the coins left.
+"""
+	from: String!
+"""
+`to` is the bech32 address the coins reached.
+"""
+	to: String!
+"""
+`coins` is the amount transferred ("<amount><denomination>", comma-separated when several).
+ex) `1000000ugnot`
+"""
+	coins: String!
+}
+
+"""
+Transaction's event of type of TransferEvent to filter transactions.
+"TransferEventInput" can be configured as a filter with a transaction event's `type`, `from`, `to` and `coins`.
+"""
+input TransferEventInput {
+"""
+Transaction's event of type of TransferEvent to filter transactions.
+"TransferEventInput" can be configured as a filter with a transaction event's `type`, `from`, `to` and `coins`.
+"""
+	type: String
+"""
+Transaction's event of type of TransferEvent to filter transactions.
+"TransferEventInput" can be configured as a filter with a transaction event's `type`, `from`, `to` and `coins`.
+"""
+	from: String
+"""
+Transaction's event of type of TransferEvent to filter transactions.
+"TransferEventInput" can be configured as a filter with a transaction event's `type`, `from`, `to` and `coins`.
+"""
+	to: String
+"""
+Transaction's event of type of TransferEvent to filter transactions.
+"TransferEventInput" can be configured as a filter with a transaction event's `type`, `from`, `to` and `coins`.
+"""
+	coins: AmountInput
 }
 
 """

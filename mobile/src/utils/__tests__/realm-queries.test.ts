@@ -21,10 +21,19 @@ const samples: RealmQuery[] = [
   { fn: "GetJsonFollowing", address: ADDR, start: 0, end: 1000 },
   { fn: "ResolveAddressName", address: ADDR },
   { fn: "GetAvatar", address: ADDR, fallback: DEFAULT_AVATAR },
+  { fn: "GetTermsText" },
+  { fn: "GetTermsHash" },
+  { fn: "GetJsonModerationState", address: ADDR },
 ];
 
 test("round-trips every query", () => {
   for (const q of samples) assert.deepEqual(parseQuery(buildQuery(q)), q, buildQuery(q));
+});
+
+test("builds the moderation reads", () => {
+  assert.equal(buildQuery({ fn: "GetTermsText" }), "GetTermsText()");
+  assert.equal(buildQuery({ fn: "GetTermsHash" }), "GetTermsHash()");
+  assert.equal(buildQuery({ fn: "GetJsonModerationState", address: ADDR }), `GetJsonModerationState("${ADDR}")`);
 });
 
 test("builds today's exact strings", () => {
@@ -36,7 +45,11 @@ test("builds today's exact strings", () => {
     buildQuery({ fn: "GetJsonTopPostsByID", items: [{ userPostAddr: "g1x", postID: 3 }] }),
     'GetJsonTopPostsByID([]UserAndPostID{{"g1x", 3},})'
   );
-  assert.equal(buildQuery({ fn: "ResolveAddressName", address: "g1x" }), 'ResolveAddress("g1x").Name()');
+  // ResolveAddress is nil for an address without a registered name: Name() on it would fail the query.
+  assert.equal(
+    buildQuery({ fn: "ResolveAddressName", address: "g1x" }),
+    'func() string { if u := ResolveAddress("g1x"); u != nil { return u.Name() }; return "" }()'
+  );
   assert.equal(
     buildQuery({ fn: "GetAvatar", address: "g1x", fallback: DEFAULT_AVATAR }),
     `GetStringField("g1x","Avatar", "${DEFAULT_AVATAR}")`

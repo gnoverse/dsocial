@@ -1,0 +1,42 @@
+name: Tools tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/indexer-service/**"
+      - "tools/notification-service/**"
+      - ".github/workflows/tools-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/indexer-service/**"
+      - "tools/notification-service/**"
+      - ".github/workflows/tools-tests.yml"
+
+jobs:
+  go-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [indexer-service, notification-service]
+    defaults:
+      run:
+        working-directory: tools/${{ matrix.service }}
+
+    steps:
+      - name: Checkout dsocial
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: tools/${{ matrix.service }}/go.mod
+          cache-dependency-path: tools/${{ matrix.service }}/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race ./...

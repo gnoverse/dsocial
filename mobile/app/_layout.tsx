@@ -11,6 +11,7 @@ import { NetworkProvider } from "@gno/provider/network-provider";
 import { getActiveNetwork } from "@gno/utils/network-store";
 import FeedbackSnackbar from "@gno/components/feedback/feedback-snackbar";
 import { WalletSheet } from "@gno/components/demo/wallet-sheet";
+import { TermsSheet } from "@gno/components/moderation/terms-sheet";
 import { DemoBanner, DemoEffects } from "@gno/components/demo/demo-banner";
 import { DemoBadge, DemoInsets } from "@gno/components/demo/demo-badge";
 import { GuideBubble } from "@gno/components/demo/guide-bubble";
@@ -75,7 +76,9 @@ export default function AppLayout() {
                         >
                           <Stack.Screen name="post/index" options={{ presentation: "modal" }} />
                           <Stack.Screen name="repost/index" options={{ presentation: "modal" }} />
+                          <Stack.Screen name="report" options={{ presentation: "modal" }} />
                           <Stack.Screen name="push-notifications" options={{ presentation: "modal" }} />
+                          <Stack.Screen name="terms" options={{ presentation: "modal" }} />
                         </Stack>
                         <DemoEffects />
                         <DemoBanner />
@@ -84,6 +87,8 @@ export default function AppLayout() {
                     </NotificationProvider>
                     <DemoInsets>
                       <FeedbackSnackbar />
+                      {/* Before WalletSheet: in demo mode, the simulated wallet opens over it. */}
+                      <TermsSheet />
                       <WalletSheet />
                     </DemoInsets>
                     {/* Outside DemoInsets: it sits in the room DemoInsets makes. */}

@@ -268,3 +268,38 @@ func TestReactionLookups(t *testing.T) {
 		t.Fatal("reaction was not removed")
 	}
 }
+
+// jsonQuote produces strict JSON: Go escapes like \x01, \a or \v, which
+// strconv.Quote emits and JSON.parse rejects, never appear.
+func TestJSONQuote(t *testing.T) {
+	tests := []struct{ in, want string }{
+		{"", `""`},
+		{"plain", `"plain"`},
+		{`"q" \`, `"\"q\" \\"`},
+		{"\b\f\n\r\t", `"\b\f\n\r\t"`},
+		{"a\x01b\a\v\x1f\x7f", `"a\u0001b\u0007\u000b\u001f\u007f"`},
+		{"\U000E0067 😀 Été \u2028", "\"\U000E0067 😀 Été \u2028\""},
+		{"x\xffy", "\"x\uFFFDy\""},
+		{"\xe2\x82", "\"\uFFFD\uFFFD\""},
+	}
+	for _, tc := range tests {
+		if got := jsonQuote(tc.in); got != tc.want {
+			t.Errorf("jsonQuote(%q) = %s, want %s", tc.in, got, tc.want)
+		}
+	}
+}
+
+// A reply anyone can post must not break the JSON of its thread.
+func TestPostBodyJSON(t *testing.T) {
+	alice := address("g1jsonbodyalice")
+	bob := address("g1jsonbodybob")
+	body := "a\x01b\a\x7f\U000E0067😀\"q\"\n\\ \xff"
+	thread := getOrCreateUserPosts(alice, "jsonbodyalice").addThread("Thread")
+	thread.addReply(bob, body)
+
+	want := "\"body\": \"a\\u0001b\\u0007\\u007f\U000E0067😀\\\"q\\\"\\n\\\\ \uFFFD\"}"
+	out := GetThreadPosts(alice, int(thread.id), 0, 0, 10)
+	if !strings.Contains(out, want) {
+		t.Fatalf("GetThreadPosts does not contain %s:\n%s", want, out)
+	}
+}

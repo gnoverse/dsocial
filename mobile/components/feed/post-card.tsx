@@ -10,8 +10,12 @@ import RepliesLabel from "./replies-label";
 import TimeStampLabel from "./timestamp-label";
 import RepostButton from "./repost-button";
 import RepostLabel from "./repost-label";
+import DsocialLabel from "./dsocial-label";
 import GnodLabel from "./gnod-label";
 import PostContentLabel from "./post-content-label";
+import { HiddenPost } from "@gno/components/moderation/hidden-post";
+import { PostMenuButton } from "@gno/components/moderation/post-menu";
+import { CoveredText, CoverPill, HideAgainButton, usePostCover, type PostCover } from "@gno/components/moderation/covered-post";
 import { GuideTarget } from "@gno/components/demo/guide-target";
 
 const noop = () => {};
@@ -46,13 +50,27 @@ type PostCardProps = {
   onPress?: (post: Post) => void;
   onGnod?: (post: Post) => void;
   showActions?: boolean;
+  /** A post of the editorial account in the home feed: "From dSocial" in place of the repost label. */
+  fromDsocial?: boolean;
   /** Demo mode's guide targets in this card (see guidePostTargets). */
   guide?: { card?: string; gnod?: string; replies?: string; name?: string };
 };
 
-export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop, showActions = true, guide }: PostCardProps) {
+export function PostCard({
+  post,
+  variant = "feed",
+  onPress = noop,
+  onGnod = noop,
+  showActions = true,
+  fromDsocial = false,
+  guide,
+}: PostCardProps) {
   const { openAccount, openHashtag, openRepost } = usePostNavigation();
+  const cover = usePostCover(post);
+  const quoteCover = usePostCover(post.repost_parent);
   const reply = variant === "reply";
+  // The quoted post is hidden, or covered: nothing to repost or gnod.
+  const quoteHidden = !!post.repost_parent?.hidden || quoteCover.covered;
   const avatarSize = reply ? 36 : 42;
   const name = (
     <Pressable onPress={() => openAccount(post.user.name)} style={styles.nameBox} hitSlop={6}>
@@ -62,9 +80,23 @@ export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop
     </Pressable>
   );
 
+  if (post.hidden) {
+    return (
+      <View style={styles.card}>
+        <HiddenPost variant="reply" />
+      </View>
+    );
+  }
+
   const card = (
-    <Pressable onPress={() => onPress(post)} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <RepostLabel post={post} />
+    <Pressable
+      onPress={() => onPress(post)}
+      disabled={cover.covered}
+      // Read piece by piece when covered or unhidden, for a screen reader to reach Unhide and Hide again.
+      accessible={!cover.reason && !quoteCover.reason}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
+      {fromDsocial ? <DsocialLabel /> : <RepostLabel post={post} />}
       <View style={styles.body}>
         <Pressable onPress={() => openAccount(post.user.name)} accessibilityRole="button" accessibilityLabel={`${post.user.name}'s profile`}>
           <UserAvatar name={post.user.name} uri={post.user.avatar} size={avatarSize} />
@@ -73,12 +105,20 @@ export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop
           <View style={styles.meta}>
             {guide?.name ? <GuideTarget id={guide.name} style={styles.nameBox}>{name}</GuideTarget> : name}
             <TimeStampLabel timestamp={post.date} />
+            {cover.reason ? <CoverPill reason={cover.reason} /> : null}
+            <PostMenuButton post={post} />
           </View>
-          <PostContentLabel onMentionPress={openAccount} onHashtagPress={openHashtag}>
-            {post.post}
-          </PostContentLabel>
-          {post.repost_parent ? <QuotedPost post={post.repost_parent} onPress={onPress} /> : null}
-          {showActions ? (
+          {cover.covered ? (
+            <CoveredText text={post.post} onUnhide={cover.unhide} />
+          ) : (
+            <PostContentLabel onMentionPress={openAccount} onHashtagPress={openHashtag}>
+              {post.post}
+            </PostContentLabel>
+          )}
+          {post.repost_parent && !cover.covered ? (
+            <QuotedPost post={post.repost_parent} cover={quoteCover} onPress={onPress} />
+          ) : null}
+          {showActions && !cover.covered ? (
             <View style={styles.actions}>
               {guide?.replies ? (
                 <GuideTarget id={guide.replies}>
@@ -87,14 +127,15 @@ export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop
               ) : (
                 <RepliesLabel replyCount={post.n_replies} />
               )}
-              {isReply(post) ? null : <RepostButton post={post} onPressRepost={openRepost} />}
-              {guide?.gnod ? (
+              {isReply(post) || quoteHidden ? null : <RepostButton post={post} onPressRepost={openRepost} />}
+              {quoteHidden ? null : guide?.gnod ? (
                 <GuideTarget id={guide.gnod}>
                   <GnodLabel post={post} onGnod={onGnod} />
                 </GuideTarget>
               ) : (
                 <GnodLabel post={post} onGnod={onGnod} />
               )}
+              {cover.reason ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
             </View>
           ) : null}
         </View>
@@ -106,24 +147,39 @@ export function PostCard({ post, variant = "feed", onPress = noop, onGnod = noop
 
 type QuotedPostProps = {
   post: ParentPost;
+  /** usePostCover of this post: the card around it needs it too. */
+  cover: PostCover;
   onPress?: (post: Post) => void;
 };
 
 // A reposted post, framed inside the card of the repost.
-export function QuotedPost({ post, onPress = noop }: QuotedPostProps) {
+export function QuotedPost({ post, cover, onPress = noop }: QuotedPostProps) {
   const { openAccount, openHashtag } = usePostNavigation();
+  if (post.hidden) {
+    return (
+      <View style={styles.quote}>
+        <HiddenPost variant="quote" />
+      </View>
+    );
+  }
   return (
-    <Pressable onPress={() => onPress(post)} style={styles.quote}>
+    <Pressable onPress={() => onPress(post)} disabled={cover.covered} accessible={!cover.reason} style={styles.quote}>
       <View style={styles.meta}>
         <UserAvatar name={post.user.name} uri={post.user.avatar} size={20} />
         <Text style={styles.quoteName} numberOfLines={1}>
           {post.user.name}
         </Text>
         <TimeStampLabel timestamp={post.date} />
+        {cover.reason ? <CoverPill reason={cover.reason} /> : null}
       </View>
-      <PostContentLabel onMentionPress={openAccount} onHashtagPress={openHashtag}>
-        {post.post}
-      </PostContentLabel>
+      {cover.covered ? (
+        <CoveredText text={post.post} onUnhide={cover.unhide} />
+      ) : (
+        <PostContentLabel onMentionPress={openAccount} onHashtagPress={openHashtag}>
+          {post.post}
+        </PostContentLabel>
+      )}
+      {cover.reason && !cover.covered ? <HideAgainButton onPress={cover.hideAgain} style={styles.hideAgain} /> : null}
     </Pressable>
   );
 }
@@ -167,8 +223,12 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 28,
+    flexWrap: "wrap",
+    columnGap: 28,
     paddingTop: 6,
+  },
+  hideAgain: {
+    marginLeft: "auto",
   },
   quote: {
     marginTop: 4,

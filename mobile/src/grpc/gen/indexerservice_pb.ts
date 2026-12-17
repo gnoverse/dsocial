@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file indexerservice.proto.
  */
 export const file_indexerservice: GenFile = /*@__PURE__*/
-  fileDesc("ChRpbmRleGVyc2VydmljZS5wcm90bxIibGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MSJRChNHZXRIb21lUG9zdHNSZXF1ZXN0EhQKDHVzZXJQb3N0QWRkchgBIAEoCRISCgpzdGFydEluZGV4GAIgASgEEhAKCGVuZEluZGV4GAMgASgEIjUKDVVzZXJBbmRQb3N0SUQSFAoMdXNlclBvc3RBZGRyGAEgASgJEg4KBnBvc3RJRBgCIAEoBCJsChRHZXRIb21lUG9zdHNSZXNwb25zZRIOCgZuUG9zdHMYASABKAQSRAoJaG9tZVBvc3RzGAIgAygLMjEubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5Vc2VyQW5kUG9zdElEIhgKFlN0cmVhbVBvc3RSZXBseVJlcXVlc3QiowEKF1N0cmVhbVBvc3RSZXBseVJlc3BvbnNlEhUKDXVzZXJSZXBseUFkZHIYASABKAkSFAoMdXNlclBvc3RBZGRyGAIgASgJEhAKCHRocmVhZElEGAMgASgJEg4KBnBvc3RJRBgEIAEoCRIPCgdtZXNzYWdlGAUgASgJEhEKCW5ld1Bvc3RJRBgGIAEoCRIVCg1yZWNpcGllbnRBZGRyGAcgASgJIhwKDEhlbGxvUmVxdWVzdBIMCgRuYW1lGAEgASgJIiEKDUhlbGxvUmVzcG9uc2USEAoIZ3JlZXRpbmcYASABKAkiIgoSSGVsbG9TdHJlYW1SZXF1ZXN0EgwKBG5hbWUYASABKAkiJwoTSGVsbG9TdHJlYW1SZXNwb25zZRIQCghncmVldGluZxgBIAEoCSJICgpFcnJEZXRhaWxzEjoKBWNvZGVzGAEgAygOMisubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5FcnJDb2RlKswBCgdFcnJDb2RlEg0KCVVuZGVmaW5lZBAAEggKBFRPRE8QARIVChFFcnJOb3RJbXBsZW1lbnRlZBACEg8KC0VyckludGVybmFsEAMSEwoPRXJySW52YWxpZElucHV0EGQSEwoPRXJyTWlzc2luZ0lucHV0EGUSFAoQRXJyU2VyaWFsaXphdGlvbhBmEhYKEkVyckRlc2VyaWFsaXphdGlvbhBnEhIKDkVyckluaXRTZXJ2aWNlEGgSFAoQRXJyUnVuR1JQQ1NlcnZlchBpMpQECg5JbmRleGVyU2VydmljZRKBAQoMR2V0SG9tZVBvc3RzEjcubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5HZXRIb21lUG9zdHNSZXF1ZXN0GjgubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5HZXRIb21lUG9zdHNSZXNwb25zZRKMAQoPU3RyZWFtUG9zdFJlcGx5EjoubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5TdHJlYW1Qb3N0UmVwbHlSZXF1ZXN0GjsubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5TdHJlYW1Qb3N0UmVwbHlSZXNwb25zZTABEmwKBUhlbGxvEjAubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5IZWxsb1JlcXVlc3QaMS5sYW5kLmduby5kc29jaWFsLmluZGV4ZXJzZXJ2aWNlLnYxLkhlbGxvUmVzcG9uc2USgAEKC0hlbGxvU3RyZWFtEjYubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5IZWxsb1N0cmVhbVJlcXVlc3QaNy5sYW5kLmduby5kc29jaWFsLmluZGV4ZXJzZXJ2aWNlLnYxLkhlbGxvU3RyZWFtUmVzcG9uc2UwAUJEWjxnaXRodWIuY29tL2dub3ZlcnNlL2Rzb2NpYWwvdG9vbHMvaW5kZXhlci1zZXJ2aWNlL2FwaS9nZW4vZ2+iAgNSVEdiBnByb3RvMw");
+  fileDesc("ChRpbmRleGVyc2VydmljZS5wcm90bxIibGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MSJuChNHZXRIb21lUG9zdHNSZXF1ZXN0EhQKDHVzZXJQb3N0QWRkchgBIAEoCRISCgpzdGFydEluZGV4GAIgASgEEhAKCGVuZEluZGV4GAMgASgEEhsKE2V4Y2x1ZGVEc29jaWFsUG9zdHMYBCABKAgiNQoNVXNlckFuZFBvc3RJRBIUCgx1c2VyUG9zdEFkZHIYASABKAkSDgoGcG9zdElEGAIgASgEImwKFEdldEhvbWVQb3N0c1Jlc3BvbnNlEg4KBm5Qb3N0cxgBIAEoBBJECglob21lUG9zdHMYAiADKAsyMS5sYW5kLmduby5kc29jaWFsLmluZGV4ZXJzZXJ2aWNlLnYxLlVzZXJBbmRQb3N0SUQiGAoWU3RyZWFtUG9zdFJlcGx5UmVxdWVzdCKjAQoXU3RyZWFtUG9zdFJlcGx5UmVzcG9uc2USFQoNdXNlclJlcGx5QWRkchgBIAEoCRIUCgx1c2VyUG9zdEFkZHIYAiABKAkSEAoIdGhyZWFkSUQYAyABKAkSDgoGcG9zdElEGAQgASgJEg8KB21lc3NhZ2UYBSABKAkSEQoJbmV3UG9zdElEGAYgASgJEhUKDXJlY2lwaWVudEFkZHIYByABKAkiUwoTU3RyZWFtUmVwb3J0UmVxdWVzdBIYCgtzaW5jZUhlaWdodBgBIAEoA0gAiAEBEhIKCnNpbmNlSW5kZXgYAiABKANCDgoMX3NpbmNlSGVpZ2h0IrkBChRTdHJlYW1SZXBvcnRSZXNwb25zZRIUCgxyZXBvcnRlckFkZHIYASABKAkSDAoEa2luZBgCIAEoCRIUCgx1c2VyUG9zdEFkZHIYAyABKAkSEAoIdGhyZWFkSUQYBCABKAkSDgoGcG9zdElEGAUgASgJEg4KBnJlYXNvbhgGIAEoCRIPCgdjb21tZW50GAcgASgJEhMKC2Jsb2NrSGVpZ2h0GAggASgDEg8KB3R4SW5kZXgYCSABKAMiHAoMSGVsbG9SZXF1ZXN0EgwKBG5hbWUYASABKAkiIQoNSGVsbG9SZXNwb25zZRIQCghncmVldGluZxgBIAEoCSIiChJIZWxsb1N0cmVhbVJlcXVlc3QSDAoEbmFtZRgBIAEoCSInChNIZWxsb1N0cmVhbVJlc3BvbnNlEhAKCGdyZWV0aW5nGAEgASgJIkgKCkVyckRldGFpbHMSOgoFY29kZXMYASADKA4yKy5sYW5kLmduby5kc29jaWFsLmluZGV4ZXJzZXJ2aWNlLnYxLkVyckNvZGUqzAEKB0VyckNvZGUSDQoJVW5kZWZpbmVkEAASCAoEVE9ETxABEhUKEUVyck5vdEltcGxlbWVudGVkEAISDwoLRXJySW50ZXJuYWwQAxITCg9FcnJJbnZhbGlkSW5wdXQQZBITCg9FcnJNaXNzaW5nSW5wdXQQZRIUChBFcnJTZXJpYWxpemF0aW9uEGYSFgoSRXJyRGVzZXJpYWxpemF0aW9uEGcSEgoORXJySW5pdFNlcnZpY2UQaBIUChBFcnJSdW5HUlBDU2VydmVyEGkymgUKDkluZGV4ZXJTZXJ2aWNlEoEBCgxHZXRIb21lUG9zdHMSNy5sYW5kLmduby5kc29jaWFsLmluZGV4ZXJzZXJ2aWNlLnYxLkdldEhvbWVQb3N0c1JlcXVlc3QaOC5sYW5kLmduby5kc29jaWFsLmluZGV4ZXJzZXJ2aWNlLnYxLkdldEhvbWVQb3N0c1Jlc3BvbnNlEowBCg9TdHJlYW1Qb3N0UmVwbHkSOi5sYW5kLmduby5kc29jaWFsLmluZGV4ZXJzZXJ2aWNlLnYxLlN0cmVhbVBvc3RSZXBseVJlcXVlc3QaOy5sYW5kLmduby5kc29jaWFsLmluZGV4ZXJzZXJ2aWNlLnYxLlN0cmVhbVBvc3RSZXBseVJlc3BvbnNlMAESgwEKDFN0cmVhbVJlcG9ydBI3LmxhbmQuZ25vLmRzb2NpYWwuaW5kZXhlcnNlcnZpY2UudjEuU3RyZWFtUmVwb3J0UmVxdWVzdBo4LmxhbmQuZ25vLmRzb2NpYWwuaW5kZXhlcnNlcnZpY2UudjEuU3RyZWFtUmVwb3J0UmVzcG9uc2UwARJsCgVIZWxsbxIwLmxhbmQuZ25vLmRzb2NpYWwuaW5kZXhlcnNlcnZpY2UudjEuSGVsbG9SZXF1ZXN0GjEubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5IZWxsb1Jlc3BvbnNlEoABCgtIZWxsb1N0cmVhbRI2LmxhbmQuZ25vLmRzb2NpYWwuaW5kZXhlcnNlcnZpY2UudjEuSGVsbG9TdHJlYW1SZXF1ZXN0GjcubGFuZC5nbm8uZHNvY2lhbC5pbmRleGVyc2VydmljZS52MS5IZWxsb1N0cmVhbVJlc3BvbnNlMAFCRFo8Z2l0aHViLmNvbS9nbm92ZXJzZS9kc29jaWFsL3Rvb2xzL2luZGV4ZXItc2VydmljZS9hcGkvZ2VuL2dvogIDUlRHYgZwcm90bzM");
 
 /**
  * @generated from message land.gno.dsocial.indexerservice.v1.GetHomePostsRequest
@@ -30,6 +30,13 @@ export type GetHomePostsRequest = Message<"land.gno.dsocial.indexerservice.v1.Ge
    * @generated from field: uint64 endIndex = 3;
    */
   endIndex: bigint;
+
+  /**
+   * Leave out the posts of the editorial account which every home feed shows, unless the user follows it.
+   *
+   * @generated from field: bool excludeDsocialPosts = 4;
+   */
+  excludeDsocialPosts: boolean;
 };
 
 /**
@@ -146,6 +153,96 @@ export const StreamPostReplyResponseSchema: GenMessage<StreamPostReplyResponse> 
   messageDesc(file_indexerservice, 4);
 
 /**
+ * @generated from message land.gno.dsocial.indexerservice.v1.StreamReportRequest
+ */
+export type StreamReportRequest = Message<"land.gno.dsocial.indexerservice.v1.StreamReportRequest"> & {
+  /**
+   * When set, first send every report after (sinceHeight, sinceIndex), then the new ones. When not set, only the new
+   * ones. A client keeps the position of the last report it got and gives it back when it reconnects.
+   *
+   * @generated from field: optional int64 sinceHeight = 1;
+   */
+  sinceHeight?: bigint;
+
+  /**
+   * @generated from field: int64 sinceIndex = 2;
+   */
+  sinceIndex: bigint;
+};
+
+/**
+ * Describes the message land.gno.dsocial.indexerservice.v1.StreamReportRequest.
+ * Use `create(StreamReportRequestSchema)` to create a new message.
+ */
+export const StreamReportRequestSchema: GenMessage<StreamReportRequest> = /*@__PURE__*/
+  messageDesc(file_indexerservice, 5);
+
+/**
+ * @generated from message land.gno.dsocial.indexerservice.v1.StreamReportResponse
+ */
+export type StreamReportResponse = Message<"land.gno.dsocial.indexerservice.v1.StreamReportResponse"> & {
+  /**
+   * @generated from field: string reporterAddr = 1;
+   */
+  reporterAddr: string;
+
+  /**
+   * "post" or "account".
+   *
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * The reported post's user posts, or the reported account.
+   *
+   * @generated from field: string userPostAddr = 3;
+   */
+  userPostAddr: string;
+
+  /**
+   * The reported post, as in ReportPost (postID == threadID for a thread). Empty for an account.
+   *
+   * @generated from field: string threadID = 4;
+   */
+  threadID: string;
+
+  /**
+   * @generated from field: string postID = 5;
+   */
+  postID: string;
+
+  /**
+   * @generated from field: string reason = 6;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string comment = 7;
+   */
+  comment: string;
+
+  /**
+   * The report's transaction: block height, and index in the block.
+   *
+   * @generated from field: int64 blockHeight = 8;
+   */
+  blockHeight: bigint;
+
+  /**
+   * @generated from field: int64 txIndex = 9;
+   */
+  txIndex: bigint;
+};
+
+/**
+ * Describes the message land.gno.dsocial.indexerservice.v1.StreamReportResponse.
+ * Use `create(StreamReportResponseSchema)` to create a new message.
+ */
+export const StreamReportResponseSchema: GenMessage<StreamReportResponse> = /*@__PURE__*/
+  messageDesc(file_indexerservice, 6);
+
+/**
  * @generated from message land.gno.dsocial.indexerservice.v1.HelloRequest
  */
 export type HelloRequest = Message<"land.gno.dsocial.indexerservice.v1.HelloRequest"> & {
@@ -160,7 +257,7 @@ export type HelloRequest = Message<"land.gno.dsocial.indexerservice.v1.HelloRequ
  * Use `create(HelloRequestSchema)` to create a new message.
  */
 export const HelloRequestSchema: GenMessage<HelloRequest> = /*@__PURE__*/
-  messageDesc(file_indexerservice, 5);
+  messageDesc(file_indexerservice, 7);
 
 /**
  * @generated from message land.gno.dsocial.indexerservice.v1.HelloResponse
@@ -177,7 +274,7 @@ export type HelloResponse = Message<"land.gno.dsocial.indexerservice.v1.HelloRes
  * Use `create(HelloResponseSchema)` to create a new message.
  */
 export const HelloResponseSchema: GenMessage<HelloResponse> = /*@__PURE__*/
-  messageDesc(file_indexerservice, 6);
+  messageDesc(file_indexerservice, 8);
 
 /**
  * @generated from message land.gno.dsocial.indexerservice.v1.HelloStreamRequest
@@ -194,7 +291,7 @@ export type HelloStreamRequest = Message<"land.gno.dsocial.indexerservice.v1.Hel
  * Use `create(HelloStreamRequestSchema)` to create a new message.
  */
 export const HelloStreamRequestSchema: GenMessage<HelloStreamRequest> = /*@__PURE__*/
-  messageDesc(file_indexerservice, 7);
+  messageDesc(file_indexerservice, 9);
 
 /**
  * @generated from message land.gno.dsocial.indexerservice.v1.HelloStreamResponse
@@ -211,7 +308,7 @@ export type HelloStreamResponse = Message<"land.gno.dsocial.indexerservice.v1.He
  * Use `create(HelloStreamResponseSchema)` to create a new message.
  */
 export const HelloStreamResponseSchema: GenMessage<HelloStreamResponse> = /*@__PURE__*/
-  messageDesc(file_indexerservice, 8);
+  messageDesc(file_indexerservice, 10);
 
 /**
  * @generated from message land.gno.dsocial.indexerservice.v1.ErrDetails
@@ -228,7 +325,7 @@ export type ErrDetails = Message<"land.gno.dsocial.indexerservice.v1.ErrDetails"
  * Use `create(ErrDetailsSchema)` to create a new message.
  */
 export const ErrDetailsSchema: GenMessage<ErrDetails> = /*@__PURE__*/
-  messageDesc(file_indexerservice, 9);
+  messageDesc(file_indexerservice, 11);
 
 /**
  * The ErrCode enum defines errors for gRPC API functions. These are converted
@@ -329,6 +426,18 @@ export const IndexerService: GenService<{
     methodKind: "server_streaming";
     input: typeof StreamPostReplyRequestSchema;
     output: typeof StreamPostReplyResponseSchema;
+  },
+  /**
+   * StreamReport returns a stream of the reports (ReportPost and ReportAccount calls): the new ones, after those since a
+   * position when the request gives one. A client too slow to read is cut off (ResourceExhausted): it reconnects with
+   * its last position.
+   *
+   * @generated from rpc land.gno.dsocial.indexerservice.v1.IndexerService.StreamReport
+   */
+  streamReport: {
+    methodKind: "server_streaming";
+    input: typeof StreamReportRequestSchema;
+    output: typeof StreamReportResponseSchema;
   },
   /**
    * Hello is for debug purposes

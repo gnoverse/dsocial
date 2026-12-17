@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { router, useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
 import { useGno } from "@gno/provider/gno-provider";
@@ -8,9 +8,10 @@ import {
   logedOut,
   reloadAvatar,
   reportFeedback,
-  requestLoginForGnokeyMobile,
   selectAccount,
   selectIsGuest,
+  selectModerationSupported,
+  selectMyModeration,
   setProfileAccountName,
   useAppDispatch,
   useAppSelector,
@@ -24,6 +25,7 @@ import AvatarPicker from "@gno/components/avatar/avatar-picker";
 import { ProgressViewModal } from "@gno/components/view/progress";
 import { makeAvatarDataUri } from "@gno/utils/file-utils";
 import { useUserCache } from "@gno/hooks/use-user-cache";
+import { useSignIn, useSignInAlert } from "@gno/hooks/use-sign-in";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
 import { useActiveNetwork } from "@gno/utils/network-store";
@@ -35,10 +37,13 @@ import { useWorldChanged } from "@gno/demo/demo-provider";
 import { shortAddress } from "@gno/utils/format";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { SettingsGroup, SettingsRow } from "@gno/components/ui/settings";
+import { termsGate } from "@gno/moderation/terms";
+import { activeBan, banMessage, mustAcceptTerms } from "@gno/moderation/state";
 import { PillButton } from "@gno/components/ui/pill-button";
 import { theme } from "@gno/styles/theme";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { setShowDsocialPosts, useShowDsocialPosts } from "@gno/utils/dsocial-posts-store";
 import * as Clipboard from "expo-clipboard";
 import * as Application from "expo-application";
 
@@ -52,6 +57,8 @@ export default function Page() {
 
   const account = useAppSelector(selectAccount);
   const guest = useAppSelector(selectIsGuest);
+  const myModeration = useAppSelector(selectMyModeration);
+  const supported = useAppSelector(selectModerationSupported);
   const { gnonative } = useGno();
   const search = useSearch();
   const navigation = useNavigation();
@@ -133,12 +140,8 @@ export default function Page() {
     dispatch(logedOut());
   };
 
-  // Leave guest mode for the welcome screen, which signs in when the wallet answers.
-  const onPressSignIn = async () => {
-    dispatch(clearLinking());
-    dispatch(logedOut());
-    await dispatch(requestLoginForGnokeyMobile());
-  };
+  const onPressSignIn = useSignIn();
+  const signInAlert = useSignInAlert();
 
   const onAvatarChanged = async (imagePath: string) => {
     if (!account) throw new Error("No account found");
@@ -152,6 +155,13 @@ export default function Page() {
     }
     await avatarTx.send(avatarTxAndRedirectToSign({ dataUri, callerAddressBech32: account.bech32 }));
   };
+
+  const ban = myModeration ? activeBan(myModeration, new Date()) : undefined;
+  const banNotice = ban
+    ? [banMessage(ban), "You can still block, mute and report."]
+    : myModeration?.accountHidden
+      ? ["Your account is hidden by moderation."]
+      : undefined;
 
   return (
     <>
@@ -221,6 +231,16 @@ export default function Page() {
                 </GuideTarget>
               </View>
 
+              {banNotice ? (
+                <View style={styles.card}>
+                  {banNotice.map((line) => (
+                    <Text key={line} style={styles.banText}>
+                      {line}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+
               <BalanceCard activeAccount={account} />
             </>
           )}
@@ -240,10 +260,42 @@ export default function Page() {
               onTurnOff={() => onPushAction(push.turnOff)}
               onOpenSettings={push.openSettings}
             />
+            {guest ? null : <DsocialPostsRow />}
             <SettingsRow
               icon={<Ionicons name="list-outline" size={18} color={theme.colors.textSecondary} />}
               title="Logs"
               onPress={() => setModalVisible(true)}
+            />
+            <SettingsRow
+              icon={<Ionicons name="document-text-outline" size={18} color={theme.colors.textSecondary} />}
+              title="Terms of use"
+              onPress={() => router.navigate("/terms")}
+            />
+            {supported ? (
+              <SettingsRow
+                icon={<Ionicons name="eye-off-outline" size={18} color={theme.colors.textSecondary} />}
+                title="Muted words"
+                subtitle={guest ? undefined : `${myModeration?.muted.length ?? 0}`}
+                onPress={() => (guest ? signInAlert("Sign in to mute words.") : router.navigate("/muted-words"))}
+              />
+            ) : null}
+            {myModeration && mustAcceptTerms(myModeration) ? (
+              <SettingsRow
+                icon={<Ionicons name="create-outline" size={18} color={theme.colors.action} />}
+                tint={{ background: theme.colors.actionTint, foreground: theme.colors.action }}
+                title="Sign the terms of use"
+                onPress={() => void termsGate.request()}
+              />
+            ) : null}
+            <SettingsRow
+              icon={<Ionicons name="mail-outline" size={18} color={theme.colors.textSecondary} />}
+              title="Contact"
+              subtitle="contact@berty.tech"
+              onPress={() =>
+                Linking.openURL("mailto:contact@berty.tech").catch(() =>
+                  dispatch(reportFeedback("error", "No mail app found. Write to contact@berty.tech."))
+                )
+              }
             />
           </SettingsGroup>
 
@@ -300,6 +352,27 @@ export default function Page() {
   );
 }
 
+/** The "Posts from dSocial" switch: the editorial account's posts in the home feed. */
+function DsocialPostsRow() {
+  const show = useShowDsocialPosts();
+  return (
+    <SettingsRow
+      icon={<Text style={styles.dsocialLetter}>d</Text>}
+      tint={{ background: theme.colors.action, foreground: theme.colors.white }}
+      title="Posts from dSocial"
+      subtitle={show ? "In your feed, marked From dSocial" : "Hidden from your feed"}
+      trailing={
+        <Switch
+          value={show}
+          onValueChange={setShowDsocialPosts}
+          trackColor={{ true: theme.colors.online }}
+          accessibilityLabel="Posts from dSocial"
+        />
+      }
+    />
+  );
+}
+
 type PushNotificationsRowProps = {
   state: PushState | undefined;
   loading: boolean;
@@ -349,6 +422,7 @@ function PushNotificationsRow({ state, loading, onTurnOn, onTurnOff, onOpenSetti
 }
 
 const styles = StyleSheet.create({
+  dsocialLetter: { fontFamily: theme.fonts.extrabold, fontSize: 16, color: theme.colors.white },
   screen: {
     flex: 1,
     backgroundColor: theme.colors.screenAlt,
@@ -395,6 +469,10 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.fill,
     alignItems: "center",
     justifyContent: "center",
+  },
+  banText: {
+    ...theme.type.meta,
+    color: theme.colors.text,
   },
   guestText: {
     ...theme.type.meta,

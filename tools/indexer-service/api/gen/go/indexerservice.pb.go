@@ -98,12 +98,14 @@ func (ErrCode) EnumDescriptor() ([]byte, []int) {
 }
 
 type GetHomePostsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserPostAddr  string                 `protobuf:"bytes,1,opt,name=userPostAddr,proto3" json:"userPostAddr,omitempty"`
-	StartIndex    uint64                 `protobuf:"varint,2,opt,name=startIndex,proto3" json:"startIndex,omitempty"`
-	EndIndex      uint64                 `protobuf:"varint,3,opt,name=endIndex,proto3" json:"endIndex,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	UserPostAddr string                 `protobuf:"bytes,1,opt,name=userPostAddr,proto3" json:"userPostAddr,omitempty"`
+	StartIndex   uint64                 `protobuf:"varint,2,opt,name=startIndex,proto3" json:"startIndex,omitempty"`
+	EndIndex     uint64                 `protobuf:"varint,3,opt,name=endIndex,proto3" json:"endIndex,omitempty"`
+	// Leave out the posts of the editorial account which every home feed shows, unless the user follows it.
+	ExcludeDsocialPosts bool `protobuf:"varint,4,opt,name=excludeDsocialPosts,proto3" json:"excludeDsocialPosts,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *GetHomePostsRequest) Reset() {
@@ -155,6 +157,13 @@ func (x *GetHomePostsRequest) GetEndIndex() uint64 {
 		return x.EndIndex
 	}
 	return 0
+}
+
+func (x *GetHomePostsRequest) GetExcludeDsocialPosts() bool {
+	if x != nil {
+		return x.ExcludeDsocialPosts
+	}
+	return false
 }
 
 type UserAndPostID struct {
@@ -390,6 +399,172 @@ func (x *StreamPostReplyResponse) GetRecipientAddr() string {
 	return ""
 }
 
+type StreamReportRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// When set, first send every report after (sinceHeight, sinceIndex), then the new ones. When not set, only the new
+	// ones. A client keeps the position of the last report it got and gives it back when it reconnects.
+	SinceHeight   *int64 `protobuf:"varint,1,opt,name=sinceHeight,proto3,oneof" json:"sinceHeight,omitempty"`
+	SinceIndex    int64  `protobuf:"varint,2,opt,name=sinceIndex,proto3" json:"sinceIndex,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StreamReportRequest) Reset() {
+	*x = StreamReportRequest{}
+	mi := &file_indexerservice_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreamReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreamReportRequest) ProtoMessage() {}
+
+func (x *StreamReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_indexerservice_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreamReportRequest.ProtoReflect.Descriptor instead.
+func (*StreamReportRequest) Descriptor() ([]byte, []int) {
+	return file_indexerservice_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *StreamReportRequest) GetSinceHeight() int64 {
+	if x != nil && x.SinceHeight != nil {
+		return *x.SinceHeight
+	}
+	return 0
+}
+
+func (x *StreamReportRequest) GetSinceIndex() int64 {
+	if x != nil {
+		return x.SinceIndex
+	}
+	return 0
+}
+
+type StreamReportResponse struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	ReporterAddr string                 `protobuf:"bytes,1,opt,name=reporterAddr,proto3" json:"reporterAddr,omitempty"`
+	// "post" or "account".
+	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The reported post's user posts, or the reported account.
+	UserPostAddr string `protobuf:"bytes,3,opt,name=userPostAddr,proto3" json:"userPostAddr,omitempty"`
+	// The reported post, as in ReportPost (postID == threadID for a thread). Empty for an account.
+	ThreadID string `protobuf:"bytes,4,opt,name=threadID,proto3" json:"threadID,omitempty"`
+	PostID   string `protobuf:"bytes,5,opt,name=postID,proto3" json:"postID,omitempty"`
+	Reason   string `protobuf:"bytes,6,opt,name=reason,proto3" json:"reason,omitempty"`
+	Comment  string `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
+	// The report's transaction: block height, and index in the block.
+	BlockHeight   int64 `protobuf:"varint,8,opt,name=blockHeight,proto3" json:"blockHeight,omitempty"`
+	TxIndex       int64 `protobuf:"varint,9,opt,name=txIndex,proto3" json:"txIndex,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StreamReportResponse) Reset() {
+	*x = StreamReportResponse{}
+	mi := &file_indexerservice_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StreamReportResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StreamReportResponse) ProtoMessage() {}
+
+func (x *StreamReportResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_indexerservice_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StreamReportResponse.ProtoReflect.Descriptor instead.
+func (*StreamReportResponse) Descriptor() ([]byte, []int) {
+	return file_indexerservice_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *StreamReportResponse) GetReporterAddr() string {
+	if x != nil {
+		return x.ReporterAddr
+	}
+	return ""
+}
+
+func (x *StreamReportResponse) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *StreamReportResponse) GetUserPostAddr() string {
+	if x != nil {
+		return x.UserPostAddr
+	}
+	return ""
+}
+
+func (x *StreamReportResponse) GetThreadID() string {
+	if x != nil {
+		return x.ThreadID
+	}
+	return ""
+}
+
+func (x *StreamReportResponse) GetPostID() string {
+	if x != nil {
+		return x.PostID
+	}
+	return ""
+}
+
+func (x *StreamReportResponse) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *StreamReportResponse) GetComment() string {
+	if x != nil {
+		return x.Comment
+	}
+	return ""
+}
+
+func (x *StreamReportResponse) GetBlockHeight() int64 {
+	if x != nil {
+		return x.BlockHeight
+	}
+	return 0
+}
+
+func (x *StreamReportResponse) GetTxIndex() int64 {
+	if x != nil {
+		return x.TxIndex
+	}
+	return 0
+}
+
 type HelloRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -399,7 +574,7 @@ type HelloRequest struct {
 
 func (x *HelloRequest) Reset() {
 	*x = HelloRequest{}
-	mi := &file_indexerservice_proto_msgTypes[5]
+	mi := &file_indexerservice_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -411,7 +586,7 @@ func (x *HelloRequest) String() string {
 func (*HelloRequest) ProtoMessage() {}
 
 func (x *HelloRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_indexerservice_proto_msgTypes[5]
+	mi := &file_indexerservice_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -424,7 +599,7 @@ func (x *HelloRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloRequest.ProtoReflect.Descriptor instead.
 func (*HelloRequest) Descriptor() ([]byte, []int) {
-	return file_indexerservice_proto_rawDescGZIP(), []int{5}
+	return file_indexerservice_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *HelloRequest) GetName() string {
@@ -443,7 +618,7 @@ type HelloResponse struct {
 
 func (x *HelloResponse) Reset() {
 	*x = HelloResponse{}
-	mi := &file_indexerservice_proto_msgTypes[6]
+	mi := &file_indexerservice_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -455,7 +630,7 @@ func (x *HelloResponse) String() string {
 func (*HelloResponse) ProtoMessage() {}
 
 func (x *HelloResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_indexerservice_proto_msgTypes[6]
+	mi := &file_indexerservice_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -468,7 +643,7 @@ func (x *HelloResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloResponse.ProtoReflect.Descriptor instead.
 func (*HelloResponse) Descriptor() ([]byte, []int) {
-	return file_indexerservice_proto_rawDescGZIP(), []int{6}
+	return file_indexerservice_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *HelloResponse) GetGreeting() string {
@@ -487,7 +662,7 @@ type HelloStreamRequest struct {
 
 func (x *HelloStreamRequest) Reset() {
 	*x = HelloStreamRequest{}
-	mi := &file_indexerservice_proto_msgTypes[7]
+	mi := &file_indexerservice_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -499,7 +674,7 @@ func (x *HelloStreamRequest) String() string {
 func (*HelloStreamRequest) ProtoMessage() {}
 
 func (x *HelloStreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_indexerservice_proto_msgTypes[7]
+	mi := &file_indexerservice_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -512,7 +687,7 @@ func (x *HelloStreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloStreamRequest.ProtoReflect.Descriptor instead.
 func (*HelloStreamRequest) Descriptor() ([]byte, []int) {
-	return file_indexerservice_proto_rawDescGZIP(), []int{7}
+	return file_indexerservice_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *HelloStreamRequest) GetName() string {
@@ -531,7 +706,7 @@ type HelloStreamResponse struct {
 
 func (x *HelloStreamResponse) Reset() {
 	*x = HelloStreamResponse{}
-	mi := &file_indexerservice_proto_msgTypes[8]
+	mi := &file_indexerservice_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -543,7 +718,7 @@ func (x *HelloStreamResponse) String() string {
 func (*HelloStreamResponse) ProtoMessage() {}
 
 func (x *HelloStreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_indexerservice_proto_msgTypes[8]
+	mi := &file_indexerservice_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -556,7 +731,7 @@ func (x *HelloStreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloStreamResponse.ProtoReflect.Descriptor instead.
 func (*HelloStreamResponse) Descriptor() ([]byte, []int) {
-	return file_indexerservice_proto_rawDescGZIP(), []int{8}
+	return file_indexerservice_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *HelloStreamResponse) GetGreeting() string {
@@ -575,7 +750,7 @@ type ErrDetails struct {
 
 func (x *ErrDetails) Reset() {
 	*x = ErrDetails{}
-	mi := &file_indexerservice_proto_msgTypes[9]
+	mi := &file_indexerservice_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -587,7 +762,7 @@ func (x *ErrDetails) String() string {
 func (*ErrDetails) ProtoMessage() {}
 
 func (x *ErrDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_indexerservice_proto_msgTypes[9]
+	mi := &file_indexerservice_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -600,7 +775,7 @@ func (x *ErrDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrDetails.ProtoReflect.Descriptor instead.
 func (*ErrDetails) Descriptor() ([]byte, []int) {
-	return file_indexerservice_proto_rawDescGZIP(), []int{9}
+	return file_indexerservice_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ErrDetails) GetCodes() []ErrCode {
@@ -614,13 +789,14 @@ var File_indexerservice_proto protoreflect.FileDescriptor
 
 const file_indexerservice_proto_rawDesc = "" +
 	"\n" +
-	"\x14indexerservice.proto\x12\"land.gno.dsocial.indexerservice.v1\"u\n" +
+	"\x14indexerservice.proto\x12\"land.gno.dsocial.indexerservice.v1\"\xa7\x01\n" +
 	"\x13GetHomePostsRequest\x12\"\n" +
 	"\fuserPostAddr\x18\x01 \x01(\tR\fuserPostAddr\x12\x1e\n" +
 	"\n" +
 	"startIndex\x18\x02 \x01(\x04R\n" +
 	"startIndex\x12\x1a\n" +
-	"\bendIndex\x18\x03 \x01(\x04R\bendIndex\"K\n" +
+	"\bendIndex\x18\x03 \x01(\x04R\bendIndex\x120\n" +
+	"\x13excludeDsocialPosts\x18\x04 \x01(\bR\x13excludeDsocialPosts\"K\n" +
 	"\rUserAndPostID\x12\"\n" +
 	"\fuserPostAddr\x18\x01 \x01(\tR\fuserPostAddr\x12\x16\n" +
 	"\x06postID\x18\x02 \x01(\x04R\x06postID\"\x7f\n" +
@@ -635,7 +811,23 @@ const file_indexerservice_proto_rawDesc = "" +
 	"\x06postID\x18\x04 \x01(\tR\x06postID\x12\x18\n" +
 	"\amessage\x18\x05 \x01(\tR\amessage\x12\x1c\n" +
 	"\tnewPostID\x18\x06 \x01(\tR\tnewPostID\x12$\n" +
-	"\rrecipientAddr\x18\a \x01(\tR\rrecipientAddr\"\"\n" +
+	"\rrecipientAddr\x18\a \x01(\tR\rrecipientAddr\"l\n" +
+	"\x13StreamReportRequest\x12%\n" +
+	"\vsinceHeight\x18\x01 \x01(\x03H\x00R\vsinceHeight\x88\x01\x01\x12\x1e\n" +
+	"\n" +
+	"sinceIndex\x18\x02 \x01(\x03R\n" +
+	"sinceIndexB\x0e\n" +
+	"\f_sinceHeight\"\x94\x02\n" +
+	"\x14StreamReportResponse\x12\"\n" +
+	"\freporterAddr\x18\x01 \x01(\tR\freporterAddr\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\"\n" +
+	"\fuserPostAddr\x18\x03 \x01(\tR\fuserPostAddr\x12\x1a\n" +
+	"\bthreadID\x18\x04 \x01(\tR\bthreadID\x12\x16\n" +
+	"\x06postID\x18\x05 \x01(\tR\x06postID\x12\x16\n" +
+	"\x06reason\x18\x06 \x01(\tR\x06reason\x12\x18\n" +
+	"\acomment\x18\a \x01(\tR\acomment\x12 \n" +
+	"\vblockHeight\x18\b \x01(\x03R\vblockHeight\x12\x18\n" +
+	"\atxIndex\x18\t \x01(\x03R\atxIndex\"\"\n" +
 	"\fHelloRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"+\n" +
 	"\rHelloResponse\x12\x1a\n" +
@@ -657,10 +849,11 @@ const file_indexerservice_proto_rawDesc = "" +
 	"\x10ErrSerialization\x10f\x12\x16\n" +
 	"\x12ErrDeserialization\x10g\x12\x12\n" +
 	"\x0eErrInitService\x10h\x12\x14\n" +
-	"\x10ErrRunGRPCServer\x10i2\x94\x04\n" +
+	"\x10ErrRunGRPCServer\x10i2\x9a\x05\n" +
 	"\x0eIndexerService\x12\x81\x01\n" +
 	"\fGetHomePosts\x127.land.gno.dsocial.indexerservice.v1.GetHomePostsRequest\x1a8.land.gno.dsocial.indexerservice.v1.GetHomePostsResponse\x12\x8c\x01\n" +
-	"\x0fStreamPostReply\x12:.land.gno.dsocial.indexerservice.v1.StreamPostReplyRequest\x1a;.land.gno.dsocial.indexerservice.v1.StreamPostReplyResponse0\x01\x12l\n" +
+	"\x0fStreamPostReply\x12:.land.gno.dsocial.indexerservice.v1.StreamPostReplyRequest\x1a;.land.gno.dsocial.indexerservice.v1.StreamPostReplyResponse0\x01\x12\x83\x01\n" +
+	"\fStreamReport\x127.land.gno.dsocial.indexerservice.v1.StreamReportRequest\x1a8.land.gno.dsocial.indexerservice.v1.StreamReportResponse0\x01\x12l\n" +
 	"\x05Hello\x120.land.gno.dsocial.indexerservice.v1.HelloRequest\x1a1.land.gno.dsocial.indexerservice.v1.HelloResponse\x12\x80\x01\n" +
 	"\vHelloStream\x126.land.gno.dsocial.indexerservice.v1.HelloStreamRequest\x1a7.land.gno.dsocial.indexerservice.v1.HelloStreamResponse0\x01BDZ<github.com/gnoverse/dsocial/tools/indexer-service/api/gen/go\xa2\x02\x03RTGb\x06proto3"
 
@@ -677,7 +870,7 @@ func file_indexerservice_proto_rawDescGZIP() []byte {
 }
 
 var file_indexerservice_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_indexerservice_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_indexerservice_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_indexerservice_proto_goTypes = []any{
 	(ErrCode)(0),                    // 0: land.gno.dsocial.indexerservice.v1.ErrCode
 	(*GetHomePostsRequest)(nil),     // 1: land.gno.dsocial.indexerservice.v1.GetHomePostsRequest
@@ -685,28 +878,32 @@ var file_indexerservice_proto_goTypes = []any{
 	(*GetHomePostsResponse)(nil),    // 3: land.gno.dsocial.indexerservice.v1.GetHomePostsResponse
 	(*StreamPostReplyRequest)(nil),  // 4: land.gno.dsocial.indexerservice.v1.StreamPostReplyRequest
 	(*StreamPostReplyResponse)(nil), // 5: land.gno.dsocial.indexerservice.v1.StreamPostReplyResponse
-	(*HelloRequest)(nil),            // 6: land.gno.dsocial.indexerservice.v1.HelloRequest
-	(*HelloResponse)(nil),           // 7: land.gno.dsocial.indexerservice.v1.HelloResponse
-	(*HelloStreamRequest)(nil),      // 8: land.gno.dsocial.indexerservice.v1.HelloStreamRequest
-	(*HelloStreamResponse)(nil),     // 9: land.gno.dsocial.indexerservice.v1.HelloStreamResponse
-	(*ErrDetails)(nil),              // 10: land.gno.dsocial.indexerservice.v1.ErrDetails
+	(*StreamReportRequest)(nil),     // 6: land.gno.dsocial.indexerservice.v1.StreamReportRequest
+	(*StreamReportResponse)(nil),    // 7: land.gno.dsocial.indexerservice.v1.StreamReportResponse
+	(*HelloRequest)(nil),            // 8: land.gno.dsocial.indexerservice.v1.HelloRequest
+	(*HelloResponse)(nil),           // 9: land.gno.dsocial.indexerservice.v1.HelloResponse
+	(*HelloStreamRequest)(nil),      // 10: land.gno.dsocial.indexerservice.v1.HelloStreamRequest
+	(*HelloStreamResponse)(nil),     // 11: land.gno.dsocial.indexerservice.v1.HelloStreamResponse
+	(*ErrDetails)(nil),              // 12: land.gno.dsocial.indexerservice.v1.ErrDetails
 }
 var file_indexerservice_proto_depIdxs = []int32{
-	2, // 0: land.gno.dsocial.indexerservice.v1.GetHomePostsResponse.homePosts:type_name -> land.gno.dsocial.indexerservice.v1.UserAndPostID
-	0, // 1: land.gno.dsocial.indexerservice.v1.ErrDetails.codes:type_name -> land.gno.dsocial.indexerservice.v1.ErrCode
-	1, // 2: land.gno.dsocial.indexerservice.v1.IndexerService.GetHomePosts:input_type -> land.gno.dsocial.indexerservice.v1.GetHomePostsRequest
-	4, // 3: land.gno.dsocial.indexerservice.v1.IndexerService.StreamPostReply:input_type -> land.gno.dsocial.indexerservice.v1.StreamPostReplyRequest
-	6, // 4: land.gno.dsocial.indexerservice.v1.IndexerService.Hello:input_type -> land.gno.dsocial.indexerservice.v1.HelloRequest
-	8, // 5: land.gno.dsocial.indexerservice.v1.IndexerService.HelloStream:input_type -> land.gno.dsocial.indexerservice.v1.HelloStreamRequest
-	3, // 6: land.gno.dsocial.indexerservice.v1.IndexerService.GetHomePosts:output_type -> land.gno.dsocial.indexerservice.v1.GetHomePostsResponse
-	5, // 7: land.gno.dsocial.indexerservice.v1.IndexerService.StreamPostReply:output_type -> land.gno.dsocial.indexerservice.v1.StreamPostReplyResponse
-	7, // 8: land.gno.dsocial.indexerservice.v1.IndexerService.Hello:output_type -> land.gno.dsocial.indexerservice.v1.HelloResponse
-	9, // 9: land.gno.dsocial.indexerservice.v1.IndexerService.HelloStream:output_type -> land.gno.dsocial.indexerservice.v1.HelloStreamResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	2,  // 0: land.gno.dsocial.indexerservice.v1.GetHomePostsResponse.homePosts:type_name -> land.gno.dsocial.indexerservice.v1.UserAndPostID
+	0,  // 1: land.gno.dsocial.indexerservice.v1.ErrDetails.codes:type_name -> land.gno.dsocial.indexerservice.v1.ErrCode
+	1,  // 2: land.gno.dsocial.indexerservice.v1.IndexerService.GetHomePosts:input_type -> land.gno.dsocial.indexerservice.v1.GetHomePostsRequest
+	4,  // 3: land.gno.dsocial.indexerservice.v1.IndexerService.StreamPostReply:input_type -> land.gno.dsocial.indexerservice.v1.StreamPostReplyRequest
+	6,  // 4: land.gno.dsocial.indexerservice.v1.IndexerService.StreamReport:input_type -> land.gno.dsocial.indexerservice.v1.StreamReportRequest
+	8,  // 5: land.gno.dsocial.indexerservice.v1.IndexerService.Hello:input_type -> land.gno.dsocial.indexerservice.v1.HelloRequest
+	10, // 6: land.gno.dsocial.indexerservice.v1.IndexerService.HelloStream:input_type -> land.gno.dsocial.indexerservice.v1.HelloStreamRequest
+	3,  // 7: land.gno.dsocial.indexerservice.v1.IndexerService.GetHomePosts:output_type -> land.gno.dsocial.indexerservice.v1.GetHomePostsResponse
+	5,  // 8: land.gno.dsocial.indexerservice.v1.IndexerService.StreamPostReply:output_type -> land.gno.dsocial.indexerservice.v1.StreamPostReplyResponse
+	7,  // 9: land.gno.dsocial.indexerservice.v1.IndexerService.StreamReport:output_type -> land.gno.dsocial.indexerservice.v1.StreamReportResponse
+	9,  // 10: land.gno.dsocial.indexerservice.v1.IndexerService.Hello:output_type -> land.gno.dsocial.indexerservice.v1.HelloResponse
+	11, // 11: land.gno.dsocial.indexerservice.v1.IndexerService.HelloStream:output_type -> land.gno.dsocial.indexerservice.v1.HelloStreamResponse
+	7,  // [7:12] is the sub-list for method output_type
+	2,  // [2:7] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_indexerservice_proto_init() }
@@ -714,13 +911,14 @@ func file_indexerservice_proto_init() {
 	if File_indexerservice_proto != nil {
 		return
 	}
+	file_indexerservice_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_indexerservice_proto_rawDesc), len(file_indexerservice_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

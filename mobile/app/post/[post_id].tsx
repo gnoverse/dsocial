@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
 import {
@@ -7,16 +7,19 @@ import {
   selectAccount,
   selectIsGuest,
   selectPostToReply,
+  selectViewer,
   setPostToReply,
   useAppDispatch,
   useAppSelector,
 } from "@gno/redux";
+import { isVisibleTo } from "@gno/moderation/filter";
 import { isRoutePost, postRoute } from "@gno/utils/post-route";
 import Alert from "@gno/components/alert";
 import { describeCaught } from "@gno/utils/describe-error";
 import { orderReplies } from "@gno/utils/reply-order";
 import { PostCard, usePostNavigation } from "@gno/components/feed/post-card";
 import { OpenedPost } from "@gno/components/feed/opened-post";
+import { usePostCover } from "@gno/components/moderation/covered-post";
 import { ReplyComposer } from "@gno/components/feed/reply-composer";
 import { ScreenHeader, HeaderBackButton } from "@gno/components/ui/screen-header";
 import { Post } from "@gno/types";
@@ -38,12 +41,16 @@ function Page() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [thread, setThread] = useState<Post[]>([]);
+  const viewer = useAppSelector(selectViewer);
+  // Hidden stubs stay (isVisibleTo keeps them): the thread shows "Hidden by moderation".
+  const replies = useMemo(() => thread.filter((p) => isVisibleTo(p, viewer)), [thread, viewer]);
 
   // The opened post is one global: keep this screen's own when a reply opened above it takes the global.
   const opened = useAppSelector(selectPostToReply);
   const own = useRef(opened);
   if (opened && isRoutePost(params, opened)) own.current = opened;
   const post = own.current;
+  const cover = usePostCover(post);
   // This screen's post with the counts fetched again with its replies (fetchData).
   const [refreshed, setRefreshed] = useState<Post | undefined>(undefined);
   const fresh = (p: Post): Post =>
@@ -162,13 +169,13 @@ function Page() {
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <FlatList
           style={styles.screen}
-          data={loading ? [] : thread}
+          data={loading ? [] : replies}
           keyExtractor={(item) => `${item.id}`}
           keyboardShouldPersistTaps="handled"
           // Without the reply field (guest), keep the last reply above the home indicator.
-          contentContainerStyle={guest ? { paddingBottom: insets.bottom } : undefined}
+          contentContainerStyle={guest || cover.covered ? { paddingBottom: insets.bottom } : undefined}
           ListHeaderComponent={
-            <OpenedPost post={fresh(post)} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
+            <OpenedPost post={fresh(post)} cover={cover} onGnod={onGnod} onPressRepost={openRepost} onPressReply={() => replyInputRef.current?.focus()} />
           }
           ListFooterComponent={loading ? <ActivityIndicator style={styles.loading} color={theme.colors.action} /> : undefined}
           renderItem={({ item }) => {
@@ -181,7 +188,8 @@ function Page() {
             <Alert severity="error" message={error} />
           </View>
         ) : null}
-        {guest ? null : (
+        {/* A covered post (reported, or with a muted word) has no actions until Unhide. */}
+        {guest || cover.covered ? null : (
           <GuideTarget id={composerId}>
             <ReplyComposer
               replyToName={post.user.name}

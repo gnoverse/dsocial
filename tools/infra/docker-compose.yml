@@ -1,250 +1,64 @@
+# dSocial's services for one chain: the dSocial indexer and the notification service, built from this checkout
+# of the repository. One instance per chain (NET = onyx, berty), each with its own settings file NET.env and its
+# own compose project dsocial-NET. Run it through the Makefile (make up NET=...), which passes NET and NET.env.
+# The chain's node and its tx-indexer are not here: they run on the same machine from Berty's infra repository,
+# on the Docker network TX_INDEXER_NETWORK. See README.md.
+name: dsocial-${NET:?run through the Makefile, e.g. make up NET=onyx}
+
 services:
-  gnodev:
-    container_name: gno_gnodev
-    image: gno
-    restart: always
-    networks:
-      - traefik_default
-    entrypoint:
-      - gnodev
-      - -node-rpc-listener=0.0.0.0:36657
-      - -web-listener=0.0.0.0:8888
-      - /dsocial/realm
-    expose:
-      - 8888
-      - 36657
-    environment:
-      - WEB_DOMAIN_MAIN
-      - WEB_DOMAIN_SANS
-      - API_DOMAIN_MAIN
-      - API_DOMAIN_SANS
-    volumes:
-      - ./dsocial:/dsocial
-    tty: true
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8888"]
-      interval: 30s
-      timeout: 25s
-      retries: 3
-      start_period: 20s
-      start_interval: 5s
-    logging:
-      options:
-        max-size: "10m"
-        max-file: "3"
-    labels:
-      # traefik specific labels
-      - "traefik.enable=true"
-      - "traefik.http.routers.gno-web.rule=Host(`${WEB_DOMAIN_SANS}`)"
-      - "traefik.http.routers.gno-web.service=gno-web"
-      - "traefik.http.routers.gno-web.entryPoints=https"
-      - "traefik.http.routers.gno-web.tls=true"
-      - "traefik.http.routers.gno-web.tls.certresolver=cf"
-      - "traefik.http.routers.gno-web.tls.domains[0].main=${WEB_DOMAIN_MAIN}"
-      - "traefik.http.routers.gno-web.tls.domains[0].sans=${WEB_DOMAIN_SANS}"
-      - "traefik.http.services.gno-web.loadbalancer.server.port=8888"
-      - "traefik.http.routers.gno-api.rule=Host(`${API_DOMAIN_SANS}`)"
-      - "traefik.http.routers.gno-api.service=gno-api"
-      - "traefik.http.routers.gno-api.entryPoints=https"
-      - "traefik.http.routers.gno-api.tls=true"
-      - "traefik.http.routers.gno-api.tls.certresolver=cf"
-      - "traefik.http.routers.gno-api.tls.domains[0].main=${API_DOMAIN_MAIN}"
-      - "traefik.http.routers.gno-api.tls.domains[0].sans=${API_DOMAIN_SANS}"
-      - "traefik.http.services.gno-api.loadbalancer.server.port=36657"
-  faucet-legacy:
-    container_name: gno_faucet_legacy
-    image: gno.faucet
-    restart: always
-    networks:
-      - traefik_default
-    depends_on:
-      gnodev:
-        condition: service_healthy
-        restart: true
-    entrypoint:
-      - gnofaucet
-      - serve
-      - -send-amount=10000000000ugnot
-      - -chain-id=dev
-      - -listen-address=0.0.0.0:8545
-      - -remote=http://gnodev:36657
-      - -mnemonic=${FAUCET_MNEMONIC}
-    expose:
-      - 8545
-    environment:
-      - FAUCET_DOMAIN_MAIN
-      - FAUCET_LEGACY_DOMAIN_SANS
-      - FAUCET_MNEMONIC
-    logging:
-      options:
-        max-size: "10m"
-        max-file: "3"
-    labels:
-      # traefik specific labels
-      - "traefik.enable=true"
-      - "traefik.http.routers.gno-faucet-legacy.rule=Host(`${FAUCET_LEGACY_DOMAIN_SANS}`)"
-      - "traefik.http.routers.gno-faucet-legacy.service=gno-faucet-legacy"
-      - "traefik.http.routers.gno-faucet-legacy.entryPoints=https"
-      - "traefik.http.routers.gno-faucet-legacy.tls=true"
-      - "traefik.http.routers.gno-faucet-legacy.tls.certresolver=cf"
-      - "traefik.http.routers.gno-faucet-legacy.tls.domains[0].main=${FAUCET_DOMAIN_MAIN}"
-      - "traefik.http.routers.gno-faucet-legacy.tls.domains[0].sans=${FAUCET_LEGACY_DOMAIN_SANS}"
-      - "traefik.http.services.gno-faucet-legacy.loadbalancer.server.port=8545"
-  faucet:
-    container_name: gno_faucet_captcha
-    image: gno
-    restart: always
-    networks:
-      - traefik_default
-    depends_on:
-      gnodev:
-        condition: service_healthy
-        restart: true
-    entrypoint:
-      - gnofaucet
-      - serve
-      - -max-send-amount=10000000000ugnot
-      - -chain-id=dev
-      - -listen-address=0.0.0.0:5050
-      - -remote=http://gnodev:36657
-      - -is-behind-proxy=true
-      - -mnemonic=${FAUCET_MNEMONIC}
-      - -captcha-secret=${FAUCET_RECAPTCHA_SECRET}
-    expose:
-      - 5050
-    environment:
-      - FAUCET_DOMAIN_MAIN
-      - FAUCET_DOMAIN_SANS
-      - FAUCET_MNEMONIC
-      - FAUCET_RECAPTCHA_SECRET
-    logging:
-      options:
-        max-size: "10m"
-        max-file: "3"
-    labels:
-      # traefik specific labels
-      - "traefik.enable=true"
-      - "traefik.http.routers.gno-faucet.rule=Host(`${FAUCET_DOMAIN_SANS}`)"
-      - "traefik.http.routers.gno-faucet.service=gno-faucet"
-      - "traefik.http.routers.gno-faucet.entryPoints=https"
-      - "traefik.http.routers.gno-faucet.tls=true"
-      - "traefik.http.routers.gno-faucet.tls.certresolver=cf"
-      - "traefik.http.routers.gno-faucet.tls.domains[0].main=${FAUCET_DOMAIN_MAIN}"
-      - "traefik.http.routers.gno-faucet.tls.domains[0].sans=${FAUCET_DOMAIN_SANS}"
-      - "traefik.http.services.gno-faucet.loadbalancer.server.port=5050"
-  tx-indexer:
-    container_name: gno_tx-indexer
-    # The tx-indexer with an entrypoint which empties the database when gnodev starts a new chain.
-    # See tx-indexer-dsocial/entrypoint.sh.
-    image: gno.tx-indexer-dsocial
-    restart: always
-    networks:
-      - traefik_default
-    depends_on:
-      gnodev:
-        condition: service_healthy
-        restart: true
-    expose:
-      - 8546
-    environment:
-      - TXINDEXER_DOMAIN_MAIN
-      - TXINDEXER_DOMAIN_SANS
-      - REMOTE=http://gnodev:36657
-      - DATA_DIR=/data
-    volumes:
-      - ./indexer-db:/data
-    healthcheck:
-      test: wget --no-verbose --tries=1 --spider http://localhost:8546/graphql || exit 1
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 5s
-      start_interval: 5s
-    logging:
-      options:
-        max-size: "10m"
-        max-file: "3"
-    labels:
-      # traefik specific labels
-      - "traefik.enable=true"
-      - "traefik.http.routers.gno-tx-indexer.rule=Host(`${TXINDEXER_DOMAIN_SANS}`)"
-      - "traefik.http.routers.gno-tx-indexer.service=gno-tx-indexer"
-      - "traefik.http.routers.gno-tx-indexer.entryPoints=https"
-      - "traefik.http.routers.gno-tx-indexer.tls=true"
-      - "traefik.http.routers.gno-tx-indexer.tls.certresolver=cf"
-      - "traefik.http.routers.gno-tx-indexer.tls.domains[0].main=${TXINDEXER_DOMAIN_MAIN}"
-      - "traefik.http.routers.gno-tx-indexer.tls.domains[0].sans=${TXINDEXER_DOMAIN_SANS}"
-      - "traefik.http.services.gno-tx-indexer.loadbalancer.server.port=8546"
   indexer:
-    container_name: gno_indexer
-    image: gno.indexer
+    build: ../indexer-service
+    image: dsocial/indexer
     restart: always
     networks:
+      - default
+      - tx-indexer
       - traefik_default
-    depends_on:
-      tx-indexer:
-        condition: service_healthy
-        restart: true
-    entrypoint:
-      - indexer
-      - -remote=http://tx-indexer:8546/graphql/query
+    command:
+      - -remote=${TX_INDEXER:?set TX_INDEXER in the env file}
       - -listen=:26660
-    expose:
-      - 26660
-    environment:
-      - INDEXER_DOMAIN_MAIN
-      - INDEXER_DOMAIN_SANS
-    logging:
+      - -realm=${REALM:-gno.land/r/nym-berty000/social}
+    logging: &logging
       options:
         max-size: "10m"
         max-file: "3"
     labels:
-      # traefik specific labels
       - "traefik.enable=true"
-      - "traefik.http.routers.gno-indexer.rule=Host(`${INDEXER_DOMAIN_SANS}`)"
-      - "traefik.http.routers.gno-indexer.service=gno-indexer"
-      - "traefik.http.routers.gno-indexer.entryPoints=https"
-      - "traefik.http.routers.gno-indexer.tls=true"
-      - "traefik.http.routers.gno-indexer.tls.certresolver=cf"
-      - "traefik.http.routers.gno-indexer.tls.domains[0].main=${INDEXER_DOMAIN_MAIN}"
-      - "traefik.http.routers.gno-indexer.tls.domains[0].sans=${INDEXER_DOMAIN_SANS}"
-      - "traefik.http.services.gno-indexer.loadbalancer.server.port=26660"
+      - "traefik.docker.network=traefik_default"
+      - "traefik.http.routers.dsocial-${NET}-indexer.rule=Host(`${INDEXER_HOST:?set INDEXER_HOST in the env file}`)"
+      - "traefik.http.routers.dsocial-${NET}-indexer.entryPoints=https"
+      - "traefik.http.routers.dsocial-${NET}-indexer.tls=true"
+      - "traefik.http.routers.dsocial-${NET}-indexer.tls.certresolver=${TLS_CERTRESOLVER:-cf}"
+      - "traefik.http.services.dsocial-${NET}-indexer.loadbalancer.server.port=26660"
+
   notification:
-    container_name: gno_notification
-    image: gno.notification
+    build: ../notification-service
+    image: dsocial/notification
     restart: always
     networks:
+      - default
       - traefik_default
     depends_on:
       - indexer
-    entrypoint:
-      - notification
+    command:
       - -listen=:26661
       - -db-path=/data/notification.db
       - -indexer-addr=http://indexer:26660
-    expose:
-      - 26661
-    environment:
-      - NOTIFICATION_DOMAIN_MAIN
-      - NOTIFICATION_DOMAIN_SANS
     volumes:
-      - ./notification-db:/data
-    logging:
-      options:
-        max-size: "10m"
-        max-file: "3"
+      - ./data/${NET}/notification:/data
+    logging: *logging
     labels:
-      # traefik specific labels
       - "traefik.enable=true"
-      - "traefik.http.routers.gno-notification.rule=Host(`${NOTIFICATION_DOMAIN_SANS}`)"
-      - "traefik.http.routers.gno-notification.service=gno-notification"
-      - "traefik.http.routers.gno-notification.entryPoints=https"
-      - "traefik.http.routers.gno-notification.tls=true"
-      - "traefik.http.routers.gno-notification.tls.certresolver=cf"
-      - "traefik.http.routers.gno-notification.tls.domains[0].main=${NOTIFICATION_DOMAIN_MAIN}"
-      - "traefik.http.routers.gno-notification.tls.domains[0].sans=${NOTIFICATION_DOMAIN_SANS}"
-      - "traefik.http.services.gno-notification.loadbalancer.server.port=26661"
+      - "traefik.docker.network=traefik_default"
+      - "traefik.http.routers.dsocial-${NET}-notification.rule=Host(`${NOTIFICATION_HOST:?set NOTIFICATION_HOST in the env file}`)"
+      - "traefik.http.routers.dsocial-${NET}-notification.entryPoints=https"
+      - "traefik.http.routers.dsocial-${NET}-notification.tls=true"
+      - "traefik.http.routers.dsocial-${NET}-notification.tls.certresolver=${TLS_CERTRESOLVER:-cf}"
+      - "traefik.http.services.dsocial-${NET}-notification.loadbalancer.server.port=26661"
 
 networks:
+  tx-indexer:
+    name: ${TX_INDEXER_NETWORK:?set TX_INDEXER_NETWORK in the env file}
+    external: true
   traefik_default:
     external: true

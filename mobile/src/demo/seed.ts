@@ -2,19 +2,29 @@
 // docs/superpowers/specs/2026-12-03-demo-mode-design.md §6.1. Names follow the app's MENTION_PATTERN (a letter then at
 // least 5 of [_a-z0-9]) so that mentions highlight.
 import { bech32Encode } from "./bech32.ts";
+import { GUEST_FEED_ADDRESS } from "../constants/guest-feed.ts";
 
 export const DEMO_NAME = "demo_you";
 
 const NAMES = [DEMO_NAME, "maya_lin", "theo_dev", "nadia_r", "kenji_m", "gnome_lab"];
 
-/** The user first. Valid bech32 addresses made from fixed bytes: they are nobody's on any chain. */
-export const SEED_ACCOUNTS: { name: string; address: string }[] = NAMES.map((name, i) => ({
-  name,
-  address: bech32Encode(
-    "g",
-    Uint8Array.from({ length: 20 }, (_, j) => (0xd0 + i * 37 + j * 11) & 0xff)
-  ),
-}));
+/** dSocial's editorial account, whose posts every home feed shows, as in the real app. */
+export const EDITORIAL_NAME = "dsocial";
+
+/**
+ * The user first. Valid bech32 addresses made from fixed bytes: they are nobody's on any chain. The editorial account
+ * last, with its real address (GUEST_FEED_ADDRESS): the demo is offline, and the app's label and switch work unchanged.
+ */
+export const SEED_ACCOUNTS: { name: string; address: string }[] = [
+  ...NAMES.map((name, i) => ({
+    name,
+    address: bech32Encode(
+      "g",
+      Uint8Array.from({ length: 20 }, (_, j) => (0xd0 + i * 37 + j * 11) & 0xff)
+    ),
+  })),
+  { name: EDITORIAL_NAME, address: GUEST_FEED_ADDRESS },
+];
 
 /** [follower, followed], by name. demo_you follows 3 and is followed by 2. */
 export const SEED_FOLLOWS: [follower: string, followed: string][] = [
@@ -104,6 +114,15 @@ export const SEED_POSTS: SeedPost[] = [
   },
   { key: "n2", author: "nadia_r", minutesAgo: 60, repostOf: "g1", body: "This tip saved me hours." },
   { key: "m3", author: "maya_lin", minutesAgo: 30, body: "Good morning, dSocial 🌞" },
+  // The editorial account: followed by nobody, it shows in every home feed.
+  {
+    key: "d1",
+    author: EDITORIAL_NAME,
+    minutesAgo: 3200,
+    body: "Welcome to dSocial! Every post lives on gno.land. Say hello with #introduction.",
+  },
+  { key: "d2", author: EDITORIAL_NAME, minutesAgo: 2900, repostOf: "g2", body: "Good first read for builders:" },
+  { key: "d3", author: EDITORIAL_NAME, minutesAgo: 400, body: "Tip: tap a #hashtag to see every post that uses it." },
 ];
 
 /** The seed posts the guide points at: the one to gnod, the thread to open and reply in, the one with the hashtag. */

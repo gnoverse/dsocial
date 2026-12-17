@@ -13,6 +13,10 @@ type PostInterface = {
   n_gnods: number;
   n_replies_all: number;
   parent_id: number;
+  // The bech32 of the post's author, from the JSON's creator. "" for a hidden stub.
+  creator: string;
+  // A post hidden by moderation: only the ids are real.
+  hidden?: boolean;
 }
 export type ParentPost = PostInterface
 

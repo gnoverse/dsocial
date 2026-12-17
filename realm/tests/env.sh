@@ -6,7 +6,7 @@
 # ── Chain config ──────────────────────────────────────────────────────────────
 CHAIN_ID="${CHAIN_ID:-dev}"
 NODE_ADDR="${NODE_ADDR:-http://localhost:26657}"
-PKG_PATH="${PKG_PATH:-gno.land/r/berty/social}"
+PKG_PATH="${PKG_PATH:-gno.land/r/nym-berty000/social}"
 GAS_FEE="${GAS_FEE:-1000000ugnot}"
 GAS_WANTED="${GAS_WANTED:-50000000}"
 GNOKEY="${GNOKEY:-gnokey}"
@@ -21,7 +21,12 @@ TEST1_ADDR="g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"
 RUN_ID="${RUN_ID:-$(date +%s)}"
 ALICE_NAME="alice${RUN_ID}"
 BOB_NAME="bob${RUN_ID}"
-# ALICE_ADDR and BOB_ADDR are set by test.sh after generate_key() calls.
+CAROL_NAME="carol${RUN_ID}"
+DAVE_NAME="dave${RUN_ID}"
+CAROL_SESSION_NAME="carolsession${RUN_ID}"
+# A name r/sys/namereg/v0 accepts (nym-[a-z]{5,13}[0-9]{3}), new on each run: the run id's last digits as letters.
+CAROL_NYM="nym-carol$(echo "$RUN_ID" | tail -c 7 | tr '0-9' 'a-j')000"
+# ALICE_ADDR, BOB_ADDR, CAROL_ADDR and DAVE_ADDR are set by test.sh after generate_key() calls.
 
 # Keybase password (only protects the local keybase file — not a real secret).
 KB_PASS="testpass"
@@ -76,6 +81,59 @@ register() {
             --remote    "$NODE_ADDR" \
             --insecure-password-stdin \
             "$TEST1_NAME"
+}
+
+# Register the caller's own name through r/sys/namereg/v0, as on onyx and mainnet.
+# Usage: register_nym <key-name> <nym-name>
+register_nym() {
+    local key="$1" name="$2"
+    echo "$KB_PASS" \
+        | "$GNOKEY" maketx call \
+            --home      "$GNOHOME" \
+            --pkgpath   "gno.land/r/sys/namereg/v0" \
+            --func      "Register" \
+            --args      "$name" \
+            --gas-fee   "$GAS_FEE" \
+            --gas-wanted "$GAS_WANTED" \
+            --broadcast \
+            --chainid   "$CHAIN_ID" \
+            --remote    "$NODE_ADDR" \
+            --insecure-password-stdin \
+            "$key"
+}
+
+# The bech32 public key of a key of the keybase.
+# Usage: PUB=$(pubkey_of <key-name>)
+pubkey_of() {
+    "$GNOKEY" list --home "$GNOHOME" 2>/dev/null \
+        | grep -E "^[0-9]+\. $1 " | grep -oE 'pub: gpub1[a-z0-9]+' | awk '{print $2}'
+}
+
+# Authorize the session key <session-key-name> for the account <master-key-name>, on the dSocial realm only.
+# Usage: create_session <master-key-name> <session-key-name>
+create_session() {
+    local master="$1" session="$2"
+    echo "$KB_PASS" \
+        | "$GNOKEY" maketx session create \
+            --home        "$GNOHOME" \
+            --pubkey      "$(pubkey_of "$session")" \
+            --allow-paths "vm/exec:$PKG_PATH" \
+            --expires-at  1h \
+            --spend-limit 100000000ugnot \
+            --gas-fee     "$GAS_FEE" \
+            --gas-wanted  "$GAS_WANTED" \
+            --broadcast \
+            --chainid     "$CHAIN_ID" \
+            --remote      "$NODE_ADDR" \
+            --insecure-password-stdin \
+            "$master"
+}
+
+# Broadcast a call transaction signed by a session key for the account <master-address>.
+# Usage: tx_session <FuncName> <session-key-name> <master-address> [--args val ...]
+tx_session() {
+    local func="$1" key="$2" master="$3"; shift 3
+    tx "$func" "$key" --master "$master" "$@"
 }
 
 # ── Balance helper ────────────────────────────────────────────────────────────
@@ -144,6 +202,15 @@ qrender() {
     "$GNOKEY" query vm/qrender \
         --remote "$NODE_ADDR" \
         --data   "${PKG_PATH}:$1"
+}
+
+# Decode the string returned by a qeval of a string function, the way the
+# app's parseQEvalString does: take the data line, strip "(" and " string)",
+# then JSON-decode the quoted literal. Prints the decoded string.
+# Usage: qstring "$(qeval "GetTermsText()")"
+qstring() {
+    echo "$1" | sed -n 's/^data: //p' | sed -e 's/^(//' -e 's/ string)$//' \
+        | python3 -c 'import json,sys; print(json.loads(sys.stdin.read()))'
 }
 
 # ── Parsing helper ────────────────────────────────────────────────────────────

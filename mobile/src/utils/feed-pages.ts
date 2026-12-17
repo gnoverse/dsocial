@@ -1,5 +1,7 @@
 // The pages of a feed (FeedView). The realm and the indexer number a feed's posts from the oldest (0): a new post gets
-// the next index, so the indexes of the posts already loaded don't move. A range is [start, end).
+// the next index. In a home feed the indexes of the posts already loaded can move: a Follow brings the followed
+// account's latest posts at their place in time, and moderation hides posts. `overlaps` and `edgesMoved` tell when,
+// and the feed starts over. A range is [start, end).
 
 export type Range = { start: number; end: number };
 
@@ -36,4 +38,29 @@ export const withoutDuplicates = <T extends { user_posts_addr: string; id: strin
     seen.add(key);
     return true;
   });
+};
+
+/**
+ * Whether a page fetched as newer holds a post already loaded: posts were inserted below the newest (a Follow brings
+ * the followed account's latest posts at their place in time), so the indexes moved and the feed must start over.
+ */
+export const overlaps = <T extends { user_posts_addr: string; id: string }>(page: T[], loaded: T[]): boolean => {
+  const keys = new Set(loaded.map(postKey));
+  return page.some((p) => keys.has(postKey(p)));
+};
+
+/**
+ * Whether the posts at the edges of the loaded window [bottom, top) changed: `atTop` is the post now at index top - 1,
+ * `atBottom` the one at index bottom (undefined if there is none). The feed's count alone can't tell: posts inserted
+ * and as many hidden leave it as it was. The loaded posts are newest first.
+ */
+export const edgesMoved = <T extends { user_posts_addr: string; id: string }>(
+  loaded: { top: number; bottom: number; posts: T[] },
+  atTop: T | undefined,
+  atBottom: T | undefined
+): boolean => {
+  const { posts } = loaded;
+  if (posts.length === 0) return false;
+  const same = (a: T | undefined, b: T) => a !== undefined && postKey(a) === postKey(b);
+  return !same(atTop, posts[0]) || !same(atBottom, posts[posts.length - 1]);
 };

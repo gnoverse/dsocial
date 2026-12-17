@@ -16,7 +16,7 @@ fragment CallInfo on Transaction {
   }
 }
 
-# realm: the dSocial realm's path, e.g. "gno.land/r/berty/social".
+# realm: the dSocial realm's path, e.g. "gno.land/r/nym-berty000/social".
 query getTransactions($realm: String!) {
   getTransactions(
     where: {

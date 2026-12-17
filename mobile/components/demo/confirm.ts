@@ -19,3 +19,11 @@ export const confirmLeave = () =>
 
 export const confirmRestart = () =>
   confirm("Restart the guide?", "Everything you did in the demo will be erased.", "Cancel", "Restart");
+
+export const confirmBlock = (name: string) =>
+  confirm(
+    `Block @${name}?`,
+    "They won't be able to reply to you, gnod or repost your posts, or follow you, and you will stop following each other. Your block list is public on chain.",
+    "Cancel",
+    "Block"
+  );
