@@ -467,7 +467,7 @@ func TestTermsReadRoundTrip(cur realm, t *testing.T) {
 	}
 }
 
-func TestModerationStateJSON(cur realm, t *testing.T) {
+func TestModerationState(cur realm, t *testing.T) {
 	alice := testutils.TestAddress("state_alice")
 	bob := testutils.TestAddress("state_bob")
 
@@ -476,8 +476,8 @@ func TestModerationStateJSON(cur realm, t *testing.T) {
 	thread := PostMessage(cross(cur), "Bob's thread")
 
 	testing.SetRealm(testing.NewUserRealm(alice))
-	if !strings.Contains(GetJsonModerationState(alice), `"accepted":false`) {
-		t.Fatalf("state before acceptance = %s", GetJsonModerationState(alice))
+	if GetModerationState(alice).Accepted {
+		t.Fatal("state before acceptance: accepted")
 	}
 	AcceptTerms(cross(cur), termsHash())
 	Block(cross(cur), bob)
@@ -490,12 +490,22 @@ func TestModerationStateJSON(cur realm, t *testing.T) {
 
 	until := mod.History(alice, 0, 100)[0].Until.UTC().Format(time.RFC3339)
 	id := contentID(bob, thread, thread)
-	want := `{"accepted":true,"terms_enabled":true,"banned":true,"ban_permanent":false,"ban_until":"` + until +
-		`","ban_reason":"spam","blocks":["` + bob.String() + `"],"muted":["a\"b","spam"],"reported":["content:` + id +
-		`"],"account_hidden":false}`
-	got := GetJsonModerationState(alice)
-	if got != want {
-		t.Fatalf("state = %s\nwant    %s", got, want)
+	s := GetModerationState(alice)
+	if !s.Accepted || !s.TermsEnabled || !s.Banned || s.BanPermanent || s.AccountHidden {
+		t.Fatalf("accepted %t, terms_enabled %t, banned %t, ban_permanent %t, account_hidden %t; want true, true, true, false, false",
+			s.Accepted, s.TermsEnabled, s.Banned, s.BanPermanent, s.AccountHidden)
+	}
+	if s.BanUntil != until || s.BanReason != "spam" {
+		t.Fatalf("ban_until %q, ban_reason %q; want %q, \"spam\"", s.BanUntil, s.BanReason, until)
+	}
+	if len(s.Blocks) != 1 || s.Blocks[0] != bob {
+		t.Fatalf("blocks = %v, want [%s]", s.Blocks, bob)
+	}
+	if len(s.Muted) != 2 || s.Muted[0] != `a"b` || s.Muted[1] != "spam" {
+		t.Fatalf("muted = %q, want [\"a\\\"b\" \"spam\"]", s.Muted)
+	}
+	if len(s.Reported) != 1 || s.Reported[0] != "content:"+id {
+		t.Fatalf("reported = %v, want [content:%s]", s.Reported, id)
 	}
 
 	sanctions := GetJsonSanctions(alice)
@@ -506,9 +516,11 @@ func TestModerationStateJSON(cur realm, t *testing.T) {
 
 	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, -1, "spam", "")
-	got = GetJsonModerationState(alice)
-	if !strings.Contains(got, `"ban_permanent":true,"ban_until":""`) {
-		t.Fatalf("permanent ban state = %s", got)
+	s = GetModerationState(alice)
+	// A permanent ban also hides the account.
+	if !s.BanPermanent || s.BanUntil != "" || !s.AccountHidden {
+		t.Fatalf("permanent ban: ban_permanent %t, ban_until %q, account_hidden %t; want true, \"\", true",
+			s.BanPermanent, s.BanUntil, s.AccountHidden)
 	}
 }
 
