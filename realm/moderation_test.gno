@@ -847,7 +847,7 @@ func TestModerationPageBounded(cur realm, t *testing.T) {
 
 func TestRecentBlocksCap(cur realm, t *testing.T) {
 	for i := 0; i < 25; i++ {
-		recordBlock(testutils.TestAddress("rb_by"), testutils.TestAddress("rb_who"+strconv.Itoa(i)))
+		recordBlock(testutils.TestAddress("rb_by"), testutils.TestAddress("rb_who"+strconv.Itoa(i)), false)
 	}
 	if len(gRecentBlocks) != recentBlocksCap {
 		t.Fatalf("len = %d, want %d", len(gRecentBlocks), recentBlocksCap)
@@ -944,6 +944,30 @@ func TestReBlockDoesNotFlood(cur realm, t *testing.T) {
 	}
 	if n := strings.Count(page, alice.String()+" blocked "+carol.String()); n != 1 {
 		t.Fatalf("alice's block listed %d times, want 1", n)
+	}
+}
+
+// The recent blocks list the unblocks too, newest first. Unblocking an account
+// that is not blocked fails and adds nothing.
+func TestRecentBlocksShowUnblocks(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("unblockpg_alice")
+	carol := testutils.TestAddress("unblockpg_carol")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	AcceptTerms(cross(cur), termsHash())
+	Block(cross(cur), carol)
+	Unblock(cross(cur), carol)
+	uassert.AbortsContains(t, cur, "not blocked", func() {
+		Unblock(cross(cur), carol)
+	})
+
+	page := Render("_moderation")
+	blocked := strings.Index(page, alice.String()+" blocked "+carol.String())
+	unblocked := strings.Index(page, alice.String()+" unblocked "+carol.String())
+	if blocked < 0 || unblocked < 0 || unblocked > blocked {
+		t.Fatalf("want the unblock, then the block:\n%s", page)
+	}
+	if n := strings.Count(page, alice.String()+" unblocked "+carol.String()); n != 1 {
+		t.Fatalf("alice's unblock listed %d times, want 1", n)
 	}
 }
 

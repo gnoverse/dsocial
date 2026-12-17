@@ -42,7 +42,7 @@ func Block(cur realm, addr address) {
 	}
 	// Blocking again must not flood the recent blocks.
 	if !already {
-		recordBlock(caller, addr)
+		recordBlock(caller, addr, false)
 	}
 	if userPosts := getUserPosts(caller); userPosts != nil && userPosts.following.Has(addr.String()) {
 		userPosts.unfollow(addr)
@@ -54,10 +54,12 @@ func Block(cur realm, addr address) {
 
 // Unblock lifts the caller's block on addr. It works while the caller is banned.
 func Unblock(cur realm, addr address) {
-	assertAccepted(cur.Previous().Address())
+	caller := cur.Previous().Address()
+	assertAccepted(caller)
 	if err := mod.Unblock(0, cur, addr); err != nil {
 		panic(err.Error())
 	}
+	recordBlock(caller, addr, true)
 }
 
 // Mute adds word to the caller's muted words (trimmed and lowercased). The app

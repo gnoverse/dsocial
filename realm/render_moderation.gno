@@ -23,25 +23,28 @@ const (
 	moderationTextMax = 200
 )
 
-// recentBlocksCap is the capacity of the ring buffer of recent blocks.
+// recentBlocksCap is the capacity of the ring buffer of recent blocks and
+// unblocks.
 const recentBlocksCap = 20
 
-// blockEntry is one entry of the recent blocks: By blocked Who at At.
+// blockEntry is one entry of the recent blocks: By blocked Who at At, or
+// unblocked when Unblock is set.
 type blockEntry struct {
-	By  address
-	Who address
-	At  time.Time
+	By      address
+	Who     address
+	At      time.Time
+	Unblock bool
 }
 
-// gRecentBlocks holds the last recentBlocksCap blocks, oldest first.
+// gRecentBlocks holds the last recentBlocksCap blocks and unblocks, oldest first.
 var gRecentBlocks []blockEntry
 
 // gRealmPkgPath is the realm's full package path (e.g. "gno.land/r/nym-berty000/social"),
 // captured in init so the commands of the moderator page fit any deployment.
 var gRealmPkgPath string
 
-func recordBlock(by, who address) {
-	gRecentBlocks = append(gRecentBlocks, blockEntry{By: by, Who: who, At: time.Now()})
+func recordBlock(by, who address, unblock bool) {
+	gRecentBlocks = append(gRecentBlocks, blockEntry{By: by, Who: who, At: time.Now(), Unblock: unblock})
 	if len(gRecentBlocks) > recentBlocksCap {
 		gRecentBlocks = gRecentBlocks[len(gRecentBlocks)-recentBlocksCap:]
 	}
@@ -67,7 +70,7 @@ func gnokeyCall(fn string, args ...string) string {
 }
 
 // renderModeration renders the moderator page: pending reports newest first,
-// with commands to copy, then the recent blocks. rawPath may have "?page=N".
+// with commands to copy, then the recent blocks and unblocks. rawPath may have "?page=N".
 // The page stays bounded whatever users write: each post shows its summary,
 // each target its report count and last moderationReportsShown reports, each
 // author its last moderationHistoryShown sanctions, and comments and notes
@@ -159,7 +162,11 @@ func renderModeration(rawPath string) string {
 	}
 	for i := len(gRecentBlocks) - 1; i >= 0; i-- {
 		bl := gRecentBlocks[i]
-		b.WriteString(" * " + bl.By.String() + " blocked " + bl.Who.String() + " at " + rfc3339(bl.At) + "\n")
+		verb := " blocked "
+		if bl.Unblock {
+			verb = " unblocked "
+		}
+		b.WriteString(" * " + bl.By.String() + verb + bl.Who.String() + " at " + rfc3339(bl.At) + "\n")
 	}
 	return b.String()
 }

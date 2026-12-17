@@ -248,6 +248,13 @@ OUT=$(tx PostReply "$BOB_NAME" \
     --args "Reply from a blocked account" 2>&1) || true
 assert_contains "blocked bob cannot reply" "$OUT" "blocked by the author"
 
+OUT=$(tx Unblock "$ALICE_NAME" --args "$BOB_ADDR" 2>&1)
+assert_contains "alice unblocks bob" "$OUT" "OK"
+
+OUT=$(qrender "_moderation")
+assert_contains "moderator page lists the block" "$OUT" "$ALICE_ADDR blocked $BOB_ADDR"
+assert_contains "moderator page lists the unblock" "$OUT" "$ALICE_ADDR unblocked $BOB_ADDR"
+
 echo ""
 
 # ── 14. Ban ───────────────────────────────────────────────────────────────────
