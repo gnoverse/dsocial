@@ -196,7 +196,7 @@ func splitAddrs(s string) []address {
 	return out
 }
 
-func check(err error) {
+func checkErr(err error) {
 	if err != nil {
 		panic(err.Error())
 	}
@@ -209,23 +209,23 @@ func check(err error) {
 // data. reason is one of the report reasons.
 func HidePost(cur realm, userPostsAddr address, threadid, postid PostID, reason, note string) {
 	post := findPost(userPostsAddr, threadid, postid)
-	check(mod.HideContent(0, cur, contentID(userPostsAddr, threadid, postid), post.creator, reason, note))
+	checkErr(mod.HideContent(0, cur, contentID(userPostsAddr, threadid, postid), post.creator, reason, note))
 }
 
 // UnhidePost shows a hidden post again.
 func UnhidePost(cur realm, userPostsAddr address, threadid, postid PostID, note string) {
 	findPost(userPostsAddr, threadid, postid)
-	check(mod.UnhideContent(0, cur, contentID(userPostsAddr, threadid, postid), note))
+	checkErr(mod.UnhideContent(0, cur, contentID(userPostsAddr, threadid, postid), note))
 }
 
 // HideAccount hides an account from the app.
 func HideAccount(cur realm, addr address, reason, note string) {
-	check(mod.HideAccount(0, cur, addr, reason, note))
+	checkErr(mod.HideAccount(0, cur, addr, reason, note))
 }
 
 // UnhideAccount shows a hidden account again.
 func UnhideAccount(cur realm, addr address, note string) {
-	check(mod.UnhideAccount(0, cur, addr, note))
+	checkErr(mod.UnhideAccount(0, cur, addr, note))
 }
 
 // Ban bans addr for seconds (1 to 3153600000, 100 years), or for good with
@@ -233,19 +233,19 @@ func UnhideAccount(cur realm, addr address, note string) {
 // permanent ban with a timed one, leaves the account hidden: UnhideAccount is
 // explicit.
 func Ban(cur realm, addr address, seconds int64, reason, note string) {
-	check(mod.Ban(0, cur, addr, seconds, reason, note))
+	checkErr(mod.Ban(0, cur, addr, seconds, reason, note))
 }
 
 // Unban lifts the ban in force on addr. If the ban was permanent, the account
 // stays hidden until UnhideAccount.
 func Unban(cur realm, addr address, note string) {
-	check(mod.Unban(0, cur, addr, note))
+	checkErr(mod.Unban(0, cur, addr, note))
 }
 
 // DismissReports handles the pending target without sanction. target is
 // "content:<id>" or "account:<addr>".
 func DismissReports(cur realm, target, reason, note string) {
-	check(mod.Dismiss(0, cur, target, reason, note))
+	checkErr(mod.Dismiss(0, cur, target, reason, note))
 }
 
 // Admin acts.
@@ -253,44 +253,44 @@ func DismissReports(cur realm, target, reason, note string) {
 // SetTerms publishes new terms of use, at most 20000 bytes: every account
 // must accept them again.
 func SetTerms(cur realm, text string) {
-	check(mod.SetTerms(0, cur, text))
+	checkErr(mod.SetTerms(0, cur, text))
 }
 
 // SetForbiddenTerms replaces the forbidden terms, one per line, 200 at most.
 // An empty list turns the filter off.
 func SetForbiddenTerms(cur realm, newlineSeparated string) {
-	check(mod.SetForbiddenTerms(0, cur, splitLines(newlineSeparated)))
+	checkErr(mod.SetForbiddenTerms(0, cur, splitLines(newlineSeparated)))
 }
 
 // ProposeAdmins proposes new admins, one address per line. They take over once
 // AcceptAdmin is called by one of them.
 func ProposeAdmins(cur realm, newlineSeparatedAddrs string) {
-	check(mod.ProposeAdmins(0, cur, splitAddrs(newlineSeparatedAddrs)))
+	checkErr(mod.ProposeAdmins(0, cur, splitAddrs(newlineSeparatedAddrs)))
 }
 
 // ProposeAdminContract proposes a realm path as the admin authority.
 func ProposeAdminContract(cur realm, path string) {
-	check(mod.ProposeAdminContract(0, cur, path))
+	checkErr(mod.ProposeAdminContract(0, cur, path))
 }
 
 // CancelAdminProposal drops the pending admin proposal.
 func CancelAdminProposal(cur realm) {
-	check(mod.CancelAdminProposal(0, cur))
+	checkErr(mod.CancelAdminProposal(0, cur))
 }
 
 // AcceptAdmin completes the admin handover, called by the proposed authority.
 func AcceptAdmin(cur realm) {
-	check(mod.AcceptAdmin(0, cur))
+	checkErr(mod.AcceptAdmin(0, cur))
 }
 
 // SetModerators replaces the moderators, one address per line.
 func SetModerators(cur realm, newlineSeparatedAddrs string) {
-	check(mod.SetModerators(0, cur, splitAddrs(newlineSeparatedAddrs)))
+	checkErr(mod.SetModerators(0, cur, splitAddrs(newlineSeparatedAddrs)))
 }
 
 // SetModeratorsContract makes a realm path the moderator authority.
 func SetModeratorsContract(cur realm, path string) {
-	check(mod.SetModeratorsContract(0, cur, path))
+	checkErr(mod.SetModeratorsContract(0, cur, path))
 }
 
 // Reads.
