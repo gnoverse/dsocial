@@ -4,6 +4,7 @@ import (
 	"chain"
 	"errors"
 	"strings"
+	"time"
 
 	"gno.land/p/moul/authz/v0"
 	"gno.land/p/nt/bptree/v0"
@@ -65,6 +66,22 @@ type Moderation struct {
 
 	forbidden []string // normalized forbidden terms
 	reasons   []string // the reasons reports, sanctions and dismissals may give
+}
+
+// ModerationState is used to return from GetModerationState.
+type ModerationState struct {
+	Accepted     bool
+	TermsEnabled bool
+	Banned       bool
+	BanPermanent bool
+	// RFC3339 UTC, "" if not banned or permanent.
+	BanUntil  string
+	BanReason string
+	Blocks    []address
+	Muted     []string
+	// `content:<userPostsAddr>/<threadID>/<postID>` or `account:<bech32>`.
+	Reported      []string
+	AccountHidden bool
 }
 
 // New returns a Moderation whose admin and moderators are the given member
@@ -233,6 +250,39 @@ func (m *Moderation) SetModeratorsContract(_ int, rlm realm, path string) error 
 		}
 		return contractAuthorizer(path), nil
 	})
+}
+
+// GetModerationState returns what the app needs to know about addr.
+// The returned object is safe, having no pointers to existing data.
+func (m *Moderation) GetModerationState(addr address) *ModerationState {
+	ban, banned := m.ActiveBan(addr)
+	banUntil, banReason := "", ""
+	if banned {
+		banReason = ban.Reason
+		if !ban.Permanent {
+			banUntil = rfc3339(ban.Until)
+		}
+	}
+
+	return &ModerationState{
+		Accepted:     m.HasAccepted(addr),
+		TermsEnabled: m.TermsEnabled(),
+		Banned:       banned,
+		BanPermanent: banned && ban.Permanent,
+		BanUntil:     banUntil,
+		BanReason:    banReason,
+		// Blocks already makes a fresh slice.
+		Blocks: m.Blocks(addr, 0, m.BlockCount(addr)),
+		// MutedWords already makes a fresh slice.
+		Muted: m.MutedWords(addr),
+		// ReportedBy uses pageKeys which already makes a fresh slice.
+		Reported:      m.ReportedBy(addr, 0, m.ReportedCount(addr)),
+		AccountHidden: m.IsAccountHidden(addr),
+	}
+}
+
+func rfc3339(t time.Time) string {
+	return t.UTC().Format(time.RFC3339)
 }
 
 // propose authorizes the admin, then builds and stores the proposal. Input is

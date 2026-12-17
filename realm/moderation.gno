@@ -331,34 +331,33 @@ func rfc3339(t time.Time) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
+// GetModerationState returns what the app needs to know about addr.
+func GetModerationState(addr address) *moderation.ModerationState {
+	return mod.GetModerationState(addr)
+}
+
 // GetJsonModerationState returns what the app needs to know about addr:
 // {"accepted","terms_enabled","banned","ban_permanent","ban_until" (RFC3339 UTC,
 // "" when not banned or permanent),"ban_reason","blocks","muted","reported",
 // "account_hidden"}.
 func GetJsonModerationState(addr address) string {
-	ban, banned := mod.ActiveBan(addr)
-	banUntil, banReason := "", ""
-	if banned {
-		banReason = ban.Reason
-		if !ban.Permanent {
-			banUntil = rfc3339(ban.Until)
-		}
-	}
+	s := GetModerationState(addr)
+
 	// The app filters with the whole lists: they are read in one page.
 	var blocks []string
-	for _, b := range mod.Blocks(addr, 0, mod.BlockCount(addr)) {
+	for _, b := range s.Blocks {
 		blocks = append(blocks, b.String())
 	}
-	return `{"accepted":` + strconv.FormatBool(mod.HasAccepted(addr)) +
-		`,"terms_enabled":` + strconv.FormatBool(mod.TermsEnabled()) +
-		`,"banned":` + strconv.FormatBool(banned) +
-		`,"ban_permanent":` + strconv.FormatBool(banned && ban.Permanent) +
-		`,"ban_until":` + jsonQuote(banUntil) +
-		`,"ban_reason":` + jsonQuote(banReason) +
+	return `{"accepted":` + strconv.FormatBool(s.Accepted) +
+		`,"terms_enabled":` + strconv.FormatBool(s.TermsEnabled) +
+		`,"banned":` + strconv.FormatBool(s.Banned) +
+		`,"ban_permanent":` + strconv.FormatBool(s.BanPermanent) +
+		`,"ban_until":` + jsonQuote(s.BanUntil) +
+		`,"ban_reason":` + jsonQuote(s.BanReason) +
 		`,"blocks":` + jsonStrings(blocks) +
-		`,"muted":` + jsonStrings(mod.MutedWords(addr)) +
-		`,"reported":` + jsonStrings(mod.ReportedBy(addr, 0, mod.ReportedCount(addr))) +
-		`,"account_hidden":` + strconv.FormatBool(mod.IsAccountHidden(addr)) + `}`
+		`,"muted":` + jsonStrings(s.Muted) +
+		`,"reported":` + jsonStrings(s.Reported) +
+		`,"account_hidden":` + strconv.FormatBool(s.AccountHidden) + `}`
 }
 
 // GetJsonSanctions returns addr's sanction history, oldest first.
