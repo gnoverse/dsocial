@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"gno.land/p/nt/avl/v0"
+	"gno.land/p/nt/bptree/v0"
 )
 
 const (
@@ -149,28 +149,28 @@ func (m *Moderation) MutedWords(addr address) []string {
 }
 
 // subTree returns the set stored under key in outer, creating it.
-func subTree(outer *avl.Tree, key string) *avl.Tree {
+func subTree(outer *bptree.BPTree, key string) *bptree.BPTree {
 	if set := lookupTree(outer, key); set != nil {
 		return set
 	}
-	set := avl.NewTree()
+	set := bptree.NewBPTree32()
 	outer.Set(key, set)
 	return set
 }
 
-func lookupTree(outer *avl.Tree, key string) *avl.Tree {
-	set, _ := outer.Get(key).(*avl.Tree)
+func lookupTree(outer *bptree.BPTree, key string) *bptree.BPTree {
+	set, _ := outer.Get(key).(*bptree.BPTree)
 	return set
 }
 
-func hasIn(outer *avl.Tree, key, item string) bool {
+func hasIn(outer *bptree.BPTree, key, item string) bool {
 	set := lookupTree(outer, key)
 	return set != nil && set.Has(item)
 }
 
 // pageKeys returns up to count keys of the set under key, sorted, starting at
 // offset: none for a negative offset or a count below 1.
-func pageKeys(outer *avl.Tree, key string, offset, count int) []string {
+func pageKeys(outer *bptree.BPTree, key string, offset, count int) []string {
 	out := []string{}
 	set := lookupTree(outer, key)
 	if set == nil || offset < 0 || count <= 0 {
@@ -184,7 +184,7 @@ func pageKeys(outer *avl.Tree, key string, offset, count int) []string {
 }
 
 // setSize returns the size of the set under key.
-func setSize(outer *avl.Tree, key string) int {
+func setSize(outer *bptree.BPTree, key string) int {
 	if set := lookupTree(outer, key); set != nil {
 		return set.Size()
 	}
@@ -206,7 +206,7 @@ func window(n, offset, count int) (start, end int) {
 
 // removeFrom deletes item from the set under key, reporting whether it was
 // there. An emptied set is dropped.
-func removeFrom(outer *avl.Tree, key, item string) bool {
+func removeFrom(outer *bptree.BPTree, key, item string) bool {
 	set := lookupTree(outer, key)
 	if set == nil {
 		return false

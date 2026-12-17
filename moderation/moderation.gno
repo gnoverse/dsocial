@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"gno.land/p/moul/authz/v0"
-	"gno.land/p/nt/avl/v0"
+	"gno.land/p/nt/bptree/v0"
 )
 
 // Permanent is the ban duration of a ban that never ends.
@@ -48,20 +48,20 @@ type Moderation struct {
 
 	termsText string
 	termsHash string
-	termsGen  int       // bumped by every SetTerms; see setTerms
-	accepted  *avl.Tree // address string -> termsGen at acceptance (int)
+	termsGen  int            // bumped by every SetTerms; see setTerms
+	accepted  *bptree.BPTree // address string -> termsGen at acceptance (int)
 
-	blocks *avl.Tree // blocker address string -> *avl.Tree (blocked address string -> true)
-	muted  *avl.Tree // account address string -> *avl.Tree (muted word -> true)
+	blocks *bptree.BPTree // blocker address string -> *bptree.BPTree (blocked address string -> true)
+	muted  *bptree.BPTree // account address string -> *bptree.BPTree (muted word -> true)
 
-	bans       *avl.Tree // address string -> Sanction (the ban in force or lapsed)
-	history    *avl.Tree // address string -> []Sanction, oldest first
-	hidden     *avl.Tree // content id -> address string of its author
-	hiddenAccs *avl.Tree // address string -> true
+	bans       *bptree.BPTree // address string -> Sanction (the ban in force or lapsed)
+	history    *bptree.BPTree // address string -> []Sanction, oldest first
+	hidden     *bptree.BPTree // content id -> address string of its author
+	hiddenAccs *bptree.BPTree // address string -> true
 
-	reports    *avl.Tree // target key -> *reportedTarget
-	pending    *avl.Tree // pendingKey (newest first) -> target key, pending targets only
-	reportedBy *avl.Tree // reporter address string -> *avl.Tree (target key -> true)
+	reports    *bptree.BPTree // target key -> *reportedTarget
+	pending    *bptree.BPTree // pendingKey (newest first) -> target key, pending targets only
+	reportedBy *bptree.BPTree // reporter address string -> *bptree.BPTree (target key -> true)
 
 	forbidden []string // normalized forbidden terms
 	reasons   []string // the reasons reports, sanctions and dismissals may give
@@ -92,16 +92,16 @@ func New(admins []address, moderators []address, termsText string, reasons []str
 	m := &Moderation{
 		admin:      authz.NewWithMembers(admins...),
 		moderators: authz.NewWithMembers(moderators...),
-		accepted:   avl.NewTree(),
-		blocks:     avl.NewTree(),
-		muted:      avl.NewTree(),
-		bans:       avl.NewTree(),
-		history:    avl.NewTree(),
-		hidden:     avl.NewTree(),
-		hiddenAccs: avl.NewTree(),
-		reports:    avl.NewTree(),
-		pending:    avl.NewTree(),
-		reportedBy: avl.NewTree(),
+		accepted:   bptree.NewBPTree32(),
+		blocks:     bptree.NewBPTree32(),
+		muted:      bptree.NewBPTree32(),
+		bans:       bptree.NewBPTree32(),
+		history:    bptree.NewBPTree32(),
+		hidden:     bptree.NewBPTree32(),
+		hiddenAccs: bptree.NewBPTree32(),
+		reports:    bptree.NewBPTree32(),
+		pending:    bptree.NewBPTree32(),
+		reportedBy: bptree.NewBPTree32(),
 		reasons:    reasons,
 	}
 	m.setTerms(termsText)
