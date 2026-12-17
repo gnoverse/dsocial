@@ -166,7 +166,7 @@ func renderModeration(rawPath string) string {
 		if bl.Unblock {
 			verb = " unblocked "
 		}
-		b.WriteString(" * " + bl.By.String() + verb + bl.Who.String() + " at " + rfc3339(bl.At) + "\n")
+		b.WriteString(" * " + bl.By.String() + verb + bl.Who.String() + " at " + bl.At.UTC().Format(time.RFC3339) + "\n")
 	}
 	return b.String()
 }

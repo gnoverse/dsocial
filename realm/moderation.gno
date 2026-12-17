@@ -327,10 +327,6 @@ func jsonStrings(list []string) string {
 	return b.String()
 }
 
-func rfc3339(t time.Time) string {
-	return t.UTC().Format(time.RFC3339)
-}
-
 // GetModerationState returns what the app needs to know about addr.
 // The returned object is safe, having no pointers to existing data.
 func GetModerationState(addr address) moderation.ModerationState {
