@@ -362,24 +362,3 @@ func GetJsonModerationState(addr address) string {
 func GetSanctions(addr address) []moderation.SanctionInfo {
 	return mod.History(addr, 0, mod.HistoryCount(addr))
 }
-
-// GetJsonSanctions returns addr's sanction history, oldest first.
-func GetJsonSanctions(addr address) string {
-	var b strings.Builder
-	b.WriteString("[")
-	for i, s := range GetSanctions(addr) {
-		if i > 0 {
-			b.WriteString(",")
-		}
-		b.WriteString(`{"kind":` + jsonQuote(s.Kind) +
-			`,"reason":` + jsonQuote(s.Reason) +
-			`,"note":` + jsonQuote(s.Note) +
-			`,"target":` + jsonQuote(s.Target) +
-			`,"start":` + jsonQuote(s.Start) +
-			`,"until":` + jsonQuote(s.Until) +
-			`,"permanent":` + strconv.FormatBool(s.Permanent) +
-			`,"by":` + jsonQuote(s.By.String()) + `}`)
-	}
-	b.WriteString("]")
-	return b.String()
-}
