@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
@@ -314,7 +313,7 @@ func TestBannedCannotWrite(cur realm, t *testing.T) {
 	}
 	for name, act := range writes {
 		testing.SetRealm(testing.NewUserRealm(alice))
-		uassert.AbortsWithMessage(t, cur, "banned until "+mod.History(alice, 0, 100)[0].Until.UTC().Format(time.RFC3339), act, name)
+		uassert.AbortsWithMessage(t, cur, "banned until "+mod.History(alice, 0, 100)[0].Until, act, name)
 	}
 
 	// Blocks, mutes and reports stay open to a banned account.
@@ -488,7 +487,7 @@ func TestModerationState(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, 60, "spam", "")
 
-	until := mod.History(alice, 0, 100)[0].Until.UTC().Format(time.RFC3339)
+	until := mod.History(alice, 0, 100)[0].Until
 	id := contentID(bob, thread, thread)
 	s := GetModerationState(alice)
 	if !s.Accepted || !s.TermsEnabled || !s.Banned || s.BanPermanent || s.AccountHidden {
@@ -508,10 +507,9 @@ func TestModerationState(cur realm, t *testing.T) {
 		t.Fatalf("reported = %v, want [content:%s]", s.Reported, id)
 	}
 
-	sanctions := GetJsonSanctions(alice)
-	if !strings.Contains(sanctions, `"kind":"ban"`) ||
-		!strings.Contains(sanctions, `"by":"`+deployer.String()+`"`) {
-		t.Fatalf("sanctions = %s", sanctions)
+	sanctions := GetSanctions(alice)
+	if len(sanctions) != 1 || sanctions[0].Kind != "ban" || sanctions[0].By != deployer {
+		t.Fatalf("sanctions = %+v, want one ban by %s", sanctions, deployer)
 	}
 
 	testing.SetRealm(testing.NewUserRealm(deployer))
@@ -524,20 +522,24 @@ func TestModerationState(cur realm, t *testing.T) {
 	}
 }
 
-// The moderation JSON escapes user text (muted words, notes) as strict JSON.
-func TestModerationJSONEscapes(cur realm, t *testing.T) {
-	alice := testutils.TestAddress("jsonesc_alice")
+// Control characters in user text (a muted word, a sanction note) survive.
+func TestControlCharsSurvive(cur realm, t *testing.T) {
+	alice := testutils.TestAddress("ctrlchars_alice")
 	testing.SetRealm(testing.NewUserRealm(alice))
 	AcceptTerms(cross(cur), termsHash())
 	Mute(cross(cur), "a\x01b")
-	if got := GetJsonModerationState(alice); !strings.Contains(got, `"muted":["a\u0001b"]`) {
-		t.Fatalf("state = %s", got)
+	if got := GetModerationState(alice).Muted; len(got) != 1 || got[0] != "a\x01b" {
+		t.Fatalf("muted = %q, want [\"a\\x01b\"]", got)
 	}
 
 	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, 60, "spam", "n\x01\v")
-	if got := GetJsonSanctions(alice); !strings.Contains(got, `"note":"n\u0001\u000b"`) {
-		t.Fatalf("sanctions = %s", got)
+	sanctions := GetSanctions(alice)
+	if len(sanctions) != 1 {
+		t.Fatalf("%d sanctions, want 1", len(sanctions))
+	}
+	if sanctions[0].Note != "n\x01\v" {
+		t.Fatalf("note = %q, want %q", sanctions[0].Note, "n\x01\v")
 	}
 }
 

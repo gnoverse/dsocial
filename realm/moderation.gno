@@ -332,7 +332,8 @@ func rfc3339(t time.Time) string {
 }
 
 // GetModerationState returns what the app needs to know about addr.
-func GetModerationState(addr address) *moderation.ModerationState {
+// The returned object is safe, having no pointers to existing data.
+func GetModerationState(addr address) moderation.ModerationState {
 	return mod.GetModerationState(addr)
 }
 
@@ -360,24 +361,26 @@ func GetJsonModerationState(addr address) string {
 		`,"account_hidden":` + strconv.FormatBool(s.AccountHidden) + `}`
 }
 
+// GetSanctions returns addr's sanction history, oldest first.
+// The returned list is safe, having no pointers to existing data.
+func GetSanctions(addr address) []moderation.SanctionInfo {
+	return mod.History(addr, 0, mod.HistoryCount(addr))
+}
+
 // GetJsonSanctions returns addr's sanction history, oldest first.
 func GetJsonSanctions(addr address) string {
 	var b strings.Builder
 	b.WriteString("[")
-	for i, s := range mod.History(addr, 0, mod.HistoryCount(addr)) {
+	for i, s := range GetSanctions(addr) {
 		if i > 0 {
 			b.WriteString(",")
-		}
-		until := ""
-		if !s.Permanent && !s.Until.IsZero() {
-			until = rfc3339(s.Until)
 		}
 		b.WriteString(`{"kind":` + jsonQuote(s.Kind) +
 			`,"reason":` + jsonQuote(s.Reason) +
 			`,"note":` + jsonQuote(s.Note) +
 			`,"target":` + jsonQuote(s.Target) +
-			`,"start":` + jsonQuote(rfc3339(s.Start)) +
-			`,"until":` + jsonQuote(until) +
+			`,"start":` + jsonQuote(s.Start) +
+			`,"until":` + jsonQuote(s.Until) +
 			`,"permanent":` + strconv.FormatBool(s.Permanent) +
 			`,"by":` + jsonQuote(s.By.String()) + `}`)
 	}

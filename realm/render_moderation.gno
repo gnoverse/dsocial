@@ -141,7 +141,7 @@ func renderModeration(rawPath string) string {
 			b.WriteString(" * none\n")
 		}
 		for _, s := range history {
-			b.WriteString(" * " + oneLine(s.Kind) + " " + oneLine(s.Reason) + " " + rfc3339(s.Start))
+			b.WriteString(" * " + oneLine(s.Kind) + " " + oneLine(s.Reason) + " " + s.Start)
 			if s.Note != "" {
 				b.WriteString(": " + oneLine(truncateText(s.Note, moderationTextMax)))
 			}

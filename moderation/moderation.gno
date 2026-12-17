@@ -254,7 +254,7 @@ func (m *Moderation) SetModeratorsContract(_ int, rlm realm, path string) error 
 
 // GetModerationState returns what the app needs to know about addr.
 // The returned object is safe, having no pointers to existing data.
-func (m *Moderation) GetModerationState(addr address) *ModerationState {
+func (m *Moderation) GetModerationState(addr address) ModerationState {
 	ban, banned := m.ActiveBan(addr)
 	banUntil, banReason := "", ""
 	if banned {
@@ -264,7 +264,7 @@ func (m *Moderation) GetModerationState(addr address) *ModerationState {
 		}
 	}
 
-	return &ModerationState{
+	return ModerationState{
 		Accepted:     m.HasAccepted(addr),
 		TermsEnabled: m.TermsEnabled(),
 		Banned:       banned,
