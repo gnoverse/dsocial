@@ -94,7 +94,8 @@ export const parseQuery = (expression: string): RealmQuery | undefined => {
   }
   if (e === "GetTermsText()") return { fn: "GetTermsText" };
   if (e === "GetTermsHash()") return { fn: "GetTermsHash" };
-  if ((m = e.match(new RegExp(`^GetModerationState\\(${STR}\\)$`)))) return { fn: "GetModerationState", address: m[1] };  if (
+  if ((m = e.match(new RegExp(`^GetModerationState\\(${STR}\\)$`)))) return { fn: "GetModerationState", address: m[1] };
+  if (
     (m = e.match(
       new RegExp(`^func\\(\\) string \\{ if u := ResolveAddress\\(${STR}\\); u != nil \\{ return u\\.Name\\(\\) \\}; return "" \\}\\(\\)$`)
     ))
@@ -126,6 +127,7 @@ export const parseQEvalJson = (result: string): any => {
 // If value.kind is a scalar, then return the TypeScript version.
 // If value.kind is 'list', then return a list by (recursively) converting each element.
 // If value.kind is not recognized, return null.
+// Throw if a struct field has no name: gnonative couldn't get the struct type.
 export function convertGnoValue(value: GnoValue): any {
   if (value.kind === "string") return value.scalar;
   else if (value.kind === "number") return Number(value.scalar);
@@ -139,6 +141,7 @@ export function convertGnoValue(value: GnoValue): any {
   } else if (value.kind === "struct") {
     const v: Record<string, any> = {};
     for (const e of value.fields) {
+      if (!e.name) throw new Error(`convertGnoValue: a field of ${value.type} has no name`);
       // Uncapiltalize the name.
       const name = e.name.charAt(0).toLowerCase() + e.name.slice(1);
       v[name] = convertGnoValue(e);

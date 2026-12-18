@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildQuery, parseQEvalJson, parseQEvalString, parseQuery, DEFAULT_AVATAR, type RealmQuery } from "../realm-queries.ts";
+import {
+  buildQuery,
+  convertGnoValue,
+  parseQEvalJson,
+  parseQEvalString,
+  parseQuery,
+  DEFAULT_AVATAR,
+  type RealmQuery,
+} from "../realm-queries.ts";
 
 const ADDR = "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
 
@@ -61,6 +69,13 @@ test("parses qEval results", () => {
   assert.equal(parseQEvalJson('("" string)'), undefined);
   assert.throws(() => parseQEvalJson("oops"));
   assert.equal(parseQEvalString('("maya_lin" string)'), "maya_lin");
+});
+
+test("convertGnoValue needs a struct's field names", () => {
+  const struct = (name: string) =>
+    ({ type: "pkg.S", kind: "struct", fields: [{ name, type: "bool", kind: "bool", scalar: "true" }] }) as any;
+  assert.deepEqual(convertGnoValue(struct("Accepted")), { accepted: true });
+  assert.throws(() => convertGnoValue(struct("")), /has no name/);
 });
 
 test("rejects other expressions", () => {

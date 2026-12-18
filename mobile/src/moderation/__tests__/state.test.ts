@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { activeBan, banMessage, describeRefusal, mustAcceptTerms, type ModerationState } from "../state.ts";
+import { activeBan, banMessage, describeRefusal, mustAcceptTerms, toModerationState, type ModerationState } from "../state.ts";
 
 const base: ModerationState = {
   accepted: false,
@@ -17,6 +17,15 @@ const base: ModerationState = {
 const timed = { ...base, banned: true, banUntil: "2026-12-09T10:00:00Z", banReason: "spam" };
 
 describe("moderation state", () => {
+  it("toModerationState defaults each missing field", () => {
+    assert.deepEqual(toModerationState({}), base);
+    assert.deepEqual(toModerationState({ accepted: true, blocks: ["g1x"], muted: null }), {
+      ...base,
+      accepted: true,
+      blocks: ["g1x"],
+    });
+  });
+
   it("terms", () => {
     assert.equal(mustAcceptTerms({ ...base, termsEnabled: true, accepted: false }), true);
     assert.equal(mustAcceptTerms({ ...base, termsEnabled: true, accepted: true }), false);

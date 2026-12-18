@@ -18,6 +18,20 @@ export type ModerationState = {
   accountHidden: boolean;
 };
 
+/** The state from convertGnoValue of GetModerationState's result, with a default for each missing field. */
+export const toModerationState = (o: any): ModerationState => ({
+  accepted: !!o?.accepted,
+  termsEnabled: !!o?.termsEnabled,
+  banned: !!o?.banned,
+  banPermanent: !!o?.banPermanent,
+  banUntil: o?.banUntil ?? "",
+  banReason: o?.banReason ?? "",
+  blocks: Array.isArray(o?.blocks) ? o.blocks : [],
+  muted: Array.isArray(o?.muted) ? o.muted : [],
+  reported: Array.isArray(o?.reported) ? o.reported : [],
+  accountHidden: !!o?.accountHidden,
+});
+
 export const mustAcceptTerms = (s: ModerationState): boolean => s.termsEnabled && !s.accepted;
 
 type Ban = { permanent: boolean; until?: Date; reason: string };
