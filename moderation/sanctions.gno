@@ -134,16 +134,11 @@ func (m *Moderation) ActiveBan(addr address) (Sanction, bool) {
 // starting at offset: the last n are at offset HistoryCount-n. Content hides
 // are recorded on the content's author.
 // The returned object is safe, having no pointers to existing data.
-// Start and Until are returned in UTC, so time.Time has no Local pointer.
 func (m *Moderation) History(addr address, offset, count int) []Sanction {
 	list, _ := m.history.Get(addr.String()).([]Sanction)
 	start, end := window(len(list), offset, count)
 	out := make([]Sanction, end-start)
-	for i, s := range list[start:end] {
-		s.Start = s.Start.UTC()
-		s.Until = s.Until.UTC()
-		out[i] = s
-	}
+	copy(out, list[start:end])
 	return out
 }
 

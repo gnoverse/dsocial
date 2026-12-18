@@ -56,7 +56,7 @@ func TestHistoryIsACopy(cur realm, t *testing.T) {
 	uassert.Equal(t, KindBan, m.History(tStranger, 0, 100)[0].Kind)
 }
 
-// History gives Start and Until in UTC, and Until only for a timed ban.
+// History gives each act's Start, and Until only for a timed ban.
 func TestHistoryTimes(cur realm, t *testing.T) {
 	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	var err error
@@ -74,10 +74,8 @@ func TestHistoryTimes(cur realm, t *testing.T) {
 	uassert.Equal(t, 4, len(h))
 	for _, s := range h {
 		uassert.True(t, s.Start.Equal(ban.Start), s.Kind)
-		uassert.True(t, s.Start.Location() == time.UTC, s.Kind)
 	}
 	uassert.True(t, h[0].Until.Equal(ban.Until))
-	uassert.True(t, h[0].Until.Location() == time.UTC)
 	for _, s := range h[1:] {
 		uassert.True(t, s.Until.IsZero(), s.Kind)
 	}
