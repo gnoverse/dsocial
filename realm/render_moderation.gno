@@ -141,7 +141,7 @@ func renderModeration(rawPath string) string {
 			b.WriteString(" * none\n")
 		}
 		for _, s := range history {
-			b.WriteString(" * " + oneLine(s.Kind) + " " + oneLine(s.Reason) + " " + s.Start.Format(time.RFC3339))
+			b.WriteString(" * " + oneLine(s.Kind) + " " + oneLine(s.Reason) + " " + rfc3339(s.Start))
 			if s.Note != "" {
 				b.WriteString(": " + oneLine(truncateText(s.Note, moderationTextMax)))
 			}
@@ -166,7 +166,7 @@ func renderModeration(rawPath string) string {
 		if bl.Unblock {
 			verb = " unblocked "
 		}
-		b.WriteString(" * " + bl.By.String() + verb + bl.Who.String() + " at " + bl.At.UTC().Format(time.RFC3339) + "\n")
+		b.WriteString(" * " + bl.By.String() + verb + bl.Who.String() + " at " + rfc3339(bl.At) + "\n")
 	}
 	return b.String()
 }

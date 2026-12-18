@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
@@ -314,7 +313,7 @@ func TestBannedCannotWrite(cur realm, t *testing.T) {
 	}
 	for name, act := range writes {
 		testing.SetRealm(testing.NewUserRealm(alice))
-		uassert.AbortsWithMessage(t, cur, "banned until "+mod.History(alice, 0, 100)[0].Until.Format(time.RFC3339), act, name)
+		uassert.AbortsWithMessage(t, cur, "banned until "+rfc3339(mod.History(alice, 0, 100)[0].Until), act, name)
 	}
 
 	// Blocks, mutes and reports stay open to a banned account.
@@ -488,7 +487,7 @@ func TestModerationState(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(deployer))
 	Ban(cross(cur), alice, 60, "spam", "")
 
-	until := mod.History(alice, 0, 100)[0].Until.Format(time.RFC3339)
+	until := rfc3339(mod.History(alice, 0, 100)[0].Until)
 	id := contentID(bob, thread, thread)
 	s := GetModerationState(alice)
 	if !s.Accepted || !s.TermsEnabled || !s.Banned || s.BanPermanent || s.AccountHidden {

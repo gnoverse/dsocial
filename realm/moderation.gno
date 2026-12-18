@@ -8,6 +8,23 @@ import (
 	"gno.land/r/sys/users"
 )
 
+// ModerationState is what the app needs to know about an account, as
+// GetModerationState returns it.
+type ModerationState struct {
+	Accepted     bool
+	TermsEnabled bool
+	Banned       bool
+	BanPermanent bool
+	// RFC3339 UTC, "" if not banned or permanent.
+	BanUntil  string
+	BanReason string
+	Blocks    []address
+	Muted     []string
+	// `content:<userPostsAddr>/<threadID>/<postID>` or `account:<bech32>`.
+	Reported      []string
+	AccountHidden bool
+}
+
 // initialAdmin is Berty's account, the realm's first admin and moderator. The
 // admin can hand over later (ProposeAdmins / ProposeAdminContract, then
 // AcceptAdmin) and change the moderators (SetModerators). Local integration
@@ -160,7 +177,7 @@ func assertCanWrite(caller address) {
 	if ban.Permanent {
 		panic("banned permanently")
 	}
-	panic("banned until " + ban.Until.UTC().Format(time.RFC3339))
+	panic("banned until " + rfc3339(ban.Until))
 }
 
 // assertNotBlocked panics if author blocked caller.
@@ -313,8 +330,35 @@ func HasAcceptedTerms(addr address) bool {
 	return mod.HasAccepted(addr)
 }
 
+func rfc3339(t time.Time) string {
+	return t.UTC().Format(time.RFC3339)
+}
+
 // GetModerationState returns what the app needs to know about addr.
 // The returned object is safe, having no pointers to existing data.
-func GetModerationState(addr address) moderation.ModerationState {
-	return mod.GetModerationState(addr)
+func GetModerationState(addr address) ModerationState {
+	ban, banned := mod.ActiveBan(addr)
+	banUntil, banReason := "", ""
+	if banned {
+		banReason = ban.Reason
+		if !ban.Permanent {
+			banUntil = rfc3339(ban.Until)
+		}
+	}
+
+	return ModerationState{
+		Accepted:     mod.HasAccepted(addr),
+		TermsEnabled: mod.TermsEnabled(),
+		Banned:       banned,
+		BanPermanent: banned && ban.Permanent,
+		BanUntil:     banUntil,
+		BanReason:    banReason,
+		// Blocks already makes a fresh slice.
+		Blocks: mod.Blocks(addr, 0, mod.BlockCount(addr)),
+		// MutedWords already makes a fresh slice.
+		Muted: mod.MutedWords(addr),
+		// ReportedBy uses pageKeys which already makes a fresh slice.
+		Reported:      mod.ReportedBy(addr, 0, mod.ReportedCount(addr)),
+		AccountHidden: mod.IsAccountHidden(addr),
+	}
 }

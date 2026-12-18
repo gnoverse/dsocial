@@ -29,7 +29,7 @@ const gnoStruct = (type: string, fields: [string, GnoValue][]) =>
 /** The realm's GetModerationState: the struct with its Go field names. */
 const moderationStateValue = (world: World, address: string): GnoValue => {
   const s = world.moderationState(address);
-  return gnoStruct("gno.land/p/nym-berty000/moderation/v0.ModerationState", [
+  return gnoStruct(`${world.realm}.ModerationState`, [
     ["Accepted", gnoBool(s.accepted)],
     ["TermsEnabled", gnoBool(s.termsEnabled)],
     ["Banned", gnoBool(s.banned)],
