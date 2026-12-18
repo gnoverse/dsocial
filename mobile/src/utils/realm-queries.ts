@@ -134,17 +134,12 @@ export function convertGnoValue(value: GnoValue): any {
   if (value.kind === "string") return value.scalar;
   else if (value.kind === "number") return Number(value.scalar);
   else if (value.kind === "bool") return value.scalar === "true";
-  else if (value.kind === "list") {
-    let v = [];
-    for (const e of value.elems) {
-      v.push(convertGnoValue(e));
-    }
-    return v;
-  } else if (value.kind === "struct") {
+  else if (value.kind === "list") return value.elems.map(convertGnoValue);
+  else if (value.kind === "struct") {
     const v: Record<string, any> = {};
     for (const e of value.fields) {
       if (!e.name) throw new Error(`convertGnoValue: a field of ${value.type} has no name`);
-      // Uncapiltalize the name.
+      // Uncapitalize the name.
       const name = e.name.charAt(0).toLowerCase() + e.name.slice(1);
       v[name] = convertGnoValue(e);
     }
