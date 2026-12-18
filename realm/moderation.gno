@@ -318,9 +318,3 @@ func HasAcceptedTerms(addr address) bool {
 func GetModerationState(addr address) moderation.ModerationState {
 	return mod.GetModerationState(addr)
 }
-
-// GetSanctions returns addr's sanction history, oldest first.
-// The returned list is safe, having no pointers to existing data.
-func GetSanctions(addr address) []moderation.SanctionInfo {
-	return mod.History(addr, 0, mod.HistoryCount(addr))
-}

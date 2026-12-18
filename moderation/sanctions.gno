@@ -48,37 +48,6 @@ type Sanction struct {
 	By        address
 }
 
-// SanctionInfo is a Sanction as History returns it, with Start and Until as RFC3339
-// UTC strings. Until is "" for any act but a timed ban.
-type SanctionInfo struct {
-	Kind      string
-	Reason    string
-	Note      string
-	Target    string
-	Start     string
-	Until     string
-	Permanent bool
-	By        address
-}
-
-// info returns s as a SanctionInfo.
-func (s Sanction) info() SanctionInfo {
-	until := ""
-	if !s.Permanent && !s.Until.IsZero() {
-		until = rfc3339(s.Until)
-	}
-	return SanctionInfo{
-		Kind:      s.Kind,
-		Reason:    s.Reason,
-		Note:      s.Note,
-		Target:    s.Target,
-		Start:     rfc3339(s.Start),
-		Until:     until,
-		Permanent: s.Permanent,
-		By:        s.By,
-	}
-}
-
 // Ban bans addr for seconds (1 to MaxBanSeconds), or for good with
 // Permanent. A permanent ban also hides the account, if it is not hidden
 // yet, as HideAccount does: the hide is recorded and emitted too. A new ban
@@ -161,15 +130,19 @@ func (m *Moderation) ActiveBan(addr address) (Sanction, bool) {
 	return s, true
 }
 
-// History returns up to count of addr's sanctions, oldest first, starting at
-// offset: the last n are at offset HistoryCount-n. Content hides are recorded
-// on the content's author.
-func (m *Moderation) History(addr address, offset, count int) []SanctionInfo {
+// History returns copies of up to count of addr's sanctions, oldest first,
+// starting at offset: the last n are at offset HistoryCount-n. Content hides
+// are recorded on the content's author.
+// The returned object is safe, having no pointers to existing data.
+// Start and Until are returned in UTC, so time.Time has no Local pointer.
+func (m *Moderation) History(addr address, offset, count int) []Sanction {
 	list, _ := m.history.Get(addr.String()).([]Sanction)
 	start, end := window(len(list), offset, count)
-	out := make([]SanctionInfo, end-start)
+	out := make([]Sanction, end-start)
 	for i, s := range list[start:end] {
-		out[i] = s.info()
+		s.Start = s.Start.UTC()
+		s.Until = s.Until.UTC()
+		out[i] = s
 	}
 	return out
 }

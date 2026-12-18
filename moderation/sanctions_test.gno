@@ -56,8 +56,7 @@ func TestHistoryIsACopy(cur realm, t *testing.T) {
 	uassert.Equal(t, KindBan, m.History(tStranger, 0, 100)[0].Kind)
 }
 
-// History gives Start and Until as RFC3339 UTC strings, and Until only for a
-// timed ban.
+// History gives Start and Until in UTC, and Until only for a timed ban.
 func TestHistoryTimes(cur realm, t *testing.T) {
 	m := New([]address{tAdmin}, []address{tMod}, "", nil)
 	var err error
@@ -73,13 +72,14 @@ func TestHistoryTimes(cur realm, t *testing.T) {
 	// The timed ban, the unban, the permanent ban and the hide it records.
 	h := m.History(tStranger, 0, 100)
 	uassert.Equal(t, 4, len(h))
-	start := ban.Start.UTC().Format(time.RFC3339)
 	for _, s := range h {
-		uassert.Equal(t, start, s.Start, s.Kind)
+		uassert.True(t, s.Start.Equal(ban.Start), s.Kind)
+		uassert.True(t, s.Start.Location() == time.UTC, s.Kind)
 	}
-	uassert.Equal(t, ban.Until.UTC().Format(time.RFC3339), h[0].Until)
+	uassert.True(t, h[0].Until.Equal(ban.Until))
+	uassert.True(t, h[0].Until.Location() == time.UTC)
 	for _, s := range h[1:] {
-		uassert.Equal(t, "", s.Until, s.Kind)
+		uassert.True(t, s.Until.IsZero(), s.Kind)
 	}
 }
 
@@ -203,4 +203,17 @@ func TestNoteBounds(cur realm, t *testing.T) {
 		uassert.Equal(t, ok, s.Note)
 	}
 	uassert.Equal(t, 7, len(m.History(tStranger, 0, 100)))
+}
+
+// Control characters in a moderator note are kept as given.
+func TestNoteControlChars(cur realm, t *testing.T) {
+	m := New([]address{tAdmin}, []address{tMod}, "", nil)
+	const note = "n\x00\x01\v\x7f"
+	var err error
+	testing.SetRealm(testing.NewUserRealm(tMod))
+	func(cur realm) { err = m.Ban(0, cur, tStranger, 60, ReasonSpam, note) }(cross(cur))
+	uassert.NoError(t, err)
+	h := m.History(tStranger, 0, 100)
+	uassert.Equal(t, 1, len(h))
+	uassert.Equal(t, note, h[0].Note)
 }
