@@ -47,6 +47,8 @@ const answer = (world: World, pkg: string, q: RealmQuery): string => {
       return asQEval(world.termsText());
     case "GetTermsHash":
       return asQEval(world.termsHash());
+    case "GetModerationState":
+      return json(world.moderationState(q.address));
     case "GetJsonModerationState":
       return json(world.moderationState(q.address));
   }

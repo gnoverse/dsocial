@@ -1,13 +1,13 @@
 import { createSelector, createSlice } from "@reduxjs/toolkit";
-import { ErrCode, errDetailOf, GnoNativeApi } from "@gnolang/gnonative";
+import { ErrCode, errDetailOf, GnoNativeApi, GnoValue } from "@gnolang/gnonative";
 import { createAppAsyncThunk } from "../utils/async-thunk";
 import { makeCallTx } from "./linkingSlice";
 import { browsedAsGuest, logedOut, loggedIn } from "./accountSlice";
 import { RootState, ThunkExtra } from "redux/redux-provider";
 import { getActiveNetwork } from "@gno/utils/network-store";
-import { buildQuery, parseQEvalJson, parseQEvalString } from "@gno/utils/realm-queries";
+import { buildQuery, parseQEvalString } from "@gno/utils/realm-queries";
 import { EMBEDDED_TERMS } from "@gno/constants/terms";
-import { ModerationState, parseModerationState } from "@gno/moderation/state";
+import { ModerationState } from "@gno/moderation/state";
 import { EMPTY_VIEWER, Viewer } from "@gno/moderation/filter";
 import type { ReasonKey } from "@gno/moderation/reasons";
 import type { ReportTarget } from "@gno/moderation/report-email";
@@ -53,7 +53,9 @@ export const loadModeration = createAppAsyncThunk<Loaded, void, ThunkExtra>("mod
       parseQEvalString(await gnonative.qEval(realm, buildQuery({ fn: "GetTermsText" })))
     );
     const me = bech32
-      ? parseModerationState(parseQEvalJson(await gnonative.qEval(realm, buildQuery({ fn: "GetJsonModerationState", address: bech32 }))))
+      ? convertGnoValue(
+          (await gnonative.qEvalJSONValues(realm, buildQuery({ fn: "GetModerationState", address: bech32 })))!.results[0]
+        )
       : undefined;
     const now = accountOf();
     if ((now.account && !now.guest ? now.account.bech32 : undefined) !== bech32) return { stale: true };
@@ -63,6 +65,36 @@ export const loadModeration = createAppAsyncThunk<Loaded, void, ThunkExtra>("mod
     throw error;
   }
 });
+
+// convertGnoValue converts the GnoValue into a TypeScript value.
+// If value.kind is 'struct' then the fields is an array of GnoValue, so
+// construct a TypeScript object using the field name (uncapitalized) and
+// (recursively) converting the value.
+// If value.kind is a scalar, then return the TypeScript version.
+// If value.kind is 'list', then return a list by (recursively) converting each element.
+// If value.kind is not recognized, return null.
+function convertGnoValue(value: GnoValue): any {
+  if (value.kind === 'string') return value.scalar
+  else if (value.kind === 'number') return Number(value.scalar)
+  else if (value.kind === 'bool') return value.scalar === 'true'
+  else if (value.kind === 'list') {
+    let v = []
+    for (const e of value.elems) {
+      v.push(convertGnoValue(e))
+    }
+    return v
+  }
+  else if (value.kind === 'struct') {
+    const v: Record<string, any> = {}
+    for (const e of value.fields) {
+      // Uncapiltalize the name.
+      const name = e.name.charAt(0).toLowerCase() + e.name.slice(1)
+      v[name] = convertGnoValue(e)
+    }
+    return v
+  }
+  else return null
+}
 
 interface AcceptTermsTxParams {
   hash: string;

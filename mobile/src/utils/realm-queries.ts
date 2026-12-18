@@ -19,6 +19,7 @@ export type RealmQuery =
   | { fn: "GetJsonFollowers" | "GetJsonFollowing"; address: string; start: number; end: number }
   | { fn: "GetTermsText" }
   | { fn: "GetTermsHash" }
+  | { fn: "GetModerationState"; address: string }
   | { fn: "GetJsonModerationState"; address: string }
   /** On USERS_REALM: the name registered for the address, "" if none. */
   | { fn: "ResolveAddressName"; address: string }
@@ -51,6 +52,8 @@ export const buildQuery = (q: RealmQuery): string => {
     case "GetTermsText":
     case "GetTermsHash":
       return `${q.fn}()`;
+    case "GetModerationState":
+      return `GetModerationState("${q.address}")`;
     case "GetJsonModerationState":
       return `GetJsonModerationState("${q.address}")`;
     case "ResolveAddressName":
