@@ -6,6 +6,7 @@ import { DEMO_NAME, EDITORIAL_NAME, SEED_ACCOUNTS, SEED_FOLLOWS, SEED_POSTS, WEL
 import { EMBEDDED_TERMS } from "../constants/terms.ts";
 import { canonicalWord, checkReport, normalizeWord, REASONS, type ReasonKey } from "../moderation/reasons.ts";
 import { accountKey, contentKey } from "../moderation/filter.ts";
+import type { ModerationState } from "../moderation/state.ts";
 import { PROFILE_REALM, type UserAndPostID } from "../utils/realm-queries.ts";
 
 /** How many of the followed account's latest posts a Follow brings, as the real indexer. */
@@ -512,18 +513,18 @@ export function createWorld({ now, scheduler, realm }: { now: () => Date; schedu
     termsText: (): string => EMBEDDED_TERMS.text,
     termsHash: (): string => EMBEDDED_TERMS.hash,
 
-    /** The realm's GetJsonModerationState. Nobody is banned or hidden in the demo. */
-    moderationState: (address: string) => ({
+    /** An account's state for the realm's GetModerationState (see fake-gno). Nobody is banned or hidden in the demo. */
+    moderationState: (address: string): ModerationState => ({
       accepted: acceptedTerms.has(address),
-      terms_enabled: true,
+      termsEnabled: true,
       banned: false,
-      ban_permanent: false,
-      ban_until: "",
-      ban_reason: "",
+      banPermanent: false,
+      banUntil: "",
+      banReason: "",
       blocks: [...(blocked.get(address) ?? [])],
       muted: [...(mutedWords.get(address) ?? [])],
       reported: [...(reports.get(address) ?? [])],
-      account_hidden: false,
+      accountHidden: false,
     }),
 
     avatar: (address: string): string | undefined => avatars.get(address),

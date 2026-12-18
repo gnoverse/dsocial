@@ -4,10 +4,10 @@ import { createWorld, type Scheduler } from "../world.ts";
 import { createFakeGno } from "../fake-gno.ts";
 import { createFakeIndexer } from "../fake-indexer.ts";
 import { EMBEDDED_TERMS } from "../../constants/terms.ts";
-import { parseModerationState } from "../../moderation/state.ts";
 import { SEED_ACCOUNTS, SEED_POSTS, DEMO_NAME } from "../seed.ts";
 import {
   buildQuery,
+  convertGnoValue,
   DEFAULT_AVATAR,
   parseQEvalJson,
   parseQEvalString,
@@ -127,12 +127,23 @@ test("the fake is not a thenable", async () => {
 });
 
 test("moderation reads in the realm format", async () => {
-  const { world, gno } = setup();
+  const { gno } = setup();
   assert.equal(parseQEvalString(await gno.qEval(REALM, buildQuery({ fn: "GetTermsHash" }))), EMBEDDED_TERMS.hash);
   assert.equal(parseQEvalString(await gno.qEval(REALM, buildQuery({ fn: "GetTermsText" }))), EMBEDDED_TERMS.text);
-  const state = parseModerationState(
-    parseQEvalJson(await gno.qEval(REALM, buildQuery({ fn: "GetJsonModerationState", address: world.me })))
-  );
+});
+
+test("the moderation state as qEvalJSONValues gives it", async () => {
+  const { world, gno } = setup();
+  const other = SEED_ACCOUNTS.find((a) => a.address !== world.me)!.address;
+  world.apply({ packagePath: REALM, fnc: "Block", args: [["addr", other]] }, world.me);
+  world.apply({ packagePath: REALM, fnc: "Mute", args: [["word", "spam"]] }, world.me);
+  const res = await gno.qEvalJSONValues(REALM, buildQuery({ fn: "GetModerationState", address: world.me }));
+  const state = convertGnoValue(res.results[0]);
   assert.equal(state.accepted, true);
   assert.equal(state.termsEnabled, true);
+  assert.deepEqual(state.blocks, [other]);
+  assert.deepEqual(state.muted, ["spam"]);
+  // Every field of the world's state.
+  assert.deepEqual(state, world.moderationState(world.me));
+  await assert.rejects(gno.qEval(REALM, buildQuery({ fn: "GetModerationState", address: world.me })), /not available/);
 });

@@ -130,9 +130,10 @@ func (m *Moderation) ActiveBan(addr address) (Sanction, bool) {
 	return s, true
 }
 
-// History returns a copy of up to count of addr's sanctions, oldest first,
+// History returns copies of up to count of addr's sanctions, oldest first,
 // starting at offset: the last n are at offset HistoryCount-n. Content hides
 // are recorded on the content's author.
+// The returned object is safe, having no pointers to existing data.
 func (m *Moderation) History(addr address, offset, count int) []Sanction {
 	list, _ := m.history.Get(addr.String()).([]Sanction)
 	start, end := window(len(list), offset, count)

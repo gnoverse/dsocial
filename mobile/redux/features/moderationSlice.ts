@@ -5,9 +5,9 @@ import { makeCallTx } from "./linkingSlice";
 import { browsedAsGuest, logedOut, loggedIn } from "./accountSlice";
 import { RootState, ThunkExtra } from "redux/redux-provider";
 import { getActiveNetwork } from "@gno/utils/network-store";
-import { buildQuery, parseQEvalJson, parseQEvalString } from "@gno/utils/realm-queries";
+import { buildQuery, convertGnoValue, parseQEvalString } from "@gno/utils/realm-queries";
 import { EMBEDDED_TERMS } from "@gno/constants/terms";
-import { ModerationState, parseModerationState } from "@gno/moderation/state";
+import { ModerationState, toModerationState } from "@gno/moderation/state";
 import { EMPTY_VIEWER, Viewer } from "@gno/moderation/filter";
 import type { ReasonKey } from "@gno/moderation/reasons";
 import type { ReportTarget } from "@gno/moderation/report-email";
@@ -53,7 +53,11 @@ export const loadModeration = createAppAsyncThunk<Loaded, void, ThunkExtra>("mod
       parseQEvalString(await gnonative.qEval(realm, buildQuery({ fn: "GetTermsText" })))
     );
     const me = bech32
-      ? parseModerationState(parseQEvalJson(await gnonative.qEval(realm, buildQuery({ fn: "GetJsonModerationState", address: bech32 }))))
+      ? toModerationState(
+          convertGnoValue(
+            (await gnonative.qEvalJSONValues(realm, buildQuery({ fn: "GetModerationState", address: bech32 }))).results[0]
+          )
+        )
       : undefined;
     const now = accountOf();
     if ((now.account && !now.guest ? now.account.bech32 : undefined) !== bech32) return { stale: true };

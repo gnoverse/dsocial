@@ -1,6 +1,8 @@
-// The realm queries the app makes with gnonative's qEval, and how their results are read. One place for both, used by
-// the hooks and by demo mode's fake gnonative (which parses the expressions back). Imports nothing, for Node's test
-// runner.
+// The realm queries the app makes with gnonative's qEval and qEvalJSONValues, and how their results are read. One place
+// for both, used by the hooks and by demo mode's fake gnonative (which parses the expressions back). Imports only types,
+// for Node's test runner.
+
+import type { GnoValue } from "@gnolang/gnonative";
 
 export const USERS_REALM = "gno.land/r/sys/users";
 export const PROFILE_REALM = "gno.land/r/demo/profile";
@@ -19,7 +21,7 @@ export type RealmQuery =
   | { fn: "GetJsonFollowers" | "GetJsonFollowing"; address: string; start: number; end: number }
   | { fn: "GetTermsText" }
   | { fn: "GetTermsHash" }
-  | { fn: "GetJsonModerationState"; address: string }
+  | { fn: "GetModerationState"; address: string }
   /** On USERS_REALM: the name registered for the address, "" if none. */
   | { fn: "ResolveAddressName"; address: string }
   /** On PROFILE_REALM. */
@@ -51,8 +53,8 @@ export const buildQuery = (q: RealmQuery): string => {
     case "GetTermsText":
     case "GetTermsHash":
       return `${q.fn}()`;
-    case "GetJsonModerationState":
-      return `GetJsonModerationState("${q.address}")`;
+    case "GetModerationState":
+      return `GetModerationState("${q.address}")`;
     case "ResolveAddressName":
       // ResolveAddress is nil for an address without a registered name, where Name() would fail the query.
       return `func() string { if u := ResolveAddress("${q.address}"); u != nil { return u.Name() }; return "" }()`;
@@ -92,7 +94,7 @@ export const parseQuery = (expression: string): RealmQuery | undefined => {
   }
   if (e === "GetTermsText()") return { fn: "GetTermsText" };
   if (e === "GetTermsHash()") return { fn: "GetTermsHash" };
-  if ((m = e.match(new RegExp(`^GetJsonModerationState\\(${STR}\\)$`)))) return { fn: "GetJsonModerationState", address: m[1] };
+  if ((m = e.match(new RegExp(`^GetModerationState\\(${STR}\\)$`)))) return { fn: "GetModerationState", address: m[1] };
   if (
     (m = e.match(
       new RegExp(`^func\\(\\) string \\{ if u := ResolveAddress\\(${STR}\\); u != nil \\{ return u\\.Name\\(\\) \\}; return "" \\}\\(\\)$`)
@@ -117,3 +119,31 @@ export const parseQEvalJson = (result: string): any => {
   const json = parseQEvalString(result);
   return json === "" ? undefined : JSON.parse(json);
 };
+
+// convertGnoValue converts the GnoValue into a TypeScript value.
+// If value.kind is 'struct' then the fields is an array of GnoValue, so
+// construct a TypeScript object using the field name (uncapitalized) and
+// (recursively) converting the value.
+// If value.kind is a scalar, then return the TypeScript version.
+// If value.kind is 'number', return a JavaScript number, which rounds an integer above 2^53 (an int64, uint64 or
+// bigint). To keep its precision, you can read value.scalar instead.
+// If value.kind is 'list', then return a list by (recursively) converting each element.
+// Any other kind returns null: bytes, map, pointer, func, type, ref, backref, nil and unknown. A ref is a non-empty
+// slice still stored in the realm, so a realm function read with this should return a new slice, not a stored one.
+// Throw if a struct field has no name: gnonative couldn't get the struct type.
+export function convertGnoValue(value: GnoValue): any {
+  if (value.kind === "string") return value.scalar;
+  else if (value.kind === "number") return Number(value.scalar);
+  else if (value.kind === "bool") return value.scalar === "true";
+  else if (value.kind === "list") return value.elems.map(convertGnoValue);
+  else if (value.kind === "struct") {
+    const v: Record<string, any> = {};
+    for (const e of value.fields) {
+      if (!e.name) throw new Error(`convertGnoValue: a field of ${value.type} has no name`);
+      // Uncapitalize the name.
+      const name = e.name.charAt(0).toLowerCase() + e.name.slice(1);
+      v[name] = convertGnoValue(e);
+    }
+    return v;
+  } else return null;
+}

@@ -1,8 +1,9 @@
 import { GetJsonFollowersResult, GetJsonFollowingResult, User } from "@gno/types";
 import { getActiveNetwork } from "@gno/utils/network-store";
 import { useGno } from "@gno/provider/gno-provider";
-import { buildQuery, parseQEvalJson } from "@gno/utils/realm-queries";
+import { buildQuery, convertGnoValue, parseQEvalJson } from "@gno/utils/realm-queries";
 import { lookUpAccount } from "@gno/utils/account-lookup";
+import { toModerationState } from "@gno/moderation/state";
 
 const MAX_RESULT = 10;
 
@@ -52,10 +53,8 @@ export const useSearch = () => {
           await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonFollowers", address, start: 0, end: 0 }))
         )),
       hidden: async (address) => {
-        const state = await convertToJson(
-          await gnonative.qEval(getActiveNetwork().realm, buildQuery({ fn: "GetJsonModerationState", address }))
-        );
-        return !!state?.account_hidden;
+        const res = await gnonative.qEvalJSONValues(getActiveNetwork().realm, buildQuery({ fn: "GetModerationState", address }));
+        return toModerationState(convertGnoValue(res.results[0])).accountHidden;
       },
     }, ownAddress);
     if (!found) return undefined;

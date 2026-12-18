@@ -1,13 +1,29 @@
 package social
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
 	"gno.land/p/nym-berty000/moderation/v0"
 	"gno.land/r/sys/users"
 )
+
+// ModerationState is what the app needs to know about an account, as
+// GetModerationState returns it.
+type ModerationState struct {
+	Accepted     bool
+	TermsEnabled bool
+	Banned       bool
+	BanPermanent bool
+	// RFC3339 UTC, "" if not banned or permanent.
+	BanUntil  string
+	BanReason string
+	Blocks    []address
+	Muted     []string
+	// `content:<userPostsAddr>/<threadID>/<postID>` or `account:<bech32>`.
+	Reported      []string
+	AccountHidden bool
+}
 
 // initialAdmin is Berty's account, the realm's first admin and moderator. The
 // admin can hand over later (ProposeAdmins / ProposeAdminContract, then
@@ -161,7 +177,7 @@ func assertCanWrite(caller address) {
 	if ban.Permanent {
 		panic("banned permanently")
 	}
-	panic("banned until " + ban.Until.UTC().Format(time.RFC3339))
+	panic("banned until " + rfc3339(ban.Until))
 }
 
 // assertNotBlocked panics if author blocked caller.
@@ -314,28 +330,13 @@ func HasAcceptedTerms(addr address) bool {
 	return mod.HasAccepted(addr)
 }
 
-func jsonStrings(list []string) string {
-	var b strings.Builder
-	b.WriteString("[")
-	for i, s := range list {
-		if i > 0 {
-			b.WriteString(",")
-		}
-		b.WriteString(jsonQuote(s))
-	}
-	b.WriteString("]")
-	return b.String()
-}
-
 func rfc3339(t time.Time) string {
 	return t.UTC().Format(time.RFC3339)
 }
 
-// GetJsonModerationState returns what the app needs to know about addr:
-// {"accepted","terms_enabled","banned","ban_permanent","ban_until" (RFC3339 UTC,
-// "" when not banned or permanent),"ban_reason","blocks","muted","reported",
-// "account_hidden"}.
-func GetJsonModerationState(addr address) string {
+// GetModerationState returns what the app needs to know about addr.
+// The returned object is safe, having no pointers to existing data.
+func GetModerationState(addr address) ModerationState {
 	ban, banned := mod.ActiveBan(addr)
 	banUntil, banReason := "", ""
 	if banned {
@@ -344,44 +345,20 @@ func GetJsonModerationState(addr address) string {
 			banUntil = rfc3339(ban.Until)
 		}
 	}
-	// The app filters with the whole lists: they are read in one page.
-	var blocks []string
-	for _, b := range mod.Blocks(addr, 0, mod.BlockCount(addr)) {
-		blocks = append(blocks, b.String())
-	}
-	return `{"accepted":` + strconv.FormatBool(mod.HasAccepted(addr)) +
-		`,"terms_enabled":` + strconv.FormatBool(mod.TermsEnabled()) +
-		`,"banned":` + strconv.FormatBool(banned) +
-		`,"ban_permanent":` + strconv.FormatBool(banned && ban.Permanent) +
-		`,"ban_until":` + jsonQuote(banUntil) +
-		`,"ban_reason":` + jsonQuote(banReason) +
-		`,"blocks":` + jsonStrings(blocks) +
-		`,"muted":` + jsonStrings(mod.MutedWords(addr)) +
-		`,"reported":` + jsonStrings(mod.ReportedBy(addr, 0, mod.ReportedCount(addr))) +
-		`,"account_hidden":` + strconv.FormatBool(mod.IsAccountHidden(addr)) + `}`
-}
 
-// GetJsonSanctions returns addr's sanction history, oldest first.
-func GetJsonSanctions(addr address) string {
-	var b strings.Builder
-	b.WriteString("[")
-	for i, s := range mod.History(addr, 0, mod.HistoryCount(addr)) {
-		if i > 0 {
-			b.WriteString(",")
-		}
-		until := ""
-		if !s.Permanent && !s.Until.IsZero() {
-			until = rfc3339(s.Until)
-		}
-		b.WriteString(`{"kind":` + jsonQuote(s.Kind) +
-			`,"reason":` + jsonQuote(s.Reason) +
-			`,"note":` + jsonQuote(s.Note) +
-			`,"target":` + jsonQuote(s.Target) +
-			`,"start":` + jsonQuote(rfc3339(s.Start)) +
-			`,"until":` + jsonQuote(until) +
-			`,"permanent":` + strconv.FormatBool(s.Permanent) +
-			`,"by":` + jsonQuote(s.By.String()) + `}`)
+	return ModerationState{
+		Accepted:     mod.HasAccepted(addr),
+		TermsEnabled: mod.TermsEnabled(),
+		Banned:       banned,
+		BanPermanent: banned && ban.Permanent,
+		BanUntil:     banUntil,
+		BanReason:    banReason,
+		// Blocks already makes a fresh slice.
+		Blocks: mod.Blocks(addr, 0, mod.BlockCount(addr)),
+		// MutedWords already makes a fresh slice.
+		Muted: mod.MutedWords(addr),
+		// ReportedBy uses pageKeys which already makes a fresh slice.
+		Reported:      mod.ReportedBy(addr, 0, mod.ReportedCount(addr)),
+		AccountHidden: mod.IsAccountHidden(addr),
 	}
-	b.WriteString("]")
-	return b.String()
 }

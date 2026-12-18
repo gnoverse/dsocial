@@ -1,35 +1,28 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { activeBan, banMessage, describeRefusal, mustAcceptTerms, parseModerationState } from "../state.ts";
+import { activeBan, banMessage, describeRefusal, mustAcceptTerms, toModerationState, type ModerationState } from "../state.ts";
 
-const base = parseModerationState({});
+const base: ModerationState = {
+  accepted: false,
+  termsEnabled: false,
+  banned: false,
+  banPermanent: false,
+  banUntil: "",
+  banReason: "",
+  blocks: [],
+  muted: [],
+  reported: [],
+  accountHidden: false,
+};
 const timed = { ...base, banned: true, banUntil: "2026-12-09T10:00:00Z", banReason: "spam" };
 
 describe("moderation state", () => {
-  it("parses the realm's JSON", () => {
-    const s = parseModerationState({
+  it("toModerationState defaults each missing field", () => {
+    assert.deepEqual(toModerationState({}), base);
+    assert.deepEqual(toModerationState({ accepted: true, blocks: ["g1x"], muted: null }), {
+      ...base,
       accepted: true,
-      terms_enabled: true,
-      banned: true,
-      ban_permanent: false,
-      ban_until: "2026-12-09T10:00:00Z",
-      ban_reason: "spam",
-      blocks: ["g1a"],
-      muted: ["cat"],
-      reported: ["account:g1b"],
-      account_hidden: true,
-    });
-    assert.deepEqual(s, {
-      accepted: true,
-      termsEnabled: true,
-      banned: true,
-      banPermanent: false,
-      banUntil: "2026-12-09T10:00:00Z",
-      banReason: "spam",
-      blocks: ["g1a"],
-      muted: ["cat"],
-      reported: ["account:g1b"],
-      accountHidden: true,
+      blocks: ["g1x"],
     });
   });
 
