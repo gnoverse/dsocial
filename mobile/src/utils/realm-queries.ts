@@ -125,6 +125,8 @@ export const parseQEvalJson = (result: string): any => {
 // construct a TypeScript object using the field name (uncapitalized) and
 // (recursively) converting the value.
 // If value.kind is a scalar, then return the TypeScript version.
+// If value.kind is 'number', return a JavaScript number, which rounds an integer above 2^53 (an int64, uint64 or
+// bigint). To keep its precision, you can read value.scalar instead.
 // If value.kind is 'list', then return a list by (recursively) converting each element.
 // If value.kind is not recognized, return null.
 // Throw if a struct field has no name: gnonative couldn't get the struct type.
