@@ -1,6 +1,8 @@
-// The realm queries the app makes with gnonative's qEval, and how their results are read. One place for both, used by
-// the hooks and by demo mode's fake gnonative (which parses the expressions back). Imports nothing, for Node's test
-// runner.
+// The realm queries the app makes with gnonative's qEval and qEvalJSONValues, and how their results are read. One place
+// for both, used by the hooks and by demo mode's fake gnonative (which parses the expressions back). Imports only types,
+// for Node's test runner.
+
+import type { GnoValue } from "@gnolang/gnonative";
 
 export const USERS_REALM = "gno.land/r/sys/users";
 export const PROFILE_REALM = "gno.land/r/demo/profile";
@@ -120,3 +122,31 @@ export const parseQEvalJson = (result: string): any => {
   const json = parseQEvalString(result);
   return json === "" ? undefined : JSON.parse(json);
 };
+
+// convertGnoValue converts the GnoValue into a TypeScript value.
+// If value.kind is 'struct' then the fields is an array of GnoValue, so
+// construct a TypeScript object using the field name (uncapitalized) and
+// (recursively) converting the value.
+// If value.kind is a scalar, then return the TypeScript version.
+// If value.kind is 'list', then return a list by (recursively) converting each element.
+// If value.kind is not recognized, return null.
+export function convertGnoValue(value: GnoValue): any {
+  if (value.kind === "string") return value.scalar;
+  else if (value.kind === "number") return Number(value.scalar);
+  else if (value.kind === "bool") return value.scalar === "true";
+  else if (value.kind === "list") {
+    let v = [];
+    for (const e of value.elems) {
+      v.push(convertGnoValue(e));
+    }
+    return v;
+  } else if (value.kind === "struct") {
+    const v: Record<string, any> = {};
+    for (const e of value.fields) {
+      // Uncapiltalize the name.
+      const name = e.name.charAt(0).toLowerCase() + e.name.slice(1);
+      v[name] = convertGnoValue(e);
+    }
+    return v;
+  } else return null;
+}
