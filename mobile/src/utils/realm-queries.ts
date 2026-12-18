@@ -128,7 +128,8 @@ export const parseQEvalJson = (result: string): any => {
 // If value.kind is 'number', return a JavaScript number, which rounds an integer above 2^53 (an int64, uint64 or
 // bigint). To keep its precision, you can read value.scalar instead.
 // If value.kind is 'list', then return a list by (recursively) converting each element.
-// If value.kind is not recognized, return null.
+// Any other kind returns null: bytes, map, pointer, func, type, ref, backref, nil and unknown. A ref is a non-empty
+// slice still stored in the realm, so a realm function read with this should return a new slice, not a stored one.
 // Throw if a struct field has no name: gnonative couldn't get the struct type.
 export function convertGnoValue(value: GnoValue): any {
   if (value.kind === "string") return value.scalar;
