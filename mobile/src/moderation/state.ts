@@ -1,4 +1,4 @@
-// An account's moderation state, as the realm's GetJsonModerationState gives it, and the messages for its refusals.
+// An account's moderation state, as the realm's GetModerationState gives it, and the messages for its refusals.
 // Pure: no React Native import.
 import { format } from "date-fns";
 import { reasonLabel } from "./reasons.ts";
@@ -17,19 +17,6 @@ export type ModerationState = {
   reported: string[];
   accountHidden: boolean;
 };
-
-export const parseModerationState = (json: any): ModerationState => ({
-  accepted: !!json?.accepted,
-  termsEnabled: !!json?.terms_enabled,
-  banned: !!json?.banned,
-  banPermanent: !!json?.ban_permanent,
-  banUntil: json?.ban_until ?? "",
-  banReason: json?.ban_reason ?? "",
-  blocks: Array.isArray(json?.blocks) ? json.blocks : [],
-  muted: Array.isArray(json?.muted) ? json.muted : [],
-  reported: Array.isArray(json?.reported) ? json.reported : [],
-  accountHidden: !!json?.account_hidden,
-});
 
 export const mustAcceptTerms = (s: ModerationState): boolean => s.termsEnabled && !s.accepted;
 

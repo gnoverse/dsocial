@@ -303,7 +303,7 @@ test("the demo account has accepted the terms", () => {
   const { world } = setup();
   const s = world.moderationState(world.me);
   assert.equal(s.accepted, true);
-  assert.equal(s.terms_enabled, true);
+  assert.equal(s.termsEnabled, true);
   assert.equal(s.banned, false);
   assert.equal(world.moderationState(addr("maya_lin")).accepted, false);
 });

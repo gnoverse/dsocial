@@ -1,7 +1,7 @@
-// Demo mode's gnonative: answers the app's realm queries from the world, in the realm's own text format, so that the
-// app's parsers and screens run unchanged. Any other method rejects: in demo mode nothing may reach the network.
-// Imports nothing from React Native, for Node's test runner.
-import type { GnoNativeApi, QueryAccountResponse } from "@gnolang/gnonative";
+// Demo mode's gnonative: answers the app's realm queries from the world, in the realm's own text format (or, for
+// qEvalJSONValues, as gnonative's GnoValue), so that the app's parsers and screens run unchanged. Any other method
+// rejects: in demo mode nothing may reach the network. Imports nothing from React Native, for Node's test runner.
+import type { GnoNativeApi, GnoValue, QEvalJSONValuesResponse, QueryAccountResponse } from "@gnolang/gnonative";
 import type { World } from "./world.ts";
 import { bech32Decode } from "./bech32.ts";
 import { parseQuery, PROFILE_REALM, USERS_REALM, type RealmQuery } from "../utils/realm-queries.ts";
@@ -15,6 +15,33 @@ export const DEMO_CHAIN_ID = "demo";
 export const DEMO_BALANCE_UGNOT = 100_000_000n;
 
 const notAvailable = (what: string) => new Error(`not available in demo mode: ${what}`);
+
+// GnoValues as gnonative gives them. Plain objects, without the protobuf runtime, with what the app reads.
+const gnoValue = (v: Partial<GnoValue>): GnoValue =>
+  ({ name: "", type: "", kind: "", scalar: "", fields: [], elems: [], ...v }) as unknown as GnoValue;
+const gnoBool = (b: boolean) => gnoValue({ type: "bool", kind: "bool", scalar: String(b) });
+const gnoString = (s: string, type = "string") => gnoValue({ type, kind: "string", scalar: s });
+const gnoList = (elt: string, items: string[]) =>
+  gnoValue({ type: `[]${elt}`, kind: "list", elems: items.map((s) => gnoString(s, elt)) });
+const gnoStruct = (type: string, fields: [string, GnoValue][]) =>
+  gnoValue({ type, kind: "struct", fields: fields.map(([name, v]) => ({ ...v, name })) });
+
+/** The realm's GetModerationState: the struct with its Go field names. */
+const moderationStateValue = (world: World, address: string): GnoValue => {
+  const s = world.moderationState(address);
+  return gnoStruct("gno.land/p/nym-berty000/moderation/v0.ModerationState", [
+    ["Accepted", gnoBool(s.accepted)],
+    ["TermsEnabled", gnoBool(s.termsEnabled)],
+    ["Banned", gnoBool(s.banned)],
+    ["BanPermanent", gnoBool(s.banPermanent)],
+    ["BanUntil", gnoString(s.banUntil)],
+    ["BanReason", gnoString(s.banReason)],
+    ["Blocks", gnoList("address", s.blocks)],
+    ["Muted", gnoList("string", s.muted)],
+    ["Reported", gnoList("string", s.reported)],
+    ["AccountHidden", gnoBool(s.accountHidden)],
+  ]);
+};
 
 const answer = (world: World, pkg: string, q: RealmQuery): string => {
   if (q.fn === "ResolveAddressName") {
@@ -48,9 +75,8 @@ const answer = (world: World, pkg: string, q: RealmQuery): string => {
     case "GetTermsHash":
       return asQEval(world.termsHash());
     case "GetModerationState":
-      return json(world.moderationState(q.address));
-    case "GetJsonModerationState":
-      return json(world.moderationState(q.address));
+      // A struct: read with qEvalJSONValues.
+      throw notAvailable(`qEval ${q.fn}`);
   }
 };
 
@@ -60,6 +86,12 @@ export function createFakeGno(world: World): GnoNativeApi {
       const q = parseQuery(expression);
       if (!q) throw notAvailable(expression);
       return answer(world, pkg, q);
+    },
+    qEvalJSONValues: async (pkg: string, expression: string) => {
+      const q = parseQuery(expression);
+      if (q?.fn !== "GetModerationState") throw notAvailable(`qEvalJSONValues ${expression}`);
+      if (pkg !== world.realm) throw notAvailable(`${pkg} ${q.fn}`);
+      return { results: [moderationStateValue(world, q.address)], error: "" } as unknown as QEvalJSONValuesResponse;
     },
     getChainID: async () => DEMO_CHAIN_ID,
     addressFromBech32: async (bech32: string) => bech32Decode(bech32).bytes,

@@ -23,7 +23,7 @@ const samples: RealmQuery[] = [
   { fn: "GetAvatar", address: ADDR, fallback: DEFAULT_AVATAR },
   { fn: "GetTermsText" },
   { fn: "GetTermsHash" },
-  { fn: "GetJsonModerationState", address: ADDR },
+  { fn: "GetModerationState", address: ADDR },
 ];
 
 test("round-trips every query", () => {
@@ -33,7 +33,7 @@ test("round-trips every query", () => {
 test("builds the moderation reads", () => {
   assert.equal(buildQuery({ fn: "GetTermsText" }), "GetTermsText()");
   assert.equal(buildQuery({ fn: "GetTermsHash" }), "GetTermsHash()");
-  assert.equal(buildQuery({ fn: "GetJsonModerationState", address: ADDR }), `GetJsonModerationState("${ADDR}")`);
+  assert.equal(buildQuery({ fn: "GetModerationState", address: ADDR }), `GetModerationState("${ADDR}")`);
 });
 
 test("builds today's exact strings", () => {
