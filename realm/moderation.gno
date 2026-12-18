@@ -1,7 +1,6 @@
 package social
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
@@ -314,47 +313,10 @@ func HasAcceptedTerms(addr address) bool {
 	return mod.HasAccepted(addr)
 }
 
-func jsonStrings(list []string) string {
-	var b strings.Builder
-	b.WriteString("[")
-	for i, s := range list {
-		if i > 0 {
-			b.WriteString(",")
-		}
-		b.WriteString(jsonQuote(s))
-	}
-	b.WriteString("]")
-	return b.String()
-}
-
 // GetModerationState returns what the app needs to know about addr.
 // The returned object is safe, having no pointers to existing data.
 func GetModerationState(addr address) moderation.ModerationState {
 	return mod.GetModerationState(addr)
-}
-
-// GetJsonModerationState returns what the app needs to know about addr:
-// {"accepted","terms_enabled","banned","ban_permanent","ban_until" (RFC3339 UTC,
-// "" when not banned or permanent),"ban_reason","blocks","muted","reported",
-// "account_hidden"}.
-func GetJsonModerationState(addr address) string {
-	s := GetModerationState(addr)
-
-	// The app filters with the whole lists: they are read in one page.
-	var blocks []string
-	for _, b := range s.Blocks {
-		blocks = append(blocks, b.String())
-	}
-	return `{"accepted":` + strconv.FormatBool(s.Accepted) +
-		`,"terms_enabled":` + strconv.FormatBool(s.TermsEnabled) +
-		`,"banned":` + strconv.FormatBool(s.Banned) +
-		`,"ban_permanent":` + strconv.FormatBool(s.BanPermanent) +
-		`,"ban_until":` + jsonQuote(s.BanUntil) +
-		`,"ban_reason":` + jsonQuote(s.BanReason) +
-		`,"blocks":` + jsonStrings(blocks) +
-		`,"muted":` + jsonStrings(s.Muted) +
-		`,"reported":` + jsonStrings(s.Reported) +
-		`,"account_hidden":` + strconv.FormatBool(s.AccountHidden) + `}`
 }
 
 // GetSanctions returns addr's sanction history, oldest first.

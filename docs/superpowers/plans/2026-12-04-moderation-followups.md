@@ -40,7 +40,7 @@ The simulator and device checks were skipped while building (no end-to-end pass 
 
 - `GetJsonTopPostsByID` returns `{}` in place of a hidden thread (the array is positional per requested id).
 - `GetThreadPosts` returns stubs `{"id","thread_id","parent_id","user_posts_addr","hidden":true}` for hidden posts, in threads **and** in a user's thread list (`threadID 0`); a hidden repost's stub has `parent_id` ≠ 0.
-- App reads: `GetTermsText()`, `GetTermsHash()`, `HasAcceptedTerms(addr)`, `GetJsonModerationState(addr)`, `GetJsonSanctions(addr)`; realm JSON is now strict (`jsonQuote`).
+- App reads: `GetTermsText()`, `GetTermsHash()`, `HasAcceptedTerms(addr)`; realm JSON is now strict (`jsonQuote`).
 - Error strings the app may map: `terms of use not accepted`, `banned until <RFC3339>`, `banned permanently`, `blocked by the author`, `post is hidden`, `account is hidden`, library `moderation: …` errors.
 - A write costs a storage deposit (~1.5 GNOT per write on gnodev): check on onyx-1 and size test-account funding.
 

@@ -4,7 +4,7 @@
 
 **Goal:** The dSocial app lets a user accept the terms of use, report a post or an account, block and unblock, mute and unmute words, hides what moderation and the user's own lists remove, tells a banned user why, and offers only onyx-1 in release builds. All of it also works in demo mode.
 
-**Architecture:** The rules are pure TypeScript modules under `mobile/src/moderation/`, tested with Node's test runner. A redux slice holds the signed-in account's moderation state (`GetJsonModerationState`) and the current terms. Every transaction already goes through `useWalletTx().send`, so the terms and ban checks sit there, once. A terms sheet mounted at the root answers the check. The screens filter what they show with a `Viewer` (blocks, muted words, reports) taken from the slice. Demo mode's world gets the same realm functions, so the screens run unchanged.
+**Architecture:** The rules are pure TypeScript modules under `mobile/src/moderation/`, tested with Node's test runner. A redux slice holds the signed-in account's moderation state and the current terms. Every transaction already goes through `useWalletTx().send`, so the terms and ban checks sit there, once. A terms sheet mounted at the root answers the check. The screens filter what they show with a `Viewer` (blocks, muted words, reports) taken from the slice. Demo mode's world gets the same realm functions, so the screens run unchanged.
 
 **Tech Stack:** Expo SDK 58, React Native 0.88, expo-router, Redux Toolkit, `node --experimental-strip-types --test`, `react-native-marked` (already a dependency) for the terms text.
 
@@ -20,7 +20,7 @@
   - `Mute(word)`, `Unmute(word)`
   - `ReportPost(userPostsAddr, threadid, postid, reason, comment)`: for a thread, `postid` = `threadid`
   - `ReportAccount(addr, reason, comment)`
-- The realm reads: `GetTermsText()`, `GetTermsHash()` (lowercase hex SHA-256 of the text, `""` when enforcement is off), and `GetJsonModerationState(addr)` → `{"accepted","terms_enabled","banned","ban_permanent","ban_until" (RFC3339 UTC, "" if not banned or permanent),"ban_reason","blocks":[bech32…],"muted":[word…],"reported":[key…],"account_hidden"}`. The `reported` keys are `content:<userPostsAddr>/<threadID>/<postID>` (for a thread, postID = threadID) and `account:<bech32>`.
+- The realm reads: `GetTermsText()` and `GetTermsHash()` (lowercase hex SHA-256 of the text, `""` when enforcement is off). The keys of what an account reported are `content:<userPostsAddr>/<threadID>/<postID>` (for a thread, postID = threadID) and `account:<bech32>`.
 - Hidden content in reads: `GetJsonTopPostsByID` returns `{}` in place of a hidden thread. `GetThreadPosts` returns `{"id","thread_id","parent_id","user_posts_addr","hidden":true}` in place of a hidden post, in a thread's replies and in a user's thread list (`threadID 0`).
 - Reasons, in this order, keys exactly as the realm wants them: `illegal`, `violence`, `harassment`, `hate`, `sexual`, `privacy`, `spam`, `copyright`, `other`. Comment: optional, required with `other`, at most 500 bytes (UTF-8). Muted words: trimmed and lowercased, 1–50 bytes, at most 100 per account. Inner spaces are allowed (a phrase).
 - The user signs every act. The app never sends `AcceptTerms`, `Block`, `Mute` or a report unless the user tapped for it. Accepting and then acting takes two signatures: `AcceptTerms` first, then the action, because a GnoConnect `signtx` carries one call.
@@ -101,7 +101,6 @@
   - `normalizeWord(word: string, muted: readonly string[]): { word: string } | { error: string }`
 - Produces (`state.ts`):
   - `type ModerationState = { accepted: boolean; termsEnabled: boolean; banned: boolean; banPermanent: boolean; banUntil: string; banReason: string; blocks: string[]; muted: string[]; reported: string[]; accountHidden: boolean }`. Plain data, serializable for redux.
-  - `parseModerationState(json: any): ModerationState`
   - `mustAcceptTerms(s: ModerationState): boolean`
   - `activeBan(s: ModerationState, now: Date): { permanent: boolean; until?: Date; reason: string } | undefined`
   - `banMessage(ban: NonNullable<ReturnType<typeof activeBan>>): string`
@@ -114,7 +113,6 @@
     - "comment capped in bytes, not characters": 500 × `"a"` is accepted. 167 × `"é"` (334 bytes) is accepted. 251 × `"é"` (502 bytes) is refused.
     - "words": `normalizeWord("  Cat ", [])` gives `{ word: "cat" }`. `""` and 51 × `"a"` are errors. `"cat"` when `muted` already holds `"cat"` is an error. Any word when `muted` holds 100 words is an error. `"bad day"` gives `{ word: "bad day" }`.
   - `state.test.ts`:
-    - "parses the realm's JSON": feed the exact realm JSON with `ban_until: "2026-12-09T10:00:00Z"`; every field comes out camelCased.
     - "terms": `mustAcceptTerms` is true only for `termsEnabled && !accepted`.
     - "a ban ends at its time": with `banUntil "2026-12-09T10:00:00Z"`, `activeBan` gives a ban at `2026-12-09T09:59:59Z` and undefined at `2026-12-09T10:00:00Z`. Permanent gives a ban at any time. `banned: false` gives undefined.
     - "ban message": a permanent ban with reason `spam` gives a message containing "permanently" and "Spam or scam". A timed ban gives one containing "until".
@@ -170,20 +168,20 @@
 **Interfaces:**
 - Consumes: `EMBEDDED_TERMS` (Task 1); `normalizeWord`, `checkReport`, `MAX_*` (Task 2); `contentKey`, `accountKey` (Task 3).
 - Produces:
-  - `RealmQuery` gains `{ fn: "GetTermsText" }`, `{ fn: "GetTermsHash" }` and `{ fn: "GetJsonModerationState"; address: string }`. `buildQuery` gives `GetTermsText()`, `GetTermsHash()` and `GetJsonModerationState("<addr>")`, and `parseQuery` reads them back.
-  - The world gains `moderationState(address: string)`, which returns the realm's JSON object (snake_case, as `GetJsonModerationState`), plus `termsText(): string` and `termsHash(): string`, both from `EMBEDDED_TERMS`.
+  - `RealmQuery` gains `{ fn: "GetTermsText" }` and `{ fn: "GetTermsHash" }`. `buildQuery` gives `GetTermsText()` and `GetTermsHash()`, and `parseQuery` reads them back.
+  - The world gains `moderationState(address: string)`, which returns an account's moderation state, plus `termsText(): string` and `termsHash(): string`, both from `EMBEDDED_TERMS`.
   - `world.apply` handles `AcceptTerms`, `Block`, `Unblock`, `Mute`, `Unmute`, `ReportPost` and `ReportAccount` with the Global Constraints argument names.
 
 - [ ] **Step 1: Write the failing tests.**
-  - `realm-queries.test.ts`: add the three queries to `samples` (round trip). Assert the exact strings `GetTermsHash()` and `GetJsonModerationState("g1jg8…")`.
+  - `realm-queries.test.ts`: add the two queries to `samples` (round trip). Assert the exact string `GetTermsHash()`.
   - `world.test.ts`:
-    - "the demo account has accepted the terms": `moderationState(world.me).accepted` is true and `terms_enabled` is true.
+    - "the demo account has accepted the terms": `moderationState(world.me).accepted` is true and `termsEnabled` is true.
     - "block ends follows both ways": the user follows a seed account that follows them back. After `Block`, neither `follows(me, x)` nor `follows(x, me)` holds, and `blocks` holds `x`. Then `Unblock` removes it. `Unblock` of someone not blocked throws `moderation: not blocked`.
     - "no follow-back from a blocked account": the user blocks `x`, then follows `x`. `follows(x, me)` stays false.
     - "mute": `Mute` of `"  Cat "` stores `"cat"`. `Unmute` of `"cat"` removes it. The checks of `normalizeWord` throw.
     - "report": `ReportPost` of a seed thread adds `content:<owner>/<id>/<id>` to `reported`. `ReportAccount` adds `account:<addr>`. `"other"` without a comment throws.
     - "AcceptTerms with a stale hash throws".
-  - `fake-gno.test.ts`: "moderation reads in the realm format". Parse `GetTermsHash()` with `parseQEvalString`: it equals `EMBEDDED_TERMS.hash`. Parse `GetJsonModerationState(me)` with `parseQEvalJson`, then `parseModerationState`: `accepted` is true.
+  - `fake-gno.test.ts`: "moderation reads in the realm format". Parse `GetTermsHash()` with `parseQEvalString`: it equals `EMBEDDED_TERMS.hash`.
 - [ ] **Step 2: Run** `npm test`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Keep the world's moderation lists in plain `Map`/`Set` beside `userPosts`.
   - Errors the realm would give: use the realm's or the library's message (`moderation: …`), so that `describeRefusal` maps them in demo mode too.
@@ -223,13 +221,13 @@
 - Modify: `mobile/redux/features/index.ts`, `mobile/redux/redux-provider.tsx` (reducer, reset on network switch), `mobile/src/hooks/use-wallet-tx.ts`, `mobile/src/utils/describe-error.ts`, `mobile/app/_layout.tsx` (mount `TermsSheet`), `mobile/app/home/_layout.tsx` (load on account change), `mobile/components/auth/guard.tsx` (`"terms"` among the segments open before sign-in)
 
 **Interfaces:**
-- Consumes: `ModerationState`, `parseModerationState`, `mustAcceptTerms`, `activeBan`, `banMessage`, `describeRefusal` (Task 2); `Viewer`, `EMPTY_VIEWER` (Task 3); the queries (Task 4); `EMBEDDED_TERMS` (Task 1).
+- Consumes: `ModerationState`, `mustAcceptTerms`, `activeBan`, `banMessage`, `describeRefusal` (Task 2); `Viewer`, `EMPTY_VIEWER` (Task 3); the queries (Task 4); `EMBEDDED_TERMS` (Task 1).
 - Produces:
   - `type Terms = { text: string; hash: string }`
   - `chooseTerms(embedded: Terms, realmHash: string, fetchText: () => Promise<string>): Promise<Terms>` returns `embedded` when the hashes are equal or `realmHash` is `""`, and otherwise `{ text: await fetchText(), hash: realmHash }`.
   - `createTermsGate()`, and the app's instance `termsGate`, each with `request(): Promise<boolean>`, `isOpen(): boolean`, `answer(accepted: boolean): void` and `subscribe(f): () => void`.
   - The `moderation` slice: `{ support: "unknown" | "supported" | "unsupported"; me?: ModerationState; terms: Terms }`, with `terms` starting as `EMBEDDED_TERMS`.
-  - `loadModeration` thunk: queries `GetTermsHash()` and, for a signed-in non-guest account, `GetJsonModerationState(bech32)`. A query the chain rejects (`ErrChainRejected`) sets `"unsupported"`. Any other failure leaves the state as it was.
+  - `loadModeration` thunk: queries `GetTermsHash()` and, for a signed-in non-guest account, its moderation state. A query the chain rejects (`ErrChainRejected`) sets `"unsupported"`. Any other failure leaves the state as it was.
   - Selectors: `selectModerationSupported`, `selectMyModeration`, `selectTerms`, and `selectViewer` (returns `EMPTY_VIEWER` for a guest or when unsupported, and keeps the same object while `me` is unchanged).
   - `acceptTermsTx({ hash, callerAddressBech32 })`, a thunk made of `makeCallTx`, like `followTxAndRedirectToSign`.
   - `useWalletTx(onCommitted)` keeps its shape. `send(action, gate?: "write" | "safety" | "none")`, where `"write"` is the default. After every committed transaction, it also dispatches `loadModeration()`.
