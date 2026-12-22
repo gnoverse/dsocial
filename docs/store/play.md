@@ -18,14 +18,14 @@ tasks of 11 done.
 | App access (Informations de connexion) | to change: holds "No" from 2024; answer below |
 | Ads (Annonces) | done in 2024: to check it says no ads |
 | Content rating (Classification du contenu) | ready (below) |
-| Target audience (Cible) | ready, **decision**: 18+ proposed |
-| Data safety (Sécurité des données) | ready (below), to review |
+| Target audience (Cible) | ready: 18+ (decided 2026-12-22) |
+| Data safety (Sécurité des données) | ready (below) |
 | Government apps (Applis gouvernementales) | ready: No |
 | Financial features (Fonctionnalités financières) | ready: none |
 | Health (Santé) | ready: none |
-| App category and contact details (Catégorie et coordonnées) | ready, **decision**: website |
+| App category and contact details (Catégorie et coordonnées) | ready |
 | Main store listing (Fiche Play Store) | texts ready; graphics to make |
-| Closed testing track (Tests fermés) | to create: testers and countries, **decision** |
+| Closed testing track (Tests fermés) | to create; testers left empty for now |
 
 "ready" = the answer is written down here and only needs to be entered. A closed track's first release goes through
 Google's review with every task above.
@@ -85,7 +85,7 @@ IARC questionnaire, category **"All other app types"** (social network). Contact
 
 Proposed: **18 and over** only, "No" to appealing to children. Public, permanent posts and user-generated content;
 it also keeps the app out of the Families policy. The privacy policy says the app is not directed at children.
-**Decision**: 18+, or 16+ to widen the audience.
+Decided 2026-12-22.
 
 ## Data safety (Sécurité des données)
 
@@ -106,8 +106,7 @@ Not ephemeral: everything published on chain is permanent. Not collected: locati
 but keep no record of requests), contacts, messages (no private messaging), audio, files, health, financial info,
 web history, diagnostics.
 
-**To review:** whether Play counts on-chain publication through Gnokey as collection by dSocial. Declaring it, as
-above, is the safe side.
+On-chain publication through Gnokey is declared as collected by dSocial: the safe side (decided 2026-12-22).
 
 ## Government apps (Applis gouvernementales)
 
@@ -126,7 +125,7 @@ Answer: **none of the health features**.
 
 - **Type:** App. **Category:** Social.
 - **Email (public):** hello@berty.tech.
-- **Website:** **decision**: `https://berty.tech` proposed (or the gnoverse/dsocial repository).
+- **Website:** `https://github.com/gnoverse/dsocial` for now (decided 2026-12-22).
 - **Phone:** empty.
 
 ## Main store listing (Fiche Play Store)
@@ -176,7 +175,7 @@ Everything you post on gno.land is public and permanent.
 
 Create the track (Test and release → Testing → Closed testing), then:
 
-- **Testers: decision**: an email list or a Google Group (gno.world's external testers?).
+- **Testers:** left empty for now (decided 2026-12-22); an email list or a Google Group later.
 - **Countries:** all, unless the content rating excludes some.
 - Promote 1.18.1 from internal testing once every task above is done, and send the changes for review from the
   publishing overview (Vue d'ensemble de la publication).
