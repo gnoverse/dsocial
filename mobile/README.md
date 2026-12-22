@@ -150,6 +150,15 @@ It is offline and nothing is kept. See the [design](../docs/superpowers/specs/20
   modules with Node tests), `components/demo/` (badge, offer, wallet sheet, notification banner, guide bubble). The
   app's realm queries are built and parsed in `src/utils/realm-queries.ts`, shared with the fake gnonative.
 
+## Automatic release
+
+Each release published by semantic-release on `main` (a `feat:` or `fix:` commit) runs
+`eas build --platform all --auto-submit` (`.github/workflows/release.yml`): once built, EAS sends the iOS build to
+TestFlight and the Android build to the Play Console's internal testing track (`submit.production` in `eas.json`).
+Both stores' keys are held by EAS: the App Store Connect API key, and the Google Play service account key
+(`eas credentials -p android` › production › Google Service Account). Moving a build to external testers is done by
+hand in each store console.
+
 ## Manual release to Google Play Store and Apple App Store
 
 The manual release process uses the [`eas`](https://docs.expo.dev/build/setup/#install-the-latest-eas-cli) CLI to submit the app to the stores.
@@ -165,7 +174,7 @@ The manual release process uses the [`eas`](https://docs.expo.dev/build/setup/#i
 1. Download the `google-services.json` file from the Firebase Console.
 2. Run `make android.release_production` to build the app.
 3. After the build is complete, submit it to the Play Store running `eas submit --platform android`
-You'll need to have a [service account json file](https://developers.google.com/android/management/service-account) to authenticate with Google Play Store.
+It uses the Google Play service account key held by EAS (see above).
 
 ## Opening the App using Links
 

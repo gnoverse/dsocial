@@ -5,8 +5,8 @@ the answers to enter. Adapted from gno.world's page (same team, accepted by Beta
 credentials, phone numbers or personal contacts here: they live in the team's password manager.
 
 Bundle `tech.berty.dsocial.ios`, ASC app id `6499041564` (`mobile/eas.json`, `submit.production.ios.ascAppId`).
-Builds come from the release pipeline (semantic-release on `main`, then `eas build --platform all`), then
-`eas submit -p ios --profile production --id <build>`. Release builds offer the onyx-1 testnet only.
+Builds come from the release pipeline (semantic-release on `main`, then `eas build --platform all --auto-submit`):
+EAS uploads each build to TestFlight once it is built. Release builds offer the onyx-1 testnet only.
 
 ## Status
 
