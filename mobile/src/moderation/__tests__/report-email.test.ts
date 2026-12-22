@@ -7,9 +7,9 @@ const onyx = { label: "Onyx", chainId: "onyx-1", realm, gnoweb: "https://onyx.te
 const reply: ReportTarget = { kind: "post", userPostsAddr: "g1a", threadId: 3, postId: 7, authorName: "alice" };
 
 const parse = (url: string) => {
-  assert.ok(url.startsWith("mailto:contact@berty.tech?subject="), url);
+  assert.ok(url.startsWith("mailto:hello@berty.tech?subject="), url);
   const [subject, body] = url
-    .slice("mailto:contact@berty.tech?".length)
+    .slice("mailto:hello@berty.tech?".length)
     .split("&")
     .map((p) => decodeURIComponent(p.slice(p.indexOf("=") + 1)));
   return { subject, body };

@@ -18,11 +18,11 @@ onyx-1, then a new release). ASC still holds 2024's test information (old contac
 | Build on TestFlight | to do | the onyx-1 release |
 | External group | exists: **dSocialApp External Testers** (6 testers from 2024, public link) | — |
 | Description de l'app bêta | ready (below) | — |
-| Adresse e-mail pour les commentaires | ready: contact@berty.tech | — |
+| Adresse e-mail pour les commentaires | ready: hello@berty.tech | — |
 | Personne à contacter | ready (password manager, same person as gno.world) | — |
 | Informations de connexion | ready: unchecked + review notes below | — |
 | Éléments à tester (per build) | to write with the build | the build |
-| Privacy policy URL | **missing**: no dSocial page yet (gno.world's is https://berty.tech/gno-world-privacy-policy) | a dSocial privacy policy page |
+| Privacy policy URL | in review: https://berty.tech/dsocial-privacy-policy (berty/www.berty.tech#510) | that PR merged |
 
 "ready" = the answer is written down here and only needs to be entered.
 
@@ -46,7 +46,7 @@ Please report anything odd with a TestFlight screenshot (take a screenshot in th
 
 ### Adresse e-mail pour les commentaires (feedback email)
 
-contact@berty.tech (shared support address, also the in-app Contact row).
+hello@berty.tech (the contact the privacy policy gives; the app's Profile row opens that policy).
 
 ### Personne à contacter (Beta App Review contact)
 

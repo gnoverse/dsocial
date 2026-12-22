@@ -28,6 +28,7 @@ import { useUserCache } from "@gno/hooks/use-user-cache";
 import { useSignIn, useSignInAlert } from "@gno/hooks/use-sign-in";
 import { useWalletTx } from "@gno/hooks/use-wallet-tx";
 import { usePostsCount } from "@gno/hooks/use-posts-count";
+import { PRIVACY_POLICY_URL } from "@gno/constants/contact";
 import { useActiveNetwork } from "@gno/utils/network-store";
 import { demoStore, useDemo } from "@gno/demo/use-demo";
 import { OfferSheet } from "@gno/components/demo/offer-sheet";
@@ -288,12 +289,11 @@ export default function Page() {
               />
             ) : null}
             <SettingsRow
-              icon={<Ionicons name="mail-outline" size={18} color={theme.colors.textSecondary} />}
-              title="Contact"
-              subtitle="contact@berty.tech"
+              icon={<Ionicons name="shield-checkmark-outline" size={18} color={theme.colors.textSecondary} />}
+              title="Privacy policy and contact"
               onPress={() =>
-                Linking.openURL("mailto:contact@berty.tech").catch(() =>
-                  dispatch(reportFeedback("error", "No mail app found. Write to contact@berty.tech."))
+                Linking.openURL(PRIVACY_POLICY_URL).catch(() =>
+                  dispatch(reportFeedback("error", `Could not open ${PRIVACY_POLICY_URL}.`))
                 )
               }
             />

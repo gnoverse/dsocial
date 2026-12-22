@@ -1,11 +1,10 @@
 // The email a guest sends to report a post or an account. Pure: no React Native import.
 import { reasonLabel, type ReasonKey } from "./reasons.ts";
+import { REPORT_EMAIL } from "../constants/contact.ts";
 
 export type ReportTarget =
   | { kind: "post"; userPostsAddr: string; threadId: number; postId: number; authorName: string }
   | { kind: "account"; address: string; name: string };
-
-export const CONTACT_EMAIL = "contact@berty.tech";
 
 type ReportNetwork = { label: string; chainId: string; realm: string; gnoweb: string };
 
@@ -34,5 +33,5 @@ export const reportEmailUrl = ({
   const lines = [`${label}: ${link}`, `Network: ${network.label} (${network.chainId})`, `Reason: ${reasonLabel(reason)}`];
   const body = comment.trim() === "" ? lines.join("\n") : `${lines.join("\n")}\n\n${comment}`;
   const subject = `dSocial report: ${reasonLabel(reason)}`;
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 };
