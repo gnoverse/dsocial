@@ -11,7 +11,7 @@ interface Props {
   size?: number;
 }
 
-// The signed-in user's avatar with a camera badge; tapping it picks a new image.
+// The signed-in user's avatar with an image badge; tapping it picks a new image.
 const AvatarPicker: React.FC<Props> = ({ onChanged, size = 68 }) => {
   const account = useAppSelector(selectAccount);
 
@@ -35,7 +35,7 @@ const AvatarPicker: React.FC<Props> = ({ onChanged, size = 68 }) => {
     <Pressable onPress={pickImage} accessibilityRole="button" accessibilityLabel="Change avatar" style={{ width: size, height: size }}>
       <UserAvatar name={account?.name} uri={account?.avatar} size={size} />
       <View style={styles.badge}>
-        <Ionicons name="camera" size={13} color={theme.colors.white} />
+        <Ionicons name="image" size={13} color={theme.colors.white} />
       </View>
     </Pressable>
   );

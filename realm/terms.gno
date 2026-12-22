@@ -52,5 +52,5 @@ These terms may change. When they do, you must accept the new terms before any f
 
 ## 7. Contact
 
-contact@berty.tech
+The dSocial privacy policy gives Berty's contact details: https://berty.tech/dsocial-privacy-policy
 `

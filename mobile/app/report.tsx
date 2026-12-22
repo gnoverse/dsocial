@@ -10,6 +10,7 @@ import { useActiveNetwork } from "@gno/utils/network-store";
 import { checkReport, REASONS, type ReasonKey } from "@gno/moderation/reasons";
 import { reportEmailUrl, type ReportTarget } from "@gno/moderation/report-email";
 import { theme } from "@gno/styles/theme";
+import { REPORT_EMAIL } from "@gno/constants/contact";
 
 export default function Page() {
   const params = useLocalSearchParams<{
@@ -54,7 +55,7 @@ export default function Page() {
       try {
         await Linking.openURL(reportEmailUrl({ target, reason, comment, network }));
       } catch {
-        dispatch(reportFeedback("error", "No mail app found. Write to contact@berty.tech."));
+        dispatch(reportFeedback("error", `No mail app found. Write to ${REPORT_EMAIL}.`));
         return;
       }
       router.back();
