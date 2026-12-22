@@ -1,0 +1,183 @@
+# Google Play: closed testing
+
+Play Console → dSocial (`tech.berty.dsocial.android`). What Play needs before a build can go to a closed testing
+track, and the answers to enter. Adapted from gno.world's pages (same developer account, accepted in 2026-11). The
+French console wording is in parentheses. No credentials or personal contacts here.
+
+Text meant to be pasted sits in code blocks with one line per paragraph or bullet: the console keeps line breaks.
+
+## Status
+
+State on 2026-12-22: draft app, temporary name "tech.berty.dsocial.android (unreviewed)". 1.18.1 (versionCode
+580011801) is on the internal testing track, sent by `eas submit` with the service account held by EAS. Setup: 4
+tasks of 11 done.
+
+| Task (Play Console) | Status |
+|---|---|
+| Privacy policy (Règles de confidentialité) | **done** 2026-12-22: https://berty.tech/dsocial-privacy-policy (was Berty Messenger's) |
+| App access (Informations de connexion) | to change: holds "No" from 2024; answer below |
+| Ads (Annonces) | done in 2024: to check it says no ads |
+| Content rating (Classification du contenu) | ready (below) |
+| Target audience (Cible) | ready, **decision**: 18+ proposed |
+| Data safety (Sécurité des données) | ready (below), to review |
+| Government apps (Applis gouvernementales) | ready: No |
+| Financial features (Fonctionnalités financières) | ready: none |
+| Health (Santé) | ready: none |
+| App category and contact details (Catégorie et coordonnées) | ready, **decision**: website |
+| Main store listing (Fiche Play Store) | texts ready; graphics to make |
+| Closed testing track (Tests fermés) | to create: testers and countries, **decision** |
+
+"ready" = the answer is written down here and only needs to be entered. A closed track's first release goes through
+Google's review with every task above.
+
+## What the app does with data (reference for every form)
+
+From the [privacy policy](https://berty.tech/dsocial-privacy-policy) and the code of 1.18.1. Berty Technologies
+publishes the app and runs the dSocial services (indexer, notification service), so data sent to them is
+**collected**, not shared.
+
+| Data | Sent to | When |
+|---|---|---|
+| Queries for feeds, threads, profiles, which can include the user's gno.land address | gno.land RPC node, dSocial indexer | while the app is open |
+| gno.land address and the device's push token | dSocial notification service | when notifications are turned on or off, on sign-out |
+| Text of a reply to the user, thread ids | Expo push service, then Google (service providers) | when someone replies, if notifications are on |
+| Posts, replies, reposts, gnods, follows, avatar, terms acceptance, blocks, muted words, reports | the public gno.land blockchain, signed by Gnokey | when the user acts (user-initiated, public) |
+| A guest's report | Berty Technologies, by email from the user's mail app | when a guest reports |
+
+Kept only on the device: settings, notification state, the demo-mode flag, the terms version dismissed.
+
+Not used: ads SDKs, analytics, crash reporting, advertising ID, camera, microphone, contacts, location, files.
+Android permissions of the store build (`npx expo config --type introspect`, 2026-12-22): `INTERNET`, `VIBRATE`,
+`SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE` (from expo-image-picker); `CAMERA` and `RECORD_AUDIO` removed.
+The avatar comes from the system photo picker: no `READ_MEDIA_IMAGES` declaration.
+
+## App access (Informations de connexion)
+
+Answer: **some functionality is restricted** ("Oui"): posting and every action need a gno.land account in the
+Gnokey wallet, another app. Add one entry: "Name" `Demo mode (no account)`; user name and password empty; the box
+"…full access to all features…" **ticked** (true in demo mode); "Any other information" (500 max):
+
+```
+No account or password: use demo mode, which unlocks every feature with no setup. On first launch tap "Try the demo" (later: profile button at the top left, then Demo mode > Try demo mode). A guide walks through posting, replying, gnods, following, reporting and blocking. All is simulated on the device: nothing is sent and nothing is kept. Leave with the DEMO band. Outside demo, "Browse as guest" shows the real feed, read only; acting needs the user's own gno.land key in Gnokey.
+```
+
+## Ads (Annonces)
+
+Answer: **No, my app does not contain ads**. If asked about the advertising ID: not used (no `AD_ID`).
+
+## Content rating (Classification du contenu)
+
+IARC questionnaire, category **"All other app types"** (social network). Contact email: hello@berty.tech.
+
+| Question | Answer | Why |
+|---|---|---|
+| Violence, fear, sexuality, crude humour, drugs, alcohol, tobacco, gambling | No | none in the app's own content |
+| Digital purchases | No | no purchases; testnet tokens only |
+| Users can interact or exchange content | **Yes** | public posts and replies |
+| Users can block other users | **Yes** | "Block @name" |
+| Users can report other users or content | **Yes** | "Report post", "Report @name" |
+| Conversations or content are moderated | **Yes** | moderators act on reports within 24 hours, can hide posts and ban accounts |
+| Interaction limited to invited friends | No | the feed is public |
+| Shares the user's precise location | No | |
+| Unrestricted internet access (a web browser) | No | |
+
+## Target audience (Cible)
+
+Proposed: **18 and over** only, "No" to appealing to children. Public, permanent posts and user-generated content;
+it also keeps the app out of the Families policy. The privacy policy says the app is not directed at children.
+**Decision**: 18+, or 16+ to widen the audience.
+
+## Data safety (Sécurité des données)
+
+- Does the app collect or share user data? **Yes.**
+- Encrypted in transit? **Yes** (HTTPS to the RPC node and the dSocial services).
+- Account creation: **"My app does not allow users to create an account"**; sign-in with accounts created outside
+  the app: **Yes → Other**: `Accounts on the gno.land public blockchain, held in the Gnokey wallet app. The app never holds the key and never creates or deletes such accounts.`
+- Users can request deletion? **Yes**, URL `https://berty.tech/dsocial-privacy-policy#deleting-your-data`.
+
+| Data type (Play's names) | Collected | Shared | Optional | Purpose |
+|---|---|---|---|---|
+| Personal info → User IDs | Yes: gno.land address | No | Yes (guests and demo send none) | App functionality |
+| Device or other IDs | Yes: push token | No (Expo and Google deliver as service providers) | Yes (notifications) | App functionality |
+| Photos and videos → Photos | Yes: avatar, published on chain | No (user-initiated publication) | Yes | App functionality |
+| App activity → Other user-generated content | Yes: posts, replies, reposts, gnods, follows, blocks, muted words, reports | No (user-initiated publication) | Yes | App functionality |
+
+Not ephemeral: everything published on chain is permanent. Not collected: location (the services see the IP address
+but keep no record of requests), contacts, messages (no private messaging), audio, files, health, financial info,
+web history, diagnostics.
+
+**To review:** whether Play counts on-chain publication through Gnokey as collection by dSocial. Declaring it, as
+above, is the safe side.
+
+## Government apps (Applis gouvernementales)
+
+Answer: **No**.
+
+## Financial features (Fonctionnalités financières)
+
+Answer: **"My app doesn't provide any financial features"**. dSocial holds no key and moves no funds: Gnokey signs
+every transaction, and the store builds use testnet tokens only.
+
+## Health (Santé)
+
+Answer: **none of the health features**.
+
+## App category and contact details (Catégorie et coordonnées)
+
+- **Type:** App. **Category:** Social.
+- **Email (public):** hello@berty.tech.
+- **Website:** **decision**: `https://berty.tech` proposed (or the gnoverse/dsocial repository).
+- **Phone:** empty.
+
+## Main store listing (Fiche Play Store)
+
+Language: English (United States), the default. Play's blockchain policy forbids promising earnings.
+
+**App name** (30 max):
+
+```
+dSocial
+```
+
+**Short description** (80 max):
+
+```
+A decentralized social network on gno.land: post, reply and follow, on chain.
+```
+
+**Full description** (4000 max):
+
+```
+dSocial is a decentralized social network on gno.land: short posts, replies, reposts, gnods (likes), hashtags and profiles, all stored on chain.
+This version runs on the Onyx testnet (onyx-1): test tokens only, no real money.
+
+No setup needed to look around:
+- browse as a guest: read the feed, threads, hashtags and profiles;
+- try the demo mode: a guided tour of the whole app, posting, replying, following, reporting and blocking included, all simulated on your phone. Nothing is sent and nothing is kept when you leave.
+
+To post, sign in with Gnokey, the gno.land wallet: your key stays in the wallet and each action is a transaction you approve there.
+
+Safety comes first: report a post or an account, block an account, mute words. Objectionable content and abusive accounts are not tolerated, and reports are reviewed within 24 hours.
+
+Get notified when someone replies to you, if you turn notifications on.
+
+Everything you post on gno.land is public and permanent.
+```
+
+### Graphics
+
+| Asset | Spec (Play) | Status |
+|---|---|---|
+| App icon | 512×512 PNG, 32-bit with alpha, ≤ 1 MB | to make from `mobile/assets/images/icon.png` (1024×1024) |
+| Feature graphic | 1024×500 JPEG or 24-bit PNG, no alpha | to make |
+| Phone screenshots | 2 to 8, sides 320–3840 px, long side ≤ 2× short side | to take in demo mode (feed, thread, profile, report, terms) |
+
+## Closed testing track (Tests fermés)
+
+Create the track (Test and release → Testing → Closed testing), then:
+
+- **Testers: decision**: an email list or a Google Group (gno.world's external testers?).
+- **Countries:** all, unless the content rating excludes some.
+- Promote 1.18.1 from internal testing once every task above is done, and send the changes for review from the
+  publishing overview (Vue d'ensemble de la publication).
+- Feedback channel: hello@berty.tech.
