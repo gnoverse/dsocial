@@ -54,7 +54,8 @@
       "expo-image-picker",
       {
         "photosPermission": "The app accesses your photos to upload an avatar.",
-        "cameraPermission": "The app accesses your camera to create an avatar."
+        "cameraPermission": false,
+        "microphonePermission": false
       }
     ]],
     "extra": {
