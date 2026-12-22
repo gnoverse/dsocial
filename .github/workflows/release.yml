@@ -1,59 +1,60 @@
+# Run by hand when main should ship (Actions → Semantic Release → Run workflow, or `gh workflow run release.yml`):
+# check the app, then let semantic-release decide from the conventional commits since the last tag whether there is
+# a new version (feat: or fix:). If there is, it tags vX.Y.Z, publishes the GitHub release and starts
+# store-release.yml on that tag.
 name: Semantic Release
+
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write # tag, GitHub release
+  issues: write # semantic-release comments on released issues / opens one on failure
+  pull-requests: write
+  actions: write # gh workflow run store-release.yml
+
 jobs:
   semantic-release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
-
-      - name: Setup asdf
-        uses: asdf-vm/actions/setup@v4.0.1
         with:
-          asdf_version: 0.16.7
+          fetch-depth: 0
 
-      - name: Setup Node version
-        working-directory: mobile
-        run: |
-          asdf plugin add nodejs
-          asdf install nodejs
-          echo "node_version=$(asdf current nodejs | xargs | cut -d ' ' -f 6)" >> $GITHUB_ENV
-
-      - name: Set nodejs as global exec
-        run: |
-          asdf set -u nodejs ${{ env.node_version }}
-
-      - name: Setup Expo and EAS
-        uses: expo/expo-github-action@9.0.1
+      - name: Setup Node
+        uses: actions/setup-node@v7
         with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+          node-version-file: mobile/.tool-versions
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
 
       - name: Install dependencies
         working-directory: mobile
         run: npm ci
+
+      - name: Check the app
+        working-directory: mobile
+        run: |
+          npx tsc --noEmit
+          npm test
 
       - name: Semantic Release
         uses: cycjimmy/semantic-release-action@v8.1.4
         id: semantic
         with:
           working_directory: ./mobile
-          extra_plugins: |
-            semantic-release-expo
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      - name: Debug semantic release output
-        run: |
-          echo ${{ steps.semantic.outputs }}
-
-      - name: Build on EAS
-        working-directory: mobile
+      # A release made with GITHUB_TOKEN does not trigger `on: release`; workflow_dispatch is the exception.
+      - name: Start the store release
         if: steps.semantic.outputs.new_release_published == 'true'
-        run: |
-          echo ${{ steps.semantic.outputs.new_release_version }}
-          eas build --platform all --non-interactive --no-wait --auto-submit
+        run: gh workflow run store-release.yml --ref "v${{ steps.semantic.outputs.new_release_version }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

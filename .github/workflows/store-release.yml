@@ -1,0 +1,44 @@
+# Builds the tagged version on EAS and submits it: iOS to TestFlight, Android to the Play internal testing track
+# (mobile/eas.json, profile "production"). release.yml starts it after each release; to retry a version by hand:
+#   gh workflow run store-release.yml --ref v1.2.3
+# The job only queues the builds (--no-wait); follow them and their submissions on expo.dev.
+name: Store release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  eas:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: mobile/.tool-versions
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: expo/expo-github-action@9.0.1
+        with:
+          eas-version: latest
+          packager: npm
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - working-directory: mobile
+        run: npm ci
+
+      # The store version comes from the tag; build numbers are kept by EAS (eas.json: appVersionSource "remote").
+      - working-directory: mobile
+        run: node scripts/set-version.mjs "${GITHUB_REF_NAME#v}"
+
+      - working-directory: mobile
+        run: >
+          eas build
+          --platform all
+          --profile production
+          --auto-submit
+          --non-interactive
+          --no-wait
+          --message "${{ github.ref_name }}"

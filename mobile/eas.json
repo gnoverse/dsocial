@@ -1,6 +1,7 @@
 {
   "cli": {
-    "version": ">= 7.8.2"
+    "version": ">= 7.8.2",
+    "appVersionSource": "remote"
   },
   "build": {
     "development": {
@@ -27,6 +28,7 @@
       }
     },
     "production": {
+      "autoIncrement": true,
       "env": {
         "MY_ENVIRONMENT": "production"
       }
