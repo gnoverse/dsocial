@@ -9,8 +9,9 @@ Text meant to be pasted sits in code blocks with one line per paragraph or bulle
 ## Status
 
 State on 2026-12-22: draft app, temporary name "tech.berty.dsocial.android (unreviewed)". 1.18.1 (versionCode
-580011801) is on the internal testing track, sent by `eas submit` with the service account held by EAS. Setup: 9
-tasks of 11 done; left: content rating (waits for the IARC terms) and the listing's graphics. Saved changes go to
+580011801) is on the internal testing track, sent by `eas submit` with the service account held by EAS. Setup: 10
+tasks of 11 done; left: the listing's graphics, and the child safety standards declaration that appeared once
+the app was rated as social. Saved changes go to
 Google from the publishing overview (Vue d'ensemble de la publication), not sent yet.
 
 | Task (Play Console) | Status |
@@ -18,7 +19,8 @@ Google from the publishing overview (Vue d'ensemble de la publication), not sent
 | Privacy policy (Règles de confidentialité) | **done** 2026-12-22: https://berty.tech/dsocial-privacy-policy (was Berty Messenger's) |
 | App access (Informations de connexion) | **done** 2026-12-22: "Yes", demo-mode entry, full access ticked |
 | Ads (Annonces) | **done** (2024, checked 2026-12-22): no ads |
-| Content rating (Classification du contenu) | ready; category and email entered, **waits** for accepting the IARC terms |
+| Content rating (Classification du contenu) | **done** 2026-12-22: IARC terms accepted (user's OK); 12+ (ESRB Teen, PEGI parental guidance, USK 12) |
+| Child safety standards (Normes liées à la sécurité des enfants) | to do: needs a published standards page (URL), a contact, two attestations |
 | Target audience (Cible) | **done** 2026-12-22: 18+ |
 | Data safety (Sécurité des données) | **done** 2026-12-22 (below) |
 | Government apps (Applis gouvernementales) | **done** (2024): No |
@@ -82,6 +84,16 @@ Filling it accepts the IARC terms of use (a box to tick).
 | Interaction limited to invited friends | No | the feed is public |
 | Shares the user's precise location | No | |
 | Unrestricted internet access (a web browser) | No | |
+
+## Child safety standards (Normes liées à la sécurité des enfants)
+
+Required of every social app. The console asks for:
+
+- **Standards URL:** a public web page (not a PDF) with dSocial's standards against child sexual abuse and
+  exploitation (CSAE). None exists yet: proposed, a page on berty.tech next to the privacy policy.
+- **Contact** able to discuss the app's CSAM prevention: the developer account's contact (default) or another email.
+- Two attestations: the app lets users report child safety issues in the app (yes: report post or account), and the
+  app complies with child safety laws and reports to regional and national authorities.
 
 ## Target audience (Cible)
 
