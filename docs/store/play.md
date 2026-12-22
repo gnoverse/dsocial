@@ -9,22 +9,23 @@ Text meant to be pasted sits in code blocks with one line per paragraph or bulle
 ## Status
 
 State on 2026-12-22: draft app, temporary name "tech.berty.dsocial.android (unreviewed)". 1.18.1 (versionCode
-580011801) is on the internal testing track, sent by `eas submit` with the service account held by EAS. Setup: 4
-tasks of 11 done.
+580011801) is on the internal testing track, sent by `eas submit` with the service account held by EAS. Setup: 9
+tasks of 11 done; left: content rating (waits for the IARC terms) and the listing's graphics. Saved changes go to
+Google from the publishing overview (Vue d'ensemble de la publication), not sent yet.
 
 | Task (Play Console) | Status |
 |---|---|
 | Privacy policy (Règles de confidentialité) | **done** 2026-12-22: https://berty.tech/dsocial-privacy-policy (was Berty Messenger's) |
-| App access (Informations de connexion) | to change: holds "No" from 2024; answer below |
-| Ads (Annonces) | done in 2024: to check it says no ads |
-| Content rating (Classification du contenu) | ready (below) |
-| Target audience (Cible) | ready: 18+ (decided 2026-12-22) |
-| Data safety (Sécurité des données) | ready (below) |
-| Government apps (Applis gouvernementales) | ready: No |
-| Financial features (Fonctionnalités financières) | ready: none |
-| Health (Santé) | ready: none |
-| App category and contact details (Catégorie et coordonnées) | ready |
-| Main store listing (Fiche Play Store) | texts ready; graphics to make |
+| App access (Informations de connexion) | **done** 2026-12-22: "Yes", demo-mode entry, full access ticked |
+| Ads (Annonces) | **done** (2024, checked 2026-12-22): no ads |
+| Content rating (Classification du contenu) | ready; category and email entered, **waits** for accepting the IARC terms |
+| Target audience (Cible) | **done** 2026-12-22: 18+ |
+| Data safety (Sécurité des données) | **done** 2026-12-22 (below) |
+| Government apps (Applis gouvernementales) | **done** (2024): No |
+| Financial features (Fonctionnalités financières) | **done** 2026-12-22: none |
+| Health (Santé) | **done** 2026-12-22: none |
+| App category and contact details (Catégorie et coordonnées) | **done** 2026-12-22 |
+| Main store listing (Fiche Play Store) | texts **saved as draft** 2026-12-22; graphics to make |
 | Closed testing track (Tests fermés) | to create; testers left empty for now |
 
 "ready" = the answer is written down here and only needs to be entered. A closed track's first release goes through
@@ -67,7 +68,8 @@ Answer: **No, my app does not contain ads**. If asked about the advertising ID: 
 
 ## Content rating (Classification du contenu)
 
-IARC questionnaire, category **"All other app types"** (social network). Contact email: hello@berty.tech.
+IARC questionnaire, category **"Social or Communication"** (Social ou Communication). Contact email: hello@berty.tech.
+Filling it accepts the IARC terms of use (a box to tick).
 
 | Question | Answer | Why |
 |---|---|---|
