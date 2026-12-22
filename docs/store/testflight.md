@@ -17,18 +17,18 @@ onyx-1, then a new release). ASC still holds 2024's test information (old contac
 |---|---|---|
 | Build on TestFlight | to do | the onyx-1 release |
 | External group | exists: **dSocialApp External Testers** (6 testers from 2024, public link) | — |
-| Description de l'app bêta | ready (below) | — |
-| Adresse e-mail pour les commentaires | ready: hello@berty.tech | — |
-| Personne à contacter | ready (password manager, same person as gno.world) | — |
-| Informations de connexion | ready: unchecked + review notes below | — |
-| Éléments à tester (per build) | to write with the build | the build |
+| Beta App Description | ready (below) | — |
+| Feedback Email | ready: hello@berty.tech | — |
+| Contact Information | ready (password manager, same person as gno.world) | — |
+| Sign-In Information | ready: unchecked + review notes below | — |
+| What to Test (per build) | to write with the build | the build |
 | Privacy policy URL | in review: https://berty.tech/dsocial-privacy-policy (berty/www.berty.tech#510) | that PR merged |
 
 "ready" = the answer is written down here and only needs to be entered.
 
-## Informations sur les tests (test information)
+## Test Information
 
-### Description de l'app bêta (beta app description, 4000 max)
+### Beta App Description (4000 max)
 
 ```
 dSocial is a decentralized social network on gno.land: short posts, replies, reposts, gnods (likes), hashtags and profiles, all stored on chain. This beta runs on the Onyx testnet (onyx-1): test tokens only, no real money.
@@ -44,22 +44,22 @@ Safety: report a post or an account and block an account from the "..." menu of 
 Please report anything odd with a TestFlight screenshot (take a screenshot in the app, then "Share Beta Feedback").
 ```
 
-### Adresse e-mail pour les commentaires (feedback email)
+### Feedback Email
 
 hello@berty.tech (the contact the privacy policy gives; the app's Profile row opens that policy).
 
-### Personne à contacter (Beta App Review contact)
+### Contact Information (Beta App Review contact)
 
 First name, last name, phone and email of the team member Apple can reach during review: the same person as
 gno.world's. Enter them from the password manager, do not write them here.
 
-### Informations de connexion (sign-in information)
+### Sign-In Information
 
-**Leave "Connexion requise" unchecked.** dSocial has no accounts and no passwords: a user is a key held in the
+**Leave "Sign-in required" unchecked.** dSocial has no accounts and no passwords: a user is a key held in the
 Gnokey Mobile wallet. The parts that need a wallet are reachable without one through the in-app demo mode, and the
 feed through guest browsing. Explain it in the review notes.
 
-### Remarques (review notes)
+### Review Notes
 
 Labels below are the app's exact words.
 
@@ -78,9 +78,9 @@ User-generated content safety (guideline 1.2):
 In demo mode the same report, block and mute actions are available and simulated. As a guest, "Report by email" opens a mail to the moderators.
 ```
 
-## Éléments à tester (what to test, per build)
+## What to Test (per build)
 
-Filled on each build in TestFlight → the build → "Informations sur les tests". Keep it to what changed. For the first
+Filled on each build in TestFlight → the build → "Test Information". Keep it to what changed. For the first
 onyx-1 build:
 
 ```
@@ -99,4 +99,5 @@ Please check: signing in with Gnokey Mobile on Onyx, your first post (the terms 
   this on 2026-11-01; its demo mode answered it).
 - **Guideline 1.2 (user-generated content).** Answered by the terms, report, block, mute and 24-hour moderation
   above. A report reaches the moderators through the moderator page of the realm and the indexer's report stream.
-- **Privacy policy.** Missing. Not required for TestFlight unless asked; needed for the App Store release.
+- **Privacy policy.** https://berty.tech/dsocial-privacy-policy, once berty/www.berty.tech#510 is merged. Needed for
+  the App Store release and Google Play.
