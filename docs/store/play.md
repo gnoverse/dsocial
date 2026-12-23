@@ -27,7 +27,7 @@ Google from the publishing overview (Vue d'ensemble de la publication), not sent
 | Health (Santé) | **done** 2026-12-22: none |
 | App category and contact details (Catégorie et coordonnées) | **done** 2026-12-22 |
 | Main store listing (Fiche Play Store) | **done** 2026-12-23: texts, icon, feature graphic, 5 screenshots; AI declaration: not labelled (user's choice) |
-| Open testing track (Tests ouverts) | exists (2024); promote 1.18.1, then send for review |
+| Open testing track (Tests ouverts) | release 1.18.1 **saved** 2026-12-23 (old 1.0.1/1.0.4 bundles removed from the draft); not sent for review yet |
 
 "ready" = the answer is written down here and only needs to be entered. The open track's first release goes through
 Google's review with every task above.
@@ -216,3 +216,7 @@ from 2024 and is replaced by 1.18.1.
 - Promote 1.18.1 from internal testing to open testing once every task above is done, then send the changes for
   review from the publishing overview (Vue d'ensemble de la publication).
 - Feedback channel: hello@berty.tech.
+
+Version code: Play flags 580011801 as far above the previous code (13). Accepted on 2026-12-23 (user's OK): codes can
+never go down, and the cap is 2,100,000,000. With EAS numbering (+1 per build, gnoverse/dsocial#191) that leaves
+about 1.5 billion updates; merge #191 before the next release so `semantic-release-expo`'s jumps stop.
