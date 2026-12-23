@@ -141,21 +141,23 @@ Checked: `docker compose config`; images built earlier in this plan.
 `.env`'s `EXTERNAL_ADDRESS`; port 26656/tcp open inbound; `make setup && make node.start` in `svc-ams-1/gno`.
 Expected: `make node.status` shows `v1.8.1-rc.1`; `make sync` shows the node reaching the network's height.
 
-- [ ] **Step 4: The user starts the tx-indexer and dSocial's services**
+- [x] **Step 4: The user starts the tx-indexer and dSocial's services**
 
 `make up` in `svc-ams-1/gno`, then DNS records for the two hostnames and, in a checkout of this repo at `feat/moderation`, `cd tools/infra && cp onyx.env.example onyx.env && make up NET=onyx`.
 Expected: `make sync` shows the tx-indexer catching up with the node; `make ps NET=onyx` in `tools/infra` shows both services running.
 
-- [ ] **Step 5: The user updates the Berty gnodev stack (their own setup)**
+- [x] **Step 5: The user updates the Berty gnodev stack (their own setup)**
 
 `moderation/` and `realm/` of this tree into the gnodev's `./dsocial` (check `grep '^const initialAdmin' realm/moderation.gno` there), Berty's indexer and notification images rebuilt from this tree, restart.
 
-- [ ] **Step 6: Check the Berty gnodev and its indexer**
+- [x] **Step 6: Check the Berty gnodev and its indexer**
 
 Claude adds a profile for `https://api.gno.berty.io` (`gno_profile_add`), then `gno_eval` `GetTermsHash()` on `gno.land/r/nym-berty000/social`, and `buf curl --protocol connect --schema tools/indexer-service/api/indexerservice.proto https://indexer.gno.berty.io/<GetHomePosts path> -d '{"userPostAddr":"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"}'` (method and field names from the proto).
 Expected: the hash equals `TERMS_HASH` in `mobile/src/constants/terms.ts`; the indexer answers without error.
 
 ### Task 4: End to end on the Berty server
+
+Done 2026-12-21: the user tested it by hand on the Berty server and found nothing to fix.
 
 **Files:**
 - Modify: `docs/superpowers/plans/2026-12-04-moderation-followups.md`
@@ -163,17 +165,17 @@ Expected: the hash equals `TERMS_HASH` in `mobile/src/constants/terms.ts`; the i
 **Interfaces:**
 - Consumes: Tasks 1 and 3. Manual run with the user, dev build on the Berty network (iOS simulator and the Android device, see the local e2e setup memory). Gnokey Mobile on `https://api.gno.berty.io`, chain `dev`. The moderator is Berty's account (`initialAdmin`), signing with gnokey `-chainid dev -remote https://api.gno.berty.io`.
 
-- [ ] **Step 1: Plan 3's manual checks on the Berty server**
+- [x] **Step 1: Plan 3's manual checks on the Berty server**
 
 Run the checklist "Manual checks still to run (plan 3)" of the follow-ups (Tasks 5, 6, 7, 9, 10, 11 step 6, and the review items), with fresh accounts, on the Berty network instead of a local gnodev.
 Expected: each item behaves as written there; tick it in the follow-ups, or write down what differs.
 
-- [ ] **Step 2: Moderator acts, verbatim from the page**
+- [x] **Step 2: Moderator acts, verbatim from the page**
 
 The user runs the moderator page's `HidePost`, `Ban` and `DismissReports` commands as printed by `:_moderation` (through the Berty gnoweb or `gno_render`), filling `<CHAIN_ID>` = `dev`, `<RPC>` = `https://api.gno.berty.io`, `<KEY>` = Berty's key name.
 Expected: `OK!` within `-gas-wanted 50000000`, the effects show in the app. Record `GAS USED` of each.
 
-- [ ] **Step 3: The report stream**
+- [x] **Step 3: The report stream**
 
 Run: `buf curl --protocol connect --schema tools/indexer-service/api/indexerservice.proto https://indexer.gno.berty.io/<StreamReport path> -d '{}'` while an account reports a post.
 Expected: the report arrives once, with reporter, kind, target, reason and comment.
@@ -196,22 +198,22 @@ Fixes found here go in their own commits; the onyx deployment waits for them (Gl
 - Consumes: the commit tested in Task 4.
 - Produces: the measured gas for both submissions (filled into Task 6's commands), a funded and named editorial account on onyx-1, and a "ready" record.
 
-- [ ] **Step 1: Check the tree that will be deployed**
+- [x] **Step 1: Check the tree that will be deployed**
 
 Run (repo root): `git status --short moderation realm; grep -n '^const initialAdmin' realm/moderation.gno; grep module realm/gnomod.toml moderation/gnomod.toml; git log -1 --format=%H -- moderation realm`
 Expected: no changes under `moderation/` or `realm/`; `initialAdmin = address("g1qynsu9dwj9lq0m5fkje7jh6qy3md80ztqnshhm")`; the two module paths of the Global Constraints; the last commit touching them is the one deployed on the Berty server in Task 3 (or redeployed after Task 4's fixes).
 
-- [ ] **Step 2: Test and lint against onyx's release**
+- [x] **Step 2: Test and lint against onyx's release**
 
 Run: `make gno.setup && make gno.test && make gno.lint`
 Expected: every test PASS, lint prints nothing and exits 0.
 
-- [ ] **Step 3: Build the pinned gnokey**
+- [x] **Step 3: Build the pinned gnokey**
 
 Run: `cd .gno && GOBIN=$PWD/bin go install ./gno.land/cmd/gnokey && cd .. && .gno/bin/gnokey --help >/dev/null && echo ok`
 Expected: `ok`.
 
-- [ ] **Step 4: The user simulates both submissions (nothing is broadcast)**
+- [x] **Step 4: The user simulates both submissions (nothing is broadcast)**
 
 The user replaces `<BERTY_KEY>` with the name `gnokey list` shows for `g1qynsu9…`, and runs from the repo root in their terminal:
 
@@ -224,16 +226,16 @@ The user replaces `<BERTY_KEY>` with the name `gnokey list` shows for `g1qynsu9�
 then the same with `-pkgdir realm -pkgpath gno.land/r/nym-berty000/social`.
 Expected: `GAS USED:` below 200000000 for each (onyx parks submissions, so the simulation measures the submission only, not the type check). If one reports out of gas, raise `-gas-wanted` (and `-gas-fee` to gas-wanted/500 ugnot) and simulate again. Claude writes each simulated gas ×1.3, rounded up, and its fee (gas-wanted/500 ugnot) into Task 6's commands.
 
-- [ ] **Step 5: The editorial account on onyx-1**
+- [x] **Step 5: The editorial account on onyx-1**
 
 The user funds `g1hgtc8gdlz0d4s22qes5fs5aszcp6w7u2h3y298` from the onyx faucet (or a transfer from Berty's account) and registers its name `nym-[a-z]{5,13}\d{3}` through `gno.land/r/sys/namereg/v0` **before** its first dSocial action (else the realm stores it under its address).
 Expected: Claude reads a balance with `gno_account` and the name with `gno_eval` `ResolveAddress(address("g1hgtc8gdlz0d4s22qes5fs5aszcp6w7u2h3y298"))` on `gno.land/r/sys/users` (profile `testnet`).
 
-- [ ] **Step 6: The onyx tx-indexer has caught up**
+- [x] **Step 6: The onyx tx-indexer has caught up**
 
 Expected: `make sync` in `svc-ams-1/gno` shows the node and the tx-indexer within a few blocks of the network.
 
-- [ ] **Step 7: Record and commit**
+- [x] **Step 7: Record and commit**
 
 In the follow-ups, a "Ready for onyx-1" entry: the commit to deploy, the simulated gas, the editorial account's name.
 
@@ -252,27 +254,43 @@ git commit -m "docs: ready to deploy the moderation library and realm on onyx-1"
 - Consumes: Task 5's "ready" record. Start only when the user says to deploy.
 - Produces: `gno.land/p/nym-berty000/moderation/v0` and `gno.land/r/nym-berty000/social` live on onyx-1, admin and moderator `g1qynsu9dwj9lq0m5fkje7jh6qy3md80ztqnshhm`.
 
-- [ ] **Step 1: The user broadcasts the library**
+- [x] **Step 1: The user broadcasts the library**
 
-Task 5's library command with `-simulate only` replaced by `-broadcast` and the measured `-gas-wanted` / `-gas-fee`.
+Task 5's library command with `-simulate only` replaced by `-broadcast` and the measured `-gas-wanted` / `-gas-fee`
+(simulated 2026-12-21: library 150492143 gas, realm 180326509 gas; ×1.3 rounded up, fee = gas-wanted/500):
+
+```bash
+.gno/bin/gnokey maketx addpkg -pkgdir moderation -pkgpath gno.land/p/nym-berty000/moderation/v0 \
+  -gas-wanted 196000000 -gas-fee 392000ugnot -broadcast \
+  -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <BERTY_KEY>
+```
+
+The realm's (Step 3), only once the library reads live:
+
+```bash
+.gno/bin/gnokey maketx addpkg -pkgdir realm -pkgpath gno.land/r/nym-berty000/social \
+  -gas-wanted 235000000 -gas-fee 470000ugnot -broadcast \
+  -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 <BERTY_KEY>
+```
+
 Expected: `OK!` with a `TX HASH` and `HEIGHT`. Record both.
 
-- [ ] **Step 2: Wait for the library to go live**
+- [x] **Step 2: Wait for the library to go live**
 
 Claude calls `gno_read` (profile `testnet`) on `gno.land/p/nym-berty000/moderation/v0` every 30 s for up to 5 minutes.
 Expected: an outline of the package (live). `package_parked` after 5 minutes: stop and follow `package_status` in the gno skill's `networks.md` (Deploying, step 7) with the user; do not submit the realm.
 
-- [ ] **Step 3: Broadcast the realm and wait for it**
+- [x] **Step 3: Broadcast the realm and wait for it**
 
 Steps 1 and 2 with the realm's command.
 Expected: the realm outline reads back through `gno_read`.
 
-- [ ] **Step 4: Prove the realm answers**
+- [x] **Step 4: Prove the realm answers**
 
 Claude calls `gno_eval` on the realm: `GetTermsHash()` and `HasAcceptedTerms(address("g1qynsu9dwj9lq0m5fkje7jh6qy3md80ztqnshhm"))`; and `gno_render` with path `:_moderation`.
 Expected: a 64-hex hash equal to `TERMS_HASH` in `mobile/src/constants/terms.ts`; `(false bool)`; the moderator page renders with no pending report.
 
-- [ ] **Step 5: The user proves Berty is admin, with the moderator page's gas values**
+- [x] **Step 5: The user proves Berty is admin, with the moderator page's gas values**
 
 ```bash
 .gno/bin/gnokey maketx call -pkgpath gno.land/r/nym-berty000/social -func SetForbiddenTerms -args "" \
@@ -282,12 +300,12 @@ Expected: a 64-hex hash equal to `TERMS_HASH` in `mobile/src/constants/terms.ts`
 
 Expected: `OK!` (the forbidden-terms list stays empty). Record `GAS USED` and the storage deposit. An `unauthorized` error means the deployed admin is wrong: stop and tell the user.
 
-- [ ] **Step 6: Snapshot the terms from onyx**
+- [x] **Step 6: Snapshot the terms from onyx**
 
 Run: `cd mobile && npm run terms:snapshot -- --rpc https://rpc.onyx.testnets.gno.land && git diff --stat src/constants/terms.ts`
 Expected: no diff (the terms come from the same `realm/terms.gno`). A diff means the deployed tree differs from the repo: stop and tell the user.
 
-- [ ] **Step 7: Record the deployment and commit**
+- [x] **Step 7: Record the deployment and commit**
 
 Under a "Done in plan 4" section of the follow-ups: both tx hashes and heights, the gas each used, the gas and deposit of Step 5.
 
