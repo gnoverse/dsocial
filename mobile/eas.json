@@ -1,6 +1,7 @@
 {
   "cli": {
-    "version": ">= 7.8.2"
+    "version": ">= 7.8.2",
+    "appVersionSource": "remote"
   },
   "build": {
     "development": {
@@ -27,6 +28,7 @@
       }
     },
     "production": {
+      "autoIncrement": true,
       "env": {
         "MY_ENVIRONMENT": "production"
       }
@@ -38,7 +40,6 @@
         "ascAppId": "6499041564"
       },
       "android": {
-        "serviceAccountKeyPath": "./dsocial-fed6b-firebase-adminsdk-7sjg7-b2b5c052c3.json",
         "track": "internal"
       }
     }

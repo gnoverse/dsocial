@@ -24,7 +24,6 @@
           }
         }
       },
-      "buildNumber": "12",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -34,8 +33,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "tech.berty.dsocial.android",
-      "versionCode": 12
+      "package": "tech.berty.dsocial.android"
     },
     "web": {
       "favicon": "./assets/images/favicon.png"

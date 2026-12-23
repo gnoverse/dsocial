@@ -61,7 +61,6 @@
   "devDependencies": {
     "@babel/core": "^7.20.0",
     "@types/react": "~19.3.0",
-    "semantic-release-expo": "^2.2.3",
     "typescript": "~6.0.3"
   },
   "private": true
