@@ -9,9 +9,8 @@ Text meant to be pasted sits in code blocks with one line per paragraph or bulle
 ## Status
 
 State on 2026-12-22: draft app, temporary name "tech.berty.dsocial.android (unreviewed)". 1.18.1 (versionCode
-580011801) is on the internal testing track, sent by `eas submit` with the service account held by EAS. Setup: 10
-tasks of 11 done, and every app content declaration (child safety standards included, 2026-12-23); left: the
-listing's graphics. Saved changes go to
+580011801) is on the internal testing track, sent by `eas submit` with the service account held by EAS. Setup: all
+tasks done (2026-12-23), every app content declaration included; the listing is "ready to send for review". Saved changes go to
 Google from the publishing overview (Vue d'ensemble de la publication), not sent yet.
 
 | Task (Play Console) | Status |
@@ -27,7 +26,7 @@ Google from the publishing overview (Vue d'ensemble de la publication), not sent
 | Financial features (Fonctionnalités financières) | **done** 2026-12-22: none |
 | Health (Santé) | **done** 2026-12-22: none |
 | App category and contact details (Catégorie et coordonnées) | **done** 2026-12-22 |
-| Main store listing (Fiche Play Store) | texts **saved as draft** 2026-12-22; graphics ready 2026-12-23 |
+| Main store listing (Fiche Play Store) | **done** 2026-12-23: texts, icon, feature graphic, 5 screenshots; AI declaration: not labelled (user's choice) |
 | Open testing track (Tests ouverts) | exists (2024); promote 1.18.1, then send for review |
 
 "ready" = the answer is written down here and only needs to be entered. The open track's first release goes through
@@ -188,6 +187,9 @@ Everything you post on gno.land is public and permanent.
 
 Icon and feature graphic: `python3 scripts/store-feature-graphic.py` from `mobile/` (the app's icon, colours and
 Inter). Redo them when `assets/images/icon.png` or the brand colours change.
+
+The listing's "AI-generated assets" declaration (step 2 of saving it): **do not label** (decided 2026-12-23: real
+screenshots and the app's icon, no generated imagery).
 
 Screenshots (2026-12-23, 1.18.1): welcome, feed, thread, profile, new post, all but the first in demo mode (made-up
 accounts and posts). No report screen: the listing does not feature it. Upload them in their number order.
