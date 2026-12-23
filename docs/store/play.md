@@ -1,6 +1,6 @@
-# Google Play: closed testing
+# Google Play: open testing
 
-Play Console → dSocial (`tech.berty.dsocial.android`). What Play needs before a build can go to a closed testing
+Play Console → dSocial (`tech.berty.dsocial.android`). What Play needs before a build can go to the open testing
 track, and the answers to enter. Adapted from gno.world's pages (same developer account, accepted in 2026-11). The
 French console wording is in parentheses. No credentials or personal contacts here.
 
@@ -27,10 +27,10 @@ Google from the publishing overview (Vue d'ensemble de la publication), not sent
 | Financial features (Fonctionnalités financières) | **done** 2026-12-22: none |
 | Health (Santé) | **done** 2026-12-22: none |
 | App category and contact details (Catégorie et coordonnées) | **done** 2026-12-22 |
-| Main store listing (Fiche Play Store) | texts **saved as draft** 2026-12-22; graphics to make |
-| Closed testing track (Tests fermés) | to create; testers left empty for now |
+| Main store listing (Fiche Play Store) | texts **saved as draft** 2026-12-22; graphics ready 2026-12-23 |
+| Open testing track (Tests ouverts) | exists (2024); promote 1.18.1, then send for review |
 
-"ready" = the answer is written down here and only needs to be entered. A closed track's first release goes through
+"ready" = the answer is written down here and only needs to be entered. The open track's first release goes through
 Google's review with every task above.
 
 ## What the app does with data (reference for every form)
@@ -180,18 +180,37 @@ Everything you post on gno.land is public and permanent.
 
 ### Graphics
 
-| Asset | Spec (Play) | Status |
+| Asset | Spec (Play) | File |
 |---|---|---|
-| App icon | 512×512 PNG, 32-bit with alpha, ≤ 1 MB | to make from `mobile/assets/images/icon.png` (1024×1024) |
-| Feature graphic | 1024×500 JPEG or 24-bit PNG, no alpha | to make |
-| Phone screenshots | 2 to 8, sides 320–3840 px, long side ≤ 2× short side | to take in demo mode (feed, thread, profile, report, terms) |
+| App icon | 512×512 PNG, 32-bit with alpha, ≤ 1 MB | `assets/play-icon-512.png` |
+| Feature graphic | 1024×500 JPEG or 24-bit PNG, no alpha | `assets/feature-graphic.png` |
+| Phone screenshots | 2 to 8, sides 320–3840 px, long side ≤ 2× short side | `assets/phone-1-welcome.png` … `phone-5-compose.png` (1080×1920) |
 
-## Closed testing track (Tests fermés)
+Icon and feature graphic: `python3 scripts/store-feature-graphic.py` from `mobile/` (the app's icon, colours and
+Inter). Redo them when `assets/images/icon.png` or the brand colours change.
 
-Create the track (Test and release → Testing → Closed testing), then:
+Screenshots (2026-12-23, 1.18.1): welcome, feed, thread, profile, new post, all but the first in demo mode (made-up
+accounts and posts). No report screen: the listing does not feature it. Upload them in their number order.
 
-- **Testers:** left empty for now (decided 2026-12-22); an email list or a Google Group later.
-- **Countries:** all, unless the content rating excludes some.
-- Promote 1.18.1 from internal testing once every task above is done, and send the changes for review from the
-  publishing overview (Vue d'ensemble de la publication).
+1. On the Android emulator (`Medium_Phone`, 1080×2400), install the debug build
+   (`android/app/build/outputs/apk/debug/app-debug.apk`), check out the release tag, and serve its JS like a store
+   build: `MY_ENVIRONMENT=production npx expo start --no-dev --minify --clear`, with `adb reverse tcp:8081 tcp:8081`.
+   Clear the app's data first (`adb shell pm clear tech.berty.dsocial.android`).
+2. Dev menu → turn off "Tools button" so its gear does not show.
+3. Clean status bar: `adb shell settings put global sysui_demo_allowed 1`, then
+   `adb shell am broadcast -a com.android.systemui.demo -e command enter` and `… -e command clock -e hhmm 0941`.
+4. Welcome screen (dismiss the demo offer), then Browse as guest → profile → Demo mode → Try demo mode → Skip the
+   guide: the feed, theo_dev's meetup post (thread), theo_dev's profile, and the new-post sheet with a short text.
+5. Capture each with `adb exec-out screencap -p > <raw-dir>/<name>.png` (names in the script), then
+   `python3 scripts/store-screenshot-frames.py <raw-dir>` from `mobile/`. It crops the status bar and the DEMO band
+   and hides the debug build's version on the welcome screen.
+
+## Open testing track (Tests ouverts)
+
+Open testing, not closed: anyone can join from the Play listing, and this account (organisation) needs no closed
+test first. The track exists since 2024 (178 countries, testers set); its draft release 1.0.1 (versionCode 3) is
+from 2024 and is replaced by 1.18.1.
+
+- Promote 1.18.1 from internal testing to open testing once every task above is done, then send the changes for
+  review from the publishing overview (Vue d'ensemble de la publication).
 - Feedback channel: hello@berty.tech.
