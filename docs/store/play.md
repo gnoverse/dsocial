@@ -207,8 +207,8 @@ accounts and posts). No report screen: the listing does not feature it. Upload t
 
 ## Open testing track (Tests ouverts)
 
-Open testing, not closed: anyone can join from the Play listing, and this account (organisation) needs no closed
-test first. The track exists since 2024 (178 countries, testers set); its draft release 1.0.1 (versionCode 3) is
+Open testing, not closed: anyone can join from the Play listing, and the console offers it without a closed test
+first (checked 2026-12-23: the track is open to set up, no lock). The track exists since 2024 (178 countries, testers set); its draft release 1.0.1 (versionCode 3) is
 from 2024 and is replaced by 1.18.1.
 
 - Promote 1.18.1 from internal testing to open testing once every task above is done, then send the changes for
