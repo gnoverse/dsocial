@@ -20,7 +20,7 @@ Google from the publishing overview (Vue d'ensemble de la publication), not sent
 | App access (Informations de connexion) | **done** 2026-12-22: "Yes", demo-mode entry, full access ticked |
 | Ads (Annonces) | **done** (2024, checked 2026-12-22): no ads |
 | Content rating (Classification du contenu) | **done** 2026-12-22: IARC terms accepted (user's OK); 12+ (ESRB Teen, PEGI parental guidance, USK 12) |
-| Child safety standards (Normes liées à la sécurité des enfants) | to do: needs a published standards page (URL), a contact, two attestations |
+| Child safety standards (Normes liées à la sécurité des enfants) | ready: page in review (berty/www.berty.tech#512), contact hello@berty.tech |
 | Target audience (Cible) | **done** 2026-12-22: 18+ |
 | Data safety (Sécurité des données) | **done** 2026-12-22 (below) |
 | Government apps (Applis gouvernementales) | **done** (2024): No |
@@ -89,9 +89,10 @@ Filling it accepts the IARC terms of use (a box to tick).
 
 Required of every social app. The console asks for:
 
-- **Standards URL:** a public web page (not a PDF) with dSocial's standards against child sexual abuse and
-  exploitation (CSAE). None exists yet: proposed, a page on berty.tech next to the privacy policy.
-- **Contact** able to discuss the app's CSAM prevention: the developer account's contact (default) or another email.
+- **Standards URL:** `https://berty.tech/dsocial-child-safety-standards` (berty/www.berty.tech#512; enter it once
+  merged and live).
+- **Contact** able to discuss the app's CSAM prevention: **hello@berty.tech** ("use another email"; decided
+  2026-12-23).
 - Two attestations: the app lets users report child safety issues in the app (yes: report post or account), and the
   app complies with child safety laws and reports to regional and national authorities.
 
